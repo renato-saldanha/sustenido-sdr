@@ -1,5 +1,6 @@
 ---
 name: spec-writer
+model: opus
 description: Generates technical implementation spec, plan, and behavior contract for one or more features based on PRD, codebase analysis, and iterative clarification. The contract is a stack-agnostic, consumer-agnostic GWT-style file (`contract.md`) describing the testable promise of the feature. Supports batch mode for generating multiple features from the same wave in parallel.
 ---
 
@@ -473,6 +474,7 @@ If `create-issue` was already in the batch input, skip this prompt and forward t
 
 - **Sequential phase (Foundations only, when greenfield or Partial Foundation):** dispatch Foundation sub-agents one at a time, waiting for each to complete before starting the next, in the order they appear in PRD Section 8.
 - **Parallel phase:** dispatch all remaining sub-agents in a single message with multiple Agent tool calls, no concurrency cap.
+- **Model:** dispatch every sub-agent (sequential and parallel phases) with the Agent tool's `model` parameter set to `opus`, regardless of the orchestrator session's model. Spec, plan and contract are planning documents that the implementation sub-agents read as their only source, so gaps here propagate downstream.
 - Each sub-agent prompt includes:
   - The target feature ID and the PRD path
   - Instruction to execute Steps 1–7 of this SKILL.md for that feature

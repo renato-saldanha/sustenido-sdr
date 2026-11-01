@@ -1,5 +1,6 @@
 ---
 name: prd-writer
+model: opus
 description: |
   Generate complete PRDs (Product Requirements Documents) through iterative
   clarification. Use when: (1) Starting a new project and need structured requirements,

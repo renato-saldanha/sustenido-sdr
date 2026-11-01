@@ -1,5 +1,6 @@
 ---
 name: init-claude-rules
+model: opus
 description: Depois que o PRD existe, gera a estrutura padrão de regras (`.claude/rules/`) e de agentes revisores (`.claude/agents/`) do projeto, de forma agnóstica de domínio e de stack. Um conjunto fixo de regras de processo e de agentes-base vem dos templates; o que é do domínio (regras invioláveis, zonas vermelhas, limites, agentes especializados) é derivado do PRD, e cada regra de domínio cita a seção de origem. Valida tudo antes de escrever (numeração, referências cruzadas, ferramentas dos agentes), escreve de forma atômica com backup e nunca sobrescreve edição sua sem confirmação. Use quando o usuário pedir `/init-claude-rules`, "criar as regras e os agentes do projeto", "gerar a estrutura de agentes a partir do PRD" ou ao começar um projeto novo cujo PRD já foi escrito pelo `prd-writer`.
 ---
 
