@@ -34,7 +34,11 @@ _A preencher._
 
 **Onde a IA errou ou precisei corrigir:** _(a preencher)_
 
-**O que eu decidi sozinho vs. o que deleguei:** _(a preencher)_
+**O que eu decidi sozinho vs. o que deleguei:**
+
+- **Decidi eu:** a stack (Gemini como modelo e provedor, FastAPI, LangChain com RAG básico, CLI como interface e persistência do histórico); a justificativa de que, com mais dados, o recomendado seria um banco vetorizado; que as skills do workflow já estavam prontas e não entram como decisão do projeto; o que fica de fora do repositório (o PDF do enunciado) e o que entra (`.claude/settings.json`); mover o PDF de políticas de volta para `data/`.
+- **Deleguei ao Claude Code:** a leitura do enunciado e a extração dos entregáveis; a análise dos CSVs e do manual de políticas (valores de status, campos que exigem tratamento, inconsistências como os dois telefones da loja); a escrita do `CLAUDE.md`; a revisão de consistência entre README, DEVLOG, CHECKLIST e CLAUDE.md; a criação do `.gitignore`, do `.env.example` e do `.gitattributes`; o `git init` e o primeiro commit.
+- **Corrigi o que a IA havia registrado:** o `CHECKLIST.md` dizia que o `CLAUDE.md` sairia do PRD, informação que eu não tinha dado, e o DEVLOG e o README descreviam alterações nas skills, que já estavam prontas. Pedi para corrigir os dois.
 
 O registro passo a passo está em [DEVLOG.md](DEVLOG.md), e o histórico de commits reflete as mesmas etapas.
 
