@@ -129,6 +129,8 @@ def test_config_error_does_not_carry_validation_details(
     )
     assert error.__cause__ is None
     assert error.__suppress_context__ is True
+    # The pydantic error keeps the raw input; it must not stay reachable as the context either.
+    assert error.__context__ is None
     assert not leaks_secret(sentinel_key, str(error), repr(error))
 
 

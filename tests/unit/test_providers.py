@@ -14,6 +14,7 @@ from langchain_core.messages import HumanMessage
 from sustenido_sdr.config import load_settings
 from sustenido_sdr.providers import (
     FakeChatModel,
+    GeminiKeyCheckError,
     GeminiKeyRejectedError,
     GeminiModelNotFoundError,
     GeminiUnavailableError,
@@ -208,6 +209,36 @@ def test_key_check_server_trouble_is_unavailable(
             timeout=2,
             base_url=_stub_url(gemini_stub),
         )
+
+
+@pytest.mark.parametrize("status", [400, 404, 500])
+def test_key_check_errors_carry_no_original_exception(
+    monkeypatch: pytest.MonkeyPatch,
+    gemini_stub: ThreadingHTTPServer,
+    sentinel_key: str,
+    status: int,
+) -> None:
+    """Regra 14: the SDK's exception can hold the request and response, so it must not travel."""
+    gemini_stub.status = status  # type: ignore[attr-defined]
+    with pytest.raises(GeminiKeyCheckError) as info:
+        validate_gemini_key(
+            _gemini_settings(monkeypatch, sentinel_key),
+            timeout=2,
+            base_url=_stub_url(gemini_stub),
+        )
+    assert info.value.__cause__ is None
+    assert info.value.__context__ is None
+
+
+def test_key_check_network_error_carries_no_original_exception(
+    monkeypatch: pytest.MonkeyPatch,
+    network_attempts: list[tuple[object, ...]],
+    sentinel_key: str,
+) -> None:
+    with pytest.raises(GeminiKeyCheckError) as info:
+        validate_gemini_key(_gemini_settings(monkeypatch, sentinel_key), timeout=1)
+    assert info.value.__cause__ is None
+    assert info.value.__context__ is None
 
 
 def test_key_check_without_network_is_unavailable(

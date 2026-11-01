@@ -89,6 +89,12 @@ def _startup_error(settings: Settings, **kwargs: object) -> StartupError:
     return info.value
 
 
+def _assert_no_original_exception(error: StartupError) -> None:
+    """Regra 14: the exception behind a startup failure can hold the key or a response."""
+    assert error.__cause__ is None
+    assert error.__context__ is None
+
+
 def test_all_checks_pass_in_fake_mode(monkeypatch: pytest.MonkeyPatch, data_copy: Path) -> None:
     settings = _settings(monkeypatch, data_copy)
     assert run_startup_checks(settings, key_validator=_must_not_run) == FAKE_LINES
@@ -167,6 +173,7 @@ def test_rejected_key_message(
     settings = _settings(monkeypatch, data_copy, LLM_MODE="gemini", GOOGLE_API_KEY=sentinel_key)
     error = _startup_error(settings, key_validator=_raising(GeminiKeyRejectedError("HTTP 400")))
     assert error.message == KEY_REJECTED
+    _assert_no_original_exception(error)
 
 
 def test_network_failure_message(
@@ -175,6 +182,7 @@ def test_network_failure_message(
     settings = _settings(monkeypatch, data_copy, LLM_MODE="gemini", GOOGLE_API_KEY=sentinel_key)
     error = _startup_error(settings, key_validator=_raising(GeminiUnavailableError("offline")))
     assert error.message == KEY_UNVERIFIED
+    _assert_no_original_exception(error)
 
 
 def test_unknown_chat_model_message(
@@ -183,6 +191,7 @@ def test_unknown_chat_model_message(
     settings = _settings(monkeypatch, data_copy, LLM_MODE="gemini", GOOGLE_API_KEY=sentinel_key)
     error = _startup_error(settings, key_validator=_raising(GeminiModelNotFoundError("HTTP 404")))
     assert error.message == "Configuração inválida em GEMINI_CHAT_MODEL. Veja .env.example."
+    _assert_no_original_exception(error)
 
 
 def test_first_failure_stops_the_sequence(
@@ -227,7 +236,9 @@ def test_unexpected_error_fails_closed(monkeypatch: pytest.MonkeyPatch, data_cop
         raise RuntimeError("boom")
 
     register_check(StartupCheck(name="Explode", run=explode))
-    assert _startup_error(_settings(monkeypatch, data_copy)).message == UNEXPECTED
+    error = _startup_error(_settings(monkeypatch, data_copy))
+    assert error.message == UNEXPECTED
+    _assert_no_original_exception(error)
 
 
 def test_startup_within_five_seconds(monkeypatch: pytest.MonkeyPatch, data_copy: Path) -> None:

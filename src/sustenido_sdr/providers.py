@@ -127,7 +127,9 @@ def validate_gemini_key(
         base_url=base_url,
     )
     # The SDK's errors can carry the response body, so only the status code and the error type
-    # leave this function, and `from None` drops the original exception (Regra 14).
+    # leave this function. The failure is raised below, outside the `except`, so the original
+    # exception stays reachable neither as cause nor as context (Regra 14).
+    failure: GeminiKeyCheckError | None = None
     try:
         # The SDK takes the timeout per call, in milliseconds; the model's own `timeout` field
         # only covers `generate`.
@@ -136,11 +138,18 @@ def validate_gemini_key(
             config={"http_options": {"timeout": int(timeout * MILLISECONDS_PER_SECOND)}},
         )
     except Exception as error:  # noqa: BLE001 - third-party boundary: fail closed, no detail
-        status = getattr(error, "code", None)
-        if status in _KEY_REJECTED_STATUSES:
-            raise GeminiKeyRejectedError(f"Gemini refused the key (HTTP {status})") from None
-        if status == _MODEL_NOT_FOUND_STATUS:
-            raise GeminiModelNotFoundError("Gemini chat model not found (HTTP 404)") from None
-        if isinstance(status, int):
-            raise GeminiUnavailableError(f"Gemini key check got HTTP {status}") from None
-        raise GeminiUnavailableError(f"Gemini unreachable ({type(error).__name__})") from None
+        failure = _key_check_failure(error)
+    if failure is not None:
+        raise failure
+
+
+def _key_check_failure(error: Exception) -> GeminiKeyCheckError:
+    """Classify an SDK error by its HTTP status or type only, never by its text."""
+    status = getattr(error, "code", None)
+    if status in _KEY_REJECTED_STATUSES:
+        return GeminiKeyRejectedError(f"Gemini refused the key (HTTP {status})")
+    if status == _MODEL_NOT_FOUND_STATUS:
+        return GeminiModelNotFoundError("Gemini chat model not found (HTTP 404)")
+    if isinstance(status, int):
+        return GeminiUnavailableError(f"Gemini key check got HTTP {status}")
+    return GeminiUnavailableError(f"Gemini unreachable ({type(error).__name__})")

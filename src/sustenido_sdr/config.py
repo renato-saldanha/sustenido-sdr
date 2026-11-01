@@ -205,9 +205,13 @@ def load_settings(env_file: str | Path | None = DEFAULT_ENV_FILE, **overrides: A
     try:
         settings = Settings(_env_file=env_file, **overrides)
     except ValidationError as error:
-        # `from None` on purpose: the pydantic error holds the raw input, key included
-        # (Regra 14), so it must not travel as the cause of the exception.
-        raise ConfigError(_user_message(error)) from None
+        # Raised below, outside the `except`: the pydantic error holds the raw input, key
+        # included (Regra 14), so it must not stay reachable as the cause or the context.
+        message = _user_message(error)
+    else:
+        message = None
+    if message is not None:
+        raise ConfigError(message) from None
     if settings.google_api_key is not None:
         register_secret(settings.google_api_key.get_secret_value())
     return settings

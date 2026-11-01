@@ -111,6 +111,7 @@ def run_startup_checks(
             on_result(line)
 
     for check in checks:
+        unexpected = False
         try:
             line = check.run(context)
         except StartupError as error:
@@ -118,8 +119,11 @@ def run_startup_checks(
             raise
         except Exception:
             logger.exception("Startup check raised an unexpected error: %s", check.name)
-            # The detail is in the (masked) log; `from None` keeps it off any other output.
-            raise StartupError(UNEXPECTED_ERROR_MESSAGE) from None
+            unexpected = True
+        if unexpected:
+            # The detail is in the (masked) log; raised outside the `except`, nothing else
+            # keeps the original exception reachable (Regra 14).
+            raise StartupError(UNEXPECTED_ERROR_MESSAGE)
         elapsed = timer() - started
         if elapsed > budget:
             logger.error(
@@ -196,16 +200,20 @@ def _check_key_accepted(context: StartupContext) -> str | None:
 
     validator = context.key_validator or providers.validate_gemini_key
     timeout = min(providers.GEMINI_KEY_CHECK_TIMEOUT_SECONDS, context.remaining_seconds())
-    # `from None` below: the cause carries nothing the user needs and must not travel (Regra 14).
+    # Raised below, outside the `except`: the original exception carries nothing the user needs
+    # and must stay reachable neither as cause nor as context (Regra 14).
+    failure: StartupError | None = None
     try:
         validator(settings, timeout)
     except providers.GeminiKeyRejectedError:
-        raise StartupError(KEY_REJECTED_MESSAGE) from None
+        failure = StartupError(KEY_REJECTED_MESSAGE)
     except providers.GeminiModelNotFoundError:
-        raise StartupError(INVALID_VARIABLE_MESSAGE.format(name="GEMINI_CHAT_MODEL")) from None
+        failure = StartupError(INVALID_VARIABLE_MESSAGE.format(name="GEMINI_CHAT_MODEL"))
     except providers.GeminiUnavailableError as error:
         logger.debug("Gemini key check unavailable: %s", error)
-        raise StartupError(KEY_UNVERIFIED_MESSAGE) from None
+        failure = StartupError(KEY_UNVERIFIED_MESSAGE)
+    if failure is not None:
+        raise failure
     return "Chave do Gemini: aceita"
 
 
