@@ -18,25 +18,25 @@ Formato de cada entrada:
 - **O que fiz:** li `docs/desafio_tecnico_ai_eng_artefact.pdf` e pedi ao Claude Code para extrair os requisitos e entregáveis.
 - **Por quê:** entender e alinhar o escopo antes de escrever qualquer código.
 - **Resultado / ajuste:** checklist de entregáveis: repositório público com histórico real de commits, README (setup, justificativas, limitações, uso de IA) e de 3 a 5 conversas de exemplo, sendo ao menos uma não trivial.
-- **Commit:** _a preencher (mesmo commit da 1.2)_
+- **Commit:** `d6870e2` (mesmo commit da 1.2)
 
 ### 1.2 Inicialização do repositório
 - **O que fiz:** criei o `README.md` e o `DEVLOG.md` na raiz com a skill `init-docs`, que já fazia parte do meu workflow.
 - **Por quê:** documentar o workflow desde o início, já que o desafio pede o uso de assistentes de código e um histórico com progresso real, e manter a documentação padronizada.
 - **Resultado / ajuste:** `README.md` e `DEVLOG.md` na raiz com seções fixas (decisões, suposições, limitações, uso de assistentes).
-- **Commit:** _a preencher_
+- **Commit:** `d6870e2`
 
 ### 1.3 Checklist de entregáveis
 - **O que fiz:** gerei o `CHECKLIST.md` com a skill `init-docs`, a partir dos materiais do projeto (os entregáveis do PDF do desafio).
 - **Por quê:** ter os entregáveis numa lista única e ordenada, para acompanhar o progresso e não deixar nenhum requisito do desafio de fora.
 - **Resultado / ajuste:** `CHECKLIST.md` na raiz com 8 entregáveis em ordem de execução (critério e origem de cada um) e a seção "Antes da entrega".
-- **Commit:** _a preencher_
+- **Commit:** `d6870e2`
 
 ### 1.4 CLAUDE.md e revisão de consistência dos documentos
 - **O que fiz:** rodei o `/init` com a descrição do projeto (stack, persona, escopo e persistência) para gerar o `CLAUDE.md`, e pedi uma revisão de consistência entre `README.md`, `DEVLOG.md`, `CHECKLIST.md` e `CLAUDE.md` antes de criar o repositório.
 - **Por quê:** o repositório ainda não tinha código, então o `CLAUDE.md` registra as decisões de stack e os pontos dos dados que exigem tratamento. A revisão evita que os documentos entrem no primeiro commit contradizendo uns aos outros.
 - **Resultado / ajuste:** corrigi a contagem de entregáveis (8), tirei do `CHECKLIST.md` a afirmação de que o `CLAUDE.md` sairia do PRD, removi referências a projetos externos, e preenchi as decisões técnicas no DEVLOG e no README. O PDF de políticas volta para `data/`.
-- **Commit:** _a preencher_
+- **Commit:** `d6870e2`, `6b8dff6` e `244c68c` (PR #1)
 
 ---
 
