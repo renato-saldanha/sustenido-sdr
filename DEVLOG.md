@@ -76,6 +76,12 @@ Formato de cada entrada:
 - **CLAUDE.md:** com minha permissão, ganhou a subseção "Regras e agentes" e perdeu a frase desatualizada que dizia que o PRD e as regras ainda não existiam. O Claude Code descobre as regras sozinho; a subseção só registra a numeração e como atualizá-las.
 - **Commit:** `d5053df`
 
+### 1.10 Tradução das descrições em inglês do PRD (§8)
+- **O que fiz:** traduzi para pt-BR as descrições que sobraram em inglês na §8 do `docs/PRD.md`: o parágrafo de "Foundation Features", o de "Execution Waves", o texto da nota sobre funcionalidades de fundação e a legenda dos níveis de prioridade. Os títulos (`### Foundation Features`, `### Execution Waves`, `### Priority levels`), o rótulo `**Note:**`, o `Wave N` e o `None` da tabela ficaram em inglês.
+- **Por quê:** o PRD é em pt-BR (`documentacao.md`), mas a `prd-writer` gera esses parágrafos como texto fixo em inglês. Conferi nas skills que `spec-writer` e `prd-writer` só leem os títulos e o formato `- **Wave N**: ...`, nunca o texto dos parágrafos nem a legenda de prioridade, então traduzir as descrições não quebra o fluxo. Traduzir os títulos exigiria mudar as skills junto.
+- **Resultado / ajuste:** só documentação. Se o PRD for regenerado pela `prd-writer`, esses trechos voltam ao inglês, porque o texto fixo está no `SKILL.md`; nesse caso, traduzir de novo ou traduzir o modelo na skill (mudança em `.claude/`, não feita). O `README.md`, o `CHECKLIST.md` e o `prd_progress.json` não precisaram mudar.
+- **Commit:** _a preencher_
+
 ---
 
 ## Decisões técnicas
