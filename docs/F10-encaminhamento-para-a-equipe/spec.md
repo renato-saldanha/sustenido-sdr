@@ -2,7 +2,7 @@
 
 **Complexity:** simple
 
-> **Zona vermelha** (`.claude/rules/zonas-vermelhas.md`, linha "Registro de encaminhamentos"). A gravação de `handoffs.jsonl` põe em jogo a Regra 16 (encaminhamento honesto e higienizado) e toca as Regras 10 (telefone mascarado antes de qualquer gravação), 11 (dado pessoal) e 14 (logs mascarados). Valem as exigências da zona: avisar antes de mexer, fazer a menor mudança possível, ter teste que prova o comportamento de segurança e marcar a entrega como "zona vermelha". O agente não aprova a própria mudança, e a suíte verde não substitui a revisão humana.
+> **Zona vermelha** (`.claude/rules/zonas-vermelhas.md`, linha "Registro de encaminhamentos"). A gravação de `handoffs.jsonl` põe em jogo a Regra 16 (encaminhamento honesto e higienizado) e toca as Regras 10 (telefone mascarado antes de qualquer gravação, com a única exceção do contato de retorno, gravado inteiro só no campo `contact`: decisão 11), 11 (dado pessoal) e 14 (logs mascarados). Valem as exigências da zona: avisar antes de mexer, fazer a menor mudança possível, ter teste que prova o comportamento de segurança e marcar a entrega como "zona vermelha". O agente não aprova a própria mudança, e a suíte verde não substitui a revisão humana.
 
 ## 1. Technical Overview
 
