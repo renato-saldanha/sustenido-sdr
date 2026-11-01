@@ -52,4 +52,11 @@ Pontos que exigem tratamento ou cuidado (verificados nos dados):
 
 ## Workflow de IA em `.claude/`
 
-O diretório `.claude/skills/` traz skills reaproveitáveis do dono (PRD → spec → implementação → avaliação), em pt-BR: `prd-writer`, `init-claude-rules`, `spec-writer`, `implement-feature`, `evaluator`, `fix-eval-failures`, `implement-and-evaluate`, `implement-and-evaluate-wt` (ondas paralelas em worktrees, só Windows com Windows Terminal + Git Bash) e `resolve-merge-conflicts`. Modelo fixo por papel: Sonnet como base, Opus só no planejamento. O PRD ainda não foi gerado; `.claude/rules/` e `.claude/agents/` ainda não existem (previstos via `/init-claude-rules` depois do PRD). O `settings.json` só libera os scripts de `implement-and-evaluate-wt`.
+O diretório `.claude/skills/` traz skills reaproveitáveis do dono (PRD → spec → implementação → avaliação), em pt-BR: `prd-writer`, `init-claude-rules`, `spec-writer`, `implement-feature`, `evaluator`, `fix-eval-failures`, `implement-and-evaluate`, `implement-and-evaluate-wt` (ondas paralelas em worktrees, só Windows com Windows Terminal + Git Bash) e `resolve-merge-conflicts`. Modelo fixo por papel: Sonnet como base, Opus só no planejamento. O PRD está em `docs/PRD.md` (15 funcionalidades em 7 ondas, progresso em `docs/prd_progress.json`). O `settings.json` só libera os scripts de `implement-and-evaluate-wt`.
+
+### Regras e agentes (`.claude/rules/` e `.claude/agents/`)
+
+Gerados a partir do PRD pelo `/init-claude-rules` (01-11-2026); o Claude Code os descobre sozinho, sem referência aqui. O `.claude/` fica fora do Git. As regras invioláveis são numeradas: cite pelo número ("Regra 3"); desvio de regra é parar e pedir aprovação.
+
+- Os globs `paths:` de `arquitetura`, `dados`, `ia-e-prompts` e `integracoes` estão provisórios (`**/*.py`): estreitar quando o F01 criar o pacote.
+- Não edite esses arquivos à mão: o manifesto trata edição manual como conflito. Edite o rascunho em `.claude/.init-claude-rules-last-stage/` e rode o `render` de novo (passo a passo em `.claude/COMO-ATUALIZAR-REGRAS.md` e na etapa 1.9 do `DEVLOG.md`).

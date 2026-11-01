@@ -60,6 +60,25 @@ Detalhes e alternativas em [DEVLOG.md](DEVLOG.md).
 3. **CLAUDE.md e revisão dos documentos.** Gerei o `CLAUDE.md` com o `/init`, a partir da descrição do projeto, e revisei a consistência entre README, DEVLOG, CHECKLIST e CLAUDE.md antes de criar o repositório.
 4. **PRD.** Rodei o `/prd-writer`, que leu o repositório inteiro e me entrevistou, uma pergunta por vez. Saíram o `docs/PRD.md` (15 funcionalidades em 7 ondas) e o `docs/prd_progress.json`. Os números do PRD foram conferidos contra os CSVs e o manual, e um agente Opus, independente e só de leitura, revisou o documento.
 5. **Modelo por papel.** Fixei Opus nas skills que produzem documentação de planejamento (`prd-writer`, `spec-writer`, `init-claude-rules`, inclusive nos subagentes do batch do `spec-writer`) e mantive Sonnet na implementação, avaliação, correção e conflitos de merge. A razão é que os subagentes só leem o que está escrito no PRD e na spec. As skills são material meu, reaproveitado em outros projetos, e por isso o `.claude/` fica fora do repositório (está no `.gitignore`). O workflow está descrito aqui e no DEVLOG.
+6. **Regras e agentes revisores.** Rodei o `/init-claude-rules` sobre o PRD e saíram 11 regras e 8 agentes revisores em `.claude/` (também fora do repositório), com 16 regras de domínio que citam a seção do PRD de origem. Um agente independente conferiu cada regra só contra o trecho citado, e as que diziam mais do que o trecho foram reduzidas. Comandos, pasta de testes e caminhos das regras são provisórios até o F01 criar o código, e a atualização é feita regerando a partir do rascunho, não editando as regras à mão (detalhes na etapa 1.9 do DEVLOG).
+
+**Regras criadas em `.claude/rules/`** (como a pasta fica fora do repositório, segue um resumo de cada uma):
+
+| Regra | Quando carrega | Para que serve |
+|---|---|---|
+| `core` | sempre | Visão geral do produto, fluxo da mensagem, stack, estrutura de pastas e comandos. |
+| `regras-inviolaveis` | sempre | 16 regras de domínio, cada uma com a seção do PRD de origem (resposta só com fatos, validador de valores, disponibilidade, dinheiro em `Decimal`, promoção ativa, sem desconto fora do vigente, total do pedido, pedido em dois níveis, bloqueio por telefone errado, telefone mascarado, filtro de privacidade, só instrumentos, blindagem contra injeção de prompt, chave e logs, ID de sessão, encaminhamento). Traz também as regras de processo: evidência antes de dar como pronto, TDD, entrega por branch e PR, segredos e documentação no mesmo ciclo do código. |
+| `zonas-vermelhas` | sempre | As 9 áreas em que um erro vira vazamento ou valor errado (consulta de pedido, dados pessoais, preço e parcelamento, disponibilidade, validador, prompts, chave do Gemini, ID de sessão e registro de encaminhamento) e que exigem revisão humana. |
+| `limites-criticos` | sempre | Tabela dos limites numéricos do PRD: mensagem de 1 a 1000 caracteres, 20 mensagens por minuto por sessão, 3 telefones errados, 45 s por mensagem, 12 mensagens de contexto e outros. |
+| `testes` | ao mexer em testes | TDD, dublês só na fronteira, três camadas de teste (sem LLM, golden e adversarial), relógio fixo, oráculo vindo dos dados e varredura de privacidade. |
+| `dados` | ao mexer em `data/`, `.history/` e código Python | Tratamento dos CSVs, contagens esperadas, `specs`, disponibilidade, regras do pedido e persistência em disco com escrita atômica. |
+| `arquitetura` | ao mexer em código Python | Camadas das 15 funcionalidades, o que cada uma não pode fazer e a direção das dependências (a CLI só fala HTTP com a API). |
+| `ia-e-prompts` | ao mexer em código Python e em `eval/` | Persona Morgana, prompt de redação, roteador de intenção, orçamento de chamadas ao modelo e medição com o Gemini real. |
+| `integracoes` | ao mexer em código Python e em `.env.example` | O Gemini como única integração externa, com timeout, novas tentativas, limite de concorrência e prazo total. |
+| `convencoes-python` | ao mexer em `.py` e `pyproject.toml` | Código em inglês, mensagens ao cliente em pt-BR, `Decimal` a partir de texto, datas com fuso, tipos, erros, logs e dependências. |
+| `documentacao` | ao mexer em `docs/` | Como escrever e manter a documentação: idioma, referências a outros documentos e proveniência do conteúdo. |
+
+Os 8 agentes em `.claude/agents/` são revisores independentes, que recebem a PR sem a conversa de quem implementou: `revisor-de-pr`, `revisor-de-seguranca`, `revisor-de-documentacao`, `revisor-de-dados`, `revisor-de-prompt`, `revisor-de-api-e-integracoes` e `auditor-de-regras` (todos somente leitura), e o `escritor-de-testes`, o único que escreve, e só em pastas de teste.
 
 **Onde a IA errou ou precisei corrigir:**
 
