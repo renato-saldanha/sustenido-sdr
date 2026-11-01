@@ -74,7 +74,7 @@ Formato de cada entrada:
 - **Revisão do `convencoes-python`:** conferi a regra contra o PRD e testei na minha máquina. Corrigi seis pontos pelo rascunho: (1) o Windows não traz o banco de fusos e `ZoneInfo("America/Campo_Grande")` falhou aqui, então a regra exige `tzdata` nas dependências; (2) `Decimal(87.475)` arredonda para 87,47 e `Decimal("87.475")` para 87,48, e o pandas lê os preços como `float64`, então os preços do CSV são lidos como texto; (3) docstrings, comentários e logs ficam em inglês, como o `CLAUDE.md` já dizia (o modelo da skill os mandava para pt-BR, e o mesmo erro estava em `testes` e `escritor-de-testes`); (4) `print` é permitido na CLI e nas linhas de verificação da partida; (5) datas puras dos dados (`order_date`, `estimated_delivery`) ficam sem fuso; (6) arquivo de lock só se houver ferramenta de lock. Eu tinha pedido o Context7 para essa revisão, mas ele não estava conectado à sessão, então a conferência foi contra o PRD e testes reais, sem consulta à documentação das bibliotecas.
 - **README:** ganhou uma tabela com o resumo de cada regra criada, já que `.claude/` fica fora do repositório.
 - **CLAUDE.md:** com minha permissão, ganhou a subseção "Regras e agentes" e perdeu a frase desatualizada que dizia que o PRD e as regras ainda não existiam. O Claude Code descobre as regras sozinho; a subseção só registra a numeração e como atualizá-las.
-- **Commit:** _a preencher_
+- **Commit:** `d5053df`
 
 ---
 
