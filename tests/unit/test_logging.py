@@ -1,0 +1,150 @@
+"""Logger: masking of phones, e-mails and secrets, and the line format (SVC-LOGGING-*)."""
+
+from __future__ import annotations
+
+import io
+import logging
+import re
+from collections.abc import Iterator
+from datetime import datetime, timedelta
+
+import pytest
+
+from sustenido_sdr.config import load_settings
+from sustenido_sdr.logging import (
+    bind_request_id,
+    configure_logging,
+    register_secret,
+    reset_request_id,
+)
+from tests.conftest import leaks_secret
+
+LINE_RE = re.compile(r"^(?P<ts>\S+) (?P<level>[A-Z]+) (?P<module>\S+) \[req=(?P<req>[^\]]+)\] ")
+
+
+@pytest.fixture
+def log_output(monkeypatch: pytest.MonkeyPatch) -> Iterator[io.StringIO]:
+    """Configure the application logger at DEBUG into a buffer, restoring the root logger after."""
+    monkeypatch.setenv("LLM_MODE", "fake")
+    monkeypatch.setenv("LOG_LEVEL", "DEBUG")
+    monkeypatch.setenv("REFERENCE_DATE", "2026-10-31")
+    root = logging.getLogger()
+    saved_handlers, saved_level = root.handlers[:], root.level
+    stream = io.StringIO()
+    configure_logging(load_settings(env_file=None), stream=stream)
+    yield stream
+    root.handlers[:] = saved_handlers
+    root.setLevel(saved_level)
+
+
+def _lines(stream: io.StringIO) -> list[str]:
+    return [line for line in stream.getvalue().splitlines() if line]
+
+
+def test_masks_phone_formats(log_output: io.StringIO) -> None:
+    logger = logging.getLogger("sustenido_sdr.test")
+    phones = [
+        "(67) 99789-0123",
+        "67 99789-0123",
+        "+55 (67) 99789-0123",
+        "5567997890123",
+        "99789-0123",
+    ]
+    for phone in phones:
+        logger.info("cliente informou o telefone " + phone + " na conversa")
+    lines = _lines(log_output)
+    assert len(lines) == 5
+    for line in lines[:4]:
+        assert "telefone (67) *****-0123 na conversa" in line
+    assert "telefone *****-0123 na conversa" in lines[4]
+    assert all("99789" not in line for line in lines)
+
+
+def test_masks_email(log_output: io.StringIO) -> None:
+    logging.getLogger("sustenido_sdr.test").info("e-mail informado: lucas.mendes@jmail.com")
+    (line,) = _lines(log_output)
+    assert "l***@jmail.com" in line
+    assert "lucas.mendes" not in line
+
+
+def test_message_args_are_masked(log_output: io.StringIO) -> None:
+    logging.getLogger("sustenido_sdr.test").warning(
+        "cliente %s com e-mail %s", "(67) 99789-0123", "lucas.mendes@jmail.com"
+    )
+    (line,) = _lines(log_output)
+    assert "cliente (67) *****-0123 com e-mail l***@jmail.com" in line
+
+
+def test_redacts_registered_secret(log_output: io.StringIO, sentinel_key: str) -> None:
+    register_secret(sentinel_key)
+    logger = logging.getLogger("sustenido_sdr.test")
+    logger.debug("chave no texto: " + sentinel_key)
+    logger.info("chave como argumento: %s", sentinel_key)
+    try:
+        raise ValueError("falha com a chave " + sentinel_key)
+    except ValueError:
+        logger.exception("erro inesperado")
+    output = log_output.getvalue()
+    assert not leaks_secret(sentinel_key, output)
+    assert "chave no texto: ***" in output
+    assert "chave como argumento: ***" in output
+    assert "ValueError: falha com a chave ***" in output
+
+
+def test_key_from_settings_is_redacted(monkeypatch: pytest.MonkeyPatch) -> None:
+    other_key = "TEST-OTHER-SENTINEL-KEY-9876543210zyxw"
+    monkeypatch.setenv("LLM_MODE", "gemini")
+    monkeypatch.setenv("GOOGLE_API_KEY", other_key)
+    root = logging.getLogger()
+    saved_handlers, saved_level = root.handlers[:], root.level
+    stream = io.StringIO()
+    try:
+        configure_logging(load_settings(env_file=None), stream=stream)
+        logging.getLogger("sustenido_sdr.test").warning("valor: %s", other_key)
+    finally:
+        root.handlers[:] = saved_handlers
+        root.setLevel(saved_level)
+    assert "valor: ***" in stream.getvalue()
+    assert not leaks_secret(other_key, stream.getvalue())
+
+
+def test_line_format_has_local_time_level_module_request_id(log_output: io.StringIO) -> None:
+    logger = logging.getLogger("sustenido_sdr.startup")
+    token = bind_request_id("req-42")
+    try:
+        logger.info("com requisição")
+    finally:
+        reset_request_id(token)
+    logger.info("sem requisição")
+    first, second = _lines(log_output)
+
+    match = LINE_RE.match(first)
+    assert match is not None, first
+    assert datetime.fromisoformat(match["ts"]).utcoffset() == timedelta(hours=-4)
+    assert (match["level"], match["module"], match["req"]) == (
+        "INFO",
+        "sustenido_sdr.startup",
+        "req-42",
+    )
+    assert first.endswith("com requisição")
+    assert "[req=-] sem requisição" in second
+
+
+def test_level_filters_lower_messages(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("LLM_MODE", "fake")
+    monkeypatch.setenv("LOG_LEVEL", "WARNING")
+    root = logging.getLogger()
+    saved_handlers, saved_level = root.handlers[:], root.level
+    stream = io.StringIO()
+    try:
+        configure_logging(load_settings(env_file=None), stream=stream)
+        configure_logging(load_settings(env_file=None), stream=stream)
+        logger = logging.getLogger("sustenido_sdr.test")
+        logger.info("não aparece")
+        logger.warning("aparece")
+    finally:
+        root.handlers[:] = saved_handlers
+        root.setLevel(saved_level)
+    lines = _lines(stream)
+    assert len(lines) == 1
+    assert lines[0].endswith("aparece")

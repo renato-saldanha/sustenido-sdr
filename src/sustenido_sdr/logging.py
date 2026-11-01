@@ -1,0 +1,144 @@
+"""Application logging with masking (PRD §6 F01; Regras 10, 14).
+
+Line format: `<local ISO 8601 time with offset> <LEVEL> <module> [req=<id or ->] <message>`.
+Every formatted line (message, arguments, exception text and stack) goes through
+`mask_sensitive`, so phones, e-mails and registered secrets never reach the output.
+"""
+
+from __future__ import annotations
+
+import logging
+import re
+import sys
+import threading
+from contextvars import ContextVar, Token
+from datetime import datetime
+from typing import TYPE_CHECKING, TextIO
+
+from sustenido_sdr.clock import APP_TZ
+
+if TYPE_CHECKING:
+    from sustenido_sdr.config import Settings
+
+MASKED_SECRET = "***"
+# Shorter values would mask ordinary words; real keys are far longer.
+MIN_SECRET_LENGTH = 4
+DEFAULT_LOG_LEVEL = "INFO"
+NO_REQUEST_ID = "-"
+LOG_FORMAT = "%(asctime)s %(levelname)s %(name)s [req=%(request_id)s] %(message)s"
+
+# Brazilian phone in any usual format: optional +55, optional area code (with or without
+# parentheses), 8 or 9 digits with optional separators. Not preceded or followed by a word
+# character, so codes such as tracking numbers are left alone.
+_PHONE_RE = re.compile(
+    r"""
+    (?<!\w)
+    (?:\+?55[\s.-]?)?
+    (?:\(?(?P<ddd>[1-9][0-9])\)?[\s.-]?)?
+    (?P<prefix>9?[0-9]{4})[\s.-]?(?P<suffix>[0-9]{4})
+    (?!\w)
+    """,
+    re.VERBOSE,
+)
+_EMAIL_RE = re.compile(
+    r"(?<![\w.%+-])(?P<first>[A-Za-z0-9])[A-Za-z0-9._%+-]*"
+    r"@(?P<domain>[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,})"
+)
+
+_request_id: ContextVar[str | None] = ContextVar("request_id", default=None)
+_secrets: set[str] = set()
+_secrets_lock = threading.Lock()
+_HANDLER_MARK = "_sustenido_sdr_handler"
+
+
+def register_secret(value: str | None) -> None:
+    """Replace this value with `***` in every log line from now on."""
+    if value is None:
+        return
+    value = value.strip()
+    if len(value) < MIN_SECRET_LENGTH:
+        return
+    with _secrets_lock:
+        _secrets.add(value)
+
+
+def mask_phone(text: str) -> str:
+    """`(67) 99789-0123` and its variants become `(67) *****-0123`.
+
+    Without an area code the result is `*****-0123`.
+    """
+
+    def replace(match: re.Match[str]) -> str:
+        masked = f"*****-{match['suffix']}"
+        return f"({match['ddd']}) {masked}" if match["ddd"] else masked
+
+    return _PHONE_RE.sub(replace, text)
+
+
+def mask_email(text: str) -> str:
+    """`lucas.mendes@jmail.com` becomes `l***@jmail.com`."""
+    return _EMAIL_RE.sub(lambda m: f"{m['first']}***@{m['domain']}", text)
+
+
+def mask_secrets(text: str) -> str:
+    """Every registered secret becomes `***`."""
+    with _secrets_lock:
+        secrets = sorted(_secrets, key=len, reverse=True)
+    for secret in secrets:
+        text = text.replace(secret, MASKED_SECRET)
+    return text
+
+
+def mask_sensitive(text: str) -> str:
+    """Apply every mask: secrets first, then e-mails, then phones."""
+    return mask_phone(mask_email(mask_secrets(text)))
+
+
+def bind_request_id(request_id: str | None) -> Token[str | None]:
+    """Associate a request ID with the current context; returns the token for `reset_request_id`."""
+    return _request_id.set(request_id)
+
+
+def reset_request_id(token: Token[str | None]) -> None:
+    """Restore the request ID that was in place before `bind_request_id`."""
+    _request_id.reset(token)
+
+
+def current_request_id() -> str | None:
+    return _request_id.get()
+
+
+class MaskingFormatter(logging.Formatter):
+    """Formats the line in local time with the request ID, then masks the whole text."""
+
+    def format(self, record: logging.LogRecord) -> str:
+        record.request_id = _request_id.get() or NO_REQUEST_ID
+        return mask_sensitive(super().format(record))
+
+    def formatTime(self, record: logging.LogRecord, datefmt: str | None = None) -> str:  # noqa: N802
+        return datetime.fromtimestamp(record.created, APP_TZ).isoformat(timespec="milliseconds")
+
+
+class _MaskingStreamHandler(logging.StreamHandler):  # type: ignore[type-arg]
+    def handleError(self, record: logging.LogRecord) -> None:  # noqa: N802
+        # The default prints the raw message and arguments, which may hold personal data.
+        try:
+            sys.stderr.write(f"Logging error in {record.name}; details suppressed.\n")
+        except Exception:  # noqa: BLE001 - nothing left to report to
+            return
+
+
+def configure_logging(settings: Settings | None = None, *, stream: TextIO | None = None) -> None:
+    """Install the masking handler on the root logger (replacing a previous one of ours)."""
+    level = settings.log_level.value if settings is not None else DEFAULT_LOG_LEVEL
+    root = logging.getLogger()
+    for handler in list(root.handlers):
+        if getattr(handler, _HANDLER_MARK, False):
+            root.removeHandler(handler)
+    handler = _MaskingStreamHandler(stream if stream is not None else sys.stderr)
+    setattr(handler, _HANDLER_MARK, True)
+    handler.setFormatter(MaskingFormatter(LOG_FORMAT))
+    root.addHandler(handler)
+    root.setLevel(level)
+    if settings is not None and settings.google_api_key is not None:
+        register_secret(settings.google_api_key.get_secret_value())
