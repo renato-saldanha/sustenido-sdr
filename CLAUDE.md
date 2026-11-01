@@ -6,7 +6,17 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 Protótipo de um agente de atendimento (SDR) por mensagem de texto para a loja fictícia **Empório da Música** (Campo Grande/MS), feito como desafio técnico de AI Engineer (`docs/desafio_tecnico_ai_eng_artefact.pdf`). O nome do repositório/projeto é "Sustenido SDR"; a loja e a persona são "Empório da Música". Codebase e convenções em inglês; documentação, PRs e respostas do agente em pt-BR.
 
-**Ainda não há código-fonte, `pyproject.toml`/`requirements.txt` nem testes.** Existem apenas `data/`, `docs/`, `README.md`/`DEVLOG.md`/`CHECKLIST.md` e `.claude/` (skills de workflow). Não há comandos de build/lint/teste para documentar ainda; quando o código nascer, registre-os aqui.
+**Só o F01 (base do projeto) está implementado.** O pacote `src/sustenido_sdr/` tem configuração, relógio, contrato de fatos, logger com máscara, provedores (`gemini`/`fake`), verificações de partida e o comando `check`; os testes ficam em `tests/` e as ferramentas em `pyproject.toml`, `uv.lock` e `Makefile`. As demais funcionalidades (F02 a F15) ainda não existem. Além do código, há `data/`, `docs/`, `README.md`/`DEVLOG.md`/`CHECKLIST.md` e `.claude/` (skills de workflow).
+
+### Comandos
+
+Gerenciador de dependências: `uv` (Python 3.11 ou superior).
+
+- `uv sync` (ou `make install`): instala as dependências.
+- `make check`: `ruff check .`, `ruff format --check .` e `pytest`; é a verificação antes de qualquer commit.
+- `uv run pytest`: testes sem LLM (sem chave e sem rede). `uv run pytest -m live`: testes com o Gemini real, exigem `GOOGLE_API_KEY` e rede.
+- `make format`: corrige e formata o código com o `ruff`.
+- `uv run sustenido-sdr check`: valida configuração, dados e provedores (código de saída 0 ou 1); `LLM_MODE=fake` roda sem chave.
 
 ## Stack decidida (a implementar)
 

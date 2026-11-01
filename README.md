@@ -2,7 +2,56 @@
 
 ## Como rodar
 
-_A preencher: configuração de ambiente, provedor do modelo, comandos._
+**Pré-requisitos:** Python 3.11 ou superior, o [uv](https://docs.astral.sh/uv/) e, para o `make check`, o GNU make (sem make, use os comandos `uv run` do passo 4).
+
+1. **Instalar as dependências** nas versões exatas do `uv.lock`:
+
+   ```bash
+   uv sync          # ou: make install
+   ```
+
+2. **Criar o `.env`** a partir do modelo e preencher a chave do Gemini (Google AI Studio):
+
+   ```bash
+   cp .env.example .env     # PowerShell: Copy-Item .env.example .env
+   ```
+
+   Só a `GOOGLE_API_KEY` é obrigatória, e só no modo `gemini`. As outras variáveis aparecem comentadas no `.env.example` com o valor padrão. As variáveis de ambiente têm precedência sobre o `.env`. Para rodar sem chave e sem rede, use `LLM_MODE=fake`: o chat e os embeddings viram dublês determinísticos. `REFERENCE_DATE` (`AAAA-MM-DD`, que vira 10:00, ou `AAAA-MM-DDTHH:MM`) congela o relógio da aplicação no fuso America/Campo_Grande, para testes e exemplos.
+
+3. **Conferir a partida**, que valida a configuração, a chave e os arquivos de `data/` e imprime uma linha por verificação:
+
+   ```bash
+   uv run sustenido-sdr check      # também: uv run python -m sustenido_sdr check
+   ```
+
+   ```text
+   Modo dos provedores: gemini
+   Chave do Gemini: definida
+   Dados: 6 arquivos CSV e o PDF de políticas encontrados
+   Chave do Gemini: aceita
+   Relógio: 01/11/2026 14:32 (relógio do sistema, America/Campo_Grande)
+   Inicialização concluída.
+   ```
+
+   Qualquer problema encerra com código 1 e uma mensagem em português, como `Faltou definir GOOGLE_API_KEY no arquivo .env (veja .env.example).` ou `Arquivo de dados não encontrado ou ilegível: <arquivo>. Confira se o arquivo está na pasta de dados.`. A chave nunca aparece na saída nem no log. No modo `gemini`, a verificação da chave faz uma chamada leve ao Gemini e precisa de rede.
+
+4. **Verificação do projeto**: lint, formato e a camada de testes sem LLM, que roda sem chave e sem rede:
+
+   ```bash
+   make check
+   ```
+
+   Sem make, os comandos equivalentes:
+
+   ```bash
+   uv run ruff check .
+   uv run ruff format --check .
+   uv run pytest
+   ```
+
+   Os testes com o Gemini real têm o marcador `live` e ficam fora do padrão. Para rodá-los (exigem `GOOGLE_API_KEY` e rede): `uv run pytest -m live`. Para formatar o código: `make format`.
+
+A API (`sustenido-sdr serve`) e a conversa pela CLI (`sustenido-sdr chat`) chegam com as funcionalidades F12 e F13; por enquanto, o executável traz só o `check`.
 
 ## Decisões técnicas
 

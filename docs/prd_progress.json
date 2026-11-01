@@ -8,12 +8,12 @@
       "priority": 1,
       "wave": 1,
       "dependencies": [],
-      "status": "pending",
+      "status": "implemented",
       "cycles": 0,
       "failure_reason": null,
-      "report_path": null,
-      "started_at": null,
-      "updated_at": "2026-11-01T02:22:53Z",
+      "report_path": "docs/F01-base-do-projeto-e-configuracao/eval-report-2026-11-01T06-54-58Z.md",
+      "started_at": "2026-11-01T06:15:00Z",
+      "updated_at": "2026-11-01T07:06:17Z",
       "completed_at": null
     },
     "F02": {

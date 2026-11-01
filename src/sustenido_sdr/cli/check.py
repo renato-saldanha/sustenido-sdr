@@ -1,0 +1,41 @@
+"""`sustenido-sdr check`: validate configuration, key and data files, one line per check."""
+
+from __future__ import annotations
+
+import argparse
+import sys
+from typing import Any
+
+from sustenido_sdr.config import ConfigError, load_settings
+from sustenido_sdr.logging import configure_logging
+from sustenido_sdr.startup import StartupError, run_startup_checks
+
+EXIT_OK = 0
+EXIT_FAILURE = 1
+
+HELP = "valida a configuração, a chave do Gemini e os arquivos de dados"
+
+
+def add_parser(subparsers: Any, **parser_options: Any) -> None:
+    """Register the subcommand. `subparsers` is argparse's private `_SubParsersAction`."""
+    parser = subparsers.add_parser("check", help=HELP, description=HELP, **parser_options)
+    parser.set_defaults(handler=run)
+
+
+def _print_line(line: str) -> None:
+    print(line, flush=True)
+
+
+def run(args: argparse.Namespace) -> int:
+    try:
+        settings = load_settings()
+    except ConfigError as error:
+        print(error.message, file=sys.stderr)
+        return EXIT_FAILURE
+    configure_logging(settings)
+    try:
+        run_startup_checks(settings, on_result=_print_line)
+    except StartupError as error:
+        print(error.message, file=sys.stderr)
+        return EXIT_FAILURE
+    return EXIT_OK

@@ -86,6 +86,7 @@ graph TD
 | Dublês | chat falso roteirizado que registra as requisições e embeddings determinísticos por hash (dimensão 64), via classes do `langchain_core` | mocks por teste | Determinísticos e sem rede; a busca semântica em modo `fake` não tem significado, só reprodutibilidade |
 | Validação da chave | no modo `gemini`, a partida faz uma chamada autenticada leve (metadados do modelo de chat configurado) com timeout de 4 s | só checar se a variável existe | Exigido pelo PRD ("chave rejeitada encerra"); custa uma chamada por partida e exige rede |
 | Leitor de PDF | não entra no F01; o F03 escolhe a biblioteca e a acrescenta ao `pyproject.toml` | declarar já uma biblioteca | Desvio consciente do PRD (que lista "leitor de PDF" no F01): a escolha depende dos testes de extração e de tabelas que são do F03 |
+| Mensagem de arquivo de dados | a frase do PRD (`Arquivo de dados não encontrado ou ilegível: <nome do arquivo>.`) seguida da dica `Confira se o arquivo está na pasta de dados.` | manter só a frase do PRD e tirar o `á` do CLI-CHECK-10; trocar a frase por `Arquivo de dados não está acessível: <nome>.` | Desvio consciente do PRD (que fixa só a primeira frase): o CLI-CHECK-10 usa `í`, `á` e `ã` como verificação padrão de acentos no terminal Windows, e a frase do PRD só tem `í` e `ã`. A dica deixa a frase do PRD intacta como prefixo e orienta o usuário; a troca de redação perderia "encontrado" e "ilegível" e mudaria o sentido (um CSV em Latin-1 existe, só não é legível) |
 
 ### Convenções fixadas para o projeto
 
@@ -127,7 +128,7 @@ Valores definitivos, para outras funcionalidades e para a configuração do assi
 | `src/sustenido_sdr/clock.py` | New | Relógio da aplicação | Interface `Clock` (`now()` sempre com fuso); `SystemClock` em America/Campo_Grande; `FixedClock` para `REFERENCE_DATE` e para testes, com avanço explícito; `build_clock(settings)` |
 | `src/sustenido_sdr/facts.py` | New | Contrato de fatos | Enum `FactKind`; modelo imutável `Fact` com validação de valor por tipo; formas canônicas (`format_brl`, percentual, data, horário, parcelas); `allowed_values(facts, extra)` |
 | `src/sustenido_sdr/providers.py` | New | Provedores injetáveis | `build_chat_model(settings, temperature)` e `build_embeddings(settings)`; `FakeChatModel` roteirizado que registra requisições; embeddings determinísticos; validação leve da chave do Gemini |
-| `src/sustenido_sdr/logging.py` | New | Logger com máscara | `configure_logging(settings)`; filtro que mascara telefone, e-mail e segredos registrados; ID da requisição por `contextvars` |
+| `src/sustenido_sdr/logging.py` | New | Logger com máscara | `configure_logging(settings)`; máscara de telefone, e-mail e segredos registrados aplicada na criação do registro de log (fábrica de `LogRecord`, mais o `Logger.makeRecord` para o texto de `extra=`) e de novo no formatter, para valer em qualquer handler; `httpx` e `httpcore` silenciados abaixo de WARNING; ID da requisição por `contextvars` |
 | `src/sustenido_sdr/startup.py` | New | Verificações de partida | Tipo `StartupCheck` e registro extensível; verificações do F01 (modo, chave definida, arquivos de dados, chave aceita, relógio); `StartupError` com mensagem pronta; orçamento de 5 s |
 | `src/sustenido_sdr/cli/__init__.py` | New | Executável `sustenido-sdr` | `main()` com argparse e subcomandos; saída em UTF-8 em qualquer terminal; erro vira mensagem em português e código de saída |
 | `src/sustenido_sdr/cli/check.py` | New | Subcomando `check` | Roda as verificações de partida e imprime uma linha por verificação |
@@ -137,7 +138,7 @@ Valores definitivos, para outras funcionalidades e para a configuração do assi
 
 | File Path | New/Modified | Purpose | Key Responsibilities |
 |-----------|--------------|---------|---------------------|
-| `pyproject.toml` | New | Metadados e ferramentas | `requires-python = ">=3.11"`; dependências (fastapi, pydantic-settings, langchain-core, langchain-google-genai, pandas, tzdata); grupo `dev` (pytest, ruff); `[project.scripts]`; `[tool.pytest.ini_options]`; `[tool.ruff]` |
+| `pyproject.toml` | New | Metadados e ferramentas | `requires-python = ">=3.11"`; dependências (fastapi, pydantic-settings, langchain-core, langchain-google-genai, pandas, tzdata), cada uma com piso de versão igual ao do `uv.lock` (major.minor), porque o `providers` depende do `client` da série 4.x do `langchain-google-genai`; grupo `dev` (pytest, ruff); `[project.scripts]`; `[tool.pytest.ini_options]`; `[tool.ruff]` |
 | `uv.lock` | New | Versões exatas | Gerado e versionado |
 | `Makefile` | New | Alvo único de verificação | `install`, `check`, `test`, `format` |
 | `.env.example` | Modified | Modelo do `.env` | `GOOGLE_API_KEY=` sem valor; as demais 12 variáveis da §6 comentadas com o valor padrão, e `REFERENCE_DATE`, que não tem padrão, comentada sem valor |
@@ -197,7 +198,7 @@ Inicialização concluída.
 | `GOOGLE_API_KEY` ausente ou vazia, modo `gemini` | `Faltou definir GOOGLE_API_KEY no arquivo .env (veja .env.example).` | 1 |
 | Chave recusada pelo Gemini | `A chave do Gemini foi recusada. Confira o valor no .env.` | 1 |
 | Sem rede ou timeout ao validar a chave | `Não consegui validar a chave do Gemini agora (sem conexão ou tempo esgotado). Tente de novo.` | 1 |
-| CSV ou PDF ausente, CSV fora de UTF-8, PDF que não começa com `%PDF-` | `Arquivo de dados não encontrado ou ilegível: <nome do arquivo>.` | 1 |
+| CSV ou PDF ausente, CSV fora de UTF-8, PDF que não começa com `%PDF-` | `Arquivo de dados não encontrado ou ilegível: <nome do arquivo>. Confira se o arquivo está na pasta de dados.` | 1 |
 | `REFERENCE_DATE` inválida | `REFERENCE_DATE inválida. Use AAAA-MM-DD ou AAAA-MM-DDTHH:MM.` | 1 |
 | `LLM_MODE` inválido | `LLM_MODE inválido. Use gemini ou fake.` | 1 |
 | Outra variável inválida | `Configuração inválida em <VARIÁVEL>. Veja .env.example.` | 1 |
