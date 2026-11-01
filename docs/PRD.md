@@ -753,13 +753,13 @@ Em alto nível, um roteador de intenção (Gemini, via LangChain) classifica cad
 | F15 | Avaliação Automatizada | 2 | F05 |
 
 ### Foundation Features
-These features set up shared project infrastructure. In a greenfield project they must be implemented sequentially before or alongside any feature that depends on them:
+Estas funcionalidades montam a infraestrutura compartilhada do projeto. Em um projeto novo, devem ser implementadas em sequência, antes ou junto de qualquer funcionalidade que dependa delas:
 - **F01 Base do Projeto e Configuração** — cria o scaffolding Python (`pyproject.toml`, estrutura de pastas, ferramentas de teste e lint), a configuração por `.env`, o relógio da aplicação, o contrato de fatos, os provedores injetáveis e o logger com máscara que todas as demais funcionalidades usam
 
 ### Execution Waves
-Features within the same wave can be built in parallel. A wave starts only after every feature in earlier waves is complete.
+As funcionalidades de uma mesma onda podem ser construídas em paralelo. Uma onda só começa depois que todas as funcionalidades das ondas anteriores estiverem concluídas.
 
-**Note:** Foundation features (see "Foundation Features" above) cannot run in parallel in a greenfield project even if they appear together in a wave — they share scaffolding files and must be implemented sequentially until the base is in place.
+**Note:** As funcionalidades de fundação (ver "Foundation Features" acima) não podem rodar em paralelo em um projeto novo, mesmo que apareçam juntas em uma onda: elas compartilham os arquivos de base e precisam ser implementadas em sequência até que a base esteja pronta.
 
 - **Wave 1**: F01
 - **Wave 2**: F02, F03, F04, F10, F11
@@ -770,9 +770,9 @@ Features within the same wave can be built in parallel. A wave starts only after
 - **Wave 7**: F14
 
 ### Priority levels
-- **1** = Essential — product does not work without it
-- **2** = Important — significant value addition
-- **3** = Desirable — incremental improvement
+- **1** = Essencial: o produto não funciona sem ela
+- **2** = Importante: agrega valor significativo
+- **3** = Desejável: melhoria incremental
 
 ```mermaid
 graph TD
