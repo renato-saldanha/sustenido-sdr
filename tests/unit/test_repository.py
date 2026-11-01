@@ -5,6 +5,7 @@ from __future__ import annotations
 import re
 import shutil
 import subprocess
+import sys
 import tomllib
 from pathlib import Path
 
@@ -47,6 +48,11 @@ def test_env_example_is_not_ignored() -> None:
     assert _git("check-ignore", "-q", ".env.example").returncode == 1
 
 
+def test_env_example_and_lockfile_are_tracked() -> None:
+    tracked = _git("ls-files", "--error-unmatch", ".env.example", "uv.lock")
+    assert tracked.returncode == 0, tracked.stderr
+
+
 def test_eval_reports_is_gitignored() -> None:
     assert _git("check-ignore", "-q", "eval/reports/x").returncode == 0
 
@@ -71,6 +77,57 @@ def test_pytest_markers_registered_and_live_excluded_by_default() -> None:
     names = {m.split(":", 1)[0].strip() for m in options["markers"]}
     assert {"live", "golden", "adversarial"} <= names
     assert "not live" in options["addopts"]
+
+
+def _pytest_with_project_config(tmp_path: Path, *args: str) -> subprocess.CompletedProcess[str]:
+    """Run pytest on files under tmp_path using the project's pyproject.toml settings."""
+    return subprocess.run(
+        [
+            sys.executable,
+            "-m",
+            "pytest",
+            "-c",
+            str(ROOT / "pyproject.toml"),
+            "--rootdir",
+            str(tmp_path),
+            "-p",
+            "no:cacheprovider",
+            *args,
+        ],
+        cwd=tmp_path,
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        check=False,
+    )
+
+
+def test_markers_have_descriptions(tmp_path: Path) -> None:
+    result = _pytest_with_project_config(tmp_path, "--markers")
+    assert result.returncode == 0, result.stderr
+    for name in ("live", "golden", "adversarial"):
+        line = next(
+            (ln for ln in result.stdout.splitlines() if ln.startswith(f"@pytest.mark.{name}:")),
+            None,
+        )
+        assert line is not None, name
+        assert line.split(":", 1)[1].strip(), name
+
+
+def test_live_test_is_deselected_by_default_and_selected_with_marker(tmp_path: Path) -> None:
+    (tmp_path / "test_tmp_live.py").write_text(
+        "import pytest\n\n\n@pytest.mark.live\ndef test_needs_gemini():\n    pass\n",
+        encoding="utf-8",
+    )
+    default = _pytest_with_project_config(tmp_path, "--collect-only", "-q", "test_tmp_live.py")
+    assert "test_needs_gemini" not in default.stdout
+    assert "1 deselected" in default.stdout
+
+    live = _pytest_with_project_config(
+        tmp_path, "--collect-only", "-q", "-m", "live", "test_tmp_live.py"
+    )
+    assert live.returncode == 0, live.stdout + live.stderr
+    assert "test_needs_gemini" in live.stdout
 
 
 def test_tzdata_declared() -> None:
