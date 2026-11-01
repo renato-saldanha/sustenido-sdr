@@ -91,6 +91,14 @@ def test_blank_reference_date_is_unset(monkeypatch: pytest.MonkeyPatch) -> None:
     assert _load(monkeypatch, LLM_MODE="fake", REFERENCE_DATE="").reference_date is None
 
 
+@pytest.mark.parametrize("raw", ["", "   "])
+def test_blank_directories_use_the_defaults(monkeypatch: pytest.MonkeyPatch, raw: str) -> None:
+    """An empty `DATA_DIR=` would otherwise be the current directory, i.e. the repository root."""
+    settings = _load(monkeypatch, LLM_MODE="fake", DATA_DIR=raw, HISTORY_DIR=raw)
+    assert settings.data_dir == Path("data")
+    assert settings.history_dir == Path(".history")
+
+
 @pytest.mark.parametrize(
     "raw", ["2026-13-45", "31/10/2026", "2026-10-31T25:00", "2026-10-31T10:00-03:00"]
 )

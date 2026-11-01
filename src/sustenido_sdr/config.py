@@ -21,6 +21,7 @@ from pydantic import (
     SecretStr,
     StringConstraints,
     ValidationError,
+    ValidationInfo,
     field_validator,
     model_validator,
 )
@@ -117,6 +118,15 @@ class Settings(BaseSettings):
     rate_limit_session_per_minute: int = Field(default=DEFAULT_RATE_LIMIT_SESSION_PER_MINUTE, ge=1)
     rate_limit_ip_per_minute: int = Field(default=DEFAULT_RATE_LIMIT_IP_PER_MINUTE, ge=1)
     log_level: LogLevel = LogLevel.INFO
+
+    @field_validator("data_dir", "history_dir", mode="before")
+    @classmethod
+    def _blank_directory_is_the_default(cls, value: object, info: ValidationInfo) -> object:
+        # An empty `DATA_DIR=` would become `.`, the repository root, and a blank `HISTORY_DIR=`
+        # would write session history there.
+        if isinstance(value, str) and not value.strip():
+            return cls.model_fields[str(info.field_name)].default
+        return value
 
     @field_validator("llm_mode", mode="before")
     @classmethod
