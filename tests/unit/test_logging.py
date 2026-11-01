@@ -67,6 +67,29 @@ def test_masks_for_a_handler_without_the_masking_formatter(log_output: io.String
     assert "l***@jmail.com" in text
 
 
+def test_masks_text_passed_through_extra(log_output: io.StringIO) -> None:
+    """Regras 10, 11, 14: a handler that prints `extra=` fields must not see raw text."""
+    register_secret("TEST-SENTINEL-KEY-0123456789abcdefXYZ")
+    plain = io.StringIO()
+    handler = logging.StreamHandler(plain)
+    handler.setFormatter(logging.Formatter("%(message)s | %(texto)s | %(numero)s"))
+    logging.getLogger().addHandler(handler)
+    logging.getLogger("sustenido_sdr.test").info(
+        "msg",
+        extra={
+            "texto": "fale com (67) 99789-0123 ou lucas.mendes@jmail.com "
+            "chave TEST-SENTINEL-KEY-0123456789abcdefXYZ",
+            "numero": 42,
+        },
+    )
+    text = plain.getvalue()
+    for raw in ("99789", "lucas.mendes", "TEST-SENTINEL-KEY-0123456789abcdefXYZ"):
+        assert raw not in text
+    assert "(67) *****-0123" in text
+    assert "l***@jmail.com" in text
+    assert text.strip().endswith("| 42")
+
+
 def test_http_client_request_lines_stay_out_of_the_log(log_output: io.StringIO) -> None:
     """Regra 14: httpx logs every request URL at INFO; a URL is a place a credential can leak."""
     logging.getLogger("httpx").info("HTTP Request: GET https://example.test/v1beta/models/x")

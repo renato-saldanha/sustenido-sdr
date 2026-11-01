@@ -52,6 +52,12 @@ _secrets: set[str] = set()
 _secrets_lock = threading.Lock()
 _HANDLER_MARK = "_sustenido_sdr_handler"
 _FACTORY_MARK = "_sustenido_sdr_masking_factory"
+# Fields a `LogRecord` always has (plus the ones the formatters add); the rest came from `extra=`.
+_STANDARD_RECORD_ATTRIBUTES = frozenset(vars(logging.makeLogRecord({}))) | {
+    "message",
+    "asctime",
+    "request_id",
+}
 # They log every request URL (INFO) and connection detail (DEBUG): a place a credential can leak.
 NOISY_HTTP_LOGGERS = ("httpx", "httpcore")
 UNFORMATTABLE_MESSAGE = "<log message could not be formatted; details suppressed>"
@@ -130,6 +136,8 @@ def _install_masking_record_factory() -> None:
 
     The formatter alone only protects handlers that use it; a handler added later with the
     default formatter would print phones, e-mails and secrets in clear text (Regras 10, 11, 14).
+    Covered here: the message, the exception text and the stack. `extra=` is copied onto the
+    record only after the factory returns, so `_install_masking_make_record` covers it.
     """
     previous = logging.getLogRecordFactory()
     if getattr(previous, _FACTORY_MARK, False):
@@ -152,6 +160,30 @@ def _install_masking_record_factory() -> None:
     logging.setLogRecordFactory(factory)
 
 
+def _install_masking_make_record() -> None:
+    """Mask the `str` values passed through `extra=`, which the record factory never sees.
+
+    `Logger.makeRecord` copies them onto the record after the factory ran. The loggers of our own
+    modules are created at import time, before `configure_logging`, so a `setLoggerClass`
+    subclass would not reach them; wrapping the class method does. Values of any other type
+    (dicts, objects) are not inspected: do not pass personal data through `extra=` that way.
+    """
+    original = logging.Logger.makeRecord
+    if getattr(original, _FACTORY_MARK, False):
+        return
+
+    def make_record(self: logging.Logger, *args: Any, **kwargs: Any) -> logging.LogRecord:
+        record = original(self, *args, **kwargs)
+        for name in vars(record).keys() - _STANDARD_RECORD_ATTRIBUTES:
+            value = getattr(record, name)
+            if isinstance(value, str):
+                setattr(record, name, mask_sensitive(value))
+        return record
+
+    setattr(make_record, _FACTORY_MARK, True)
+    logging.Logger.makeRecord = make_record  # type: ignore[method-assign]
+
+
 class _MaskingStreamHandler(logging.StreamHandler):  # type: ignore[type-arg]
     def handleError(self, record: logging.LogRecord) -> None:  # noqa: N802
         # The default prints the raw message and arguments, which may hold personal data.
@@ -164,6 +196,7 @@ class _MaskingStreamHandler(logging.StreamHandler):  # type: ignore[type-arg]
 def configure_logging(settings: Settings | None = None, *, stream: TextIO | None = None) -> None:
     """Install the masking record factory and handler (replacing a previous handler of ours)."""
     _install_masking_record_factory()
+    _install_masking_make_record()
     level = settings.log_level.value if settings is not None else DEFAULT_LOG_LEVEL
     root = logging.getLogger()
     for handler in list(root.handlers):
