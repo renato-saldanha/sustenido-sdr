@@ -1,0 +1,54 @@
+# CHECKLIST
+
+Entregáveis do projeto, em ordem de execução. Marque `[x]` ao concluir e registre a etapa no [DEVLOG](DEVLOG.md).
+
+Padrão de cada item:
+
+- [ ] **N. Título do entregável**
+  - **Critério:** o que precisa estar pronto para considerar concluído
+  - **Origem:** onde o requisito está definido
+
+---
+
+## Entregáveis
+
+- [ ] **1. Workflow de IA configurado e validado**
+  - **Critério:** skills ajustadas, com modelo por papel e PRD em pt-BR (feito); `init-claude-rules` criada e testada (feito); implementação e avaliação testadas em 4 ondas reais numa fixture descartável (feito); `CLAUDE.md` gerado com o `/init` (feito); `.claude/rules/` e `.claude/agents/` gerados a partir do PRD do projeto (a fazer: depende de rodar o `/prd-writer`); PRD → spec → implementação testada de ponta a ponta (a fazer)
+  - **Origem:** decisão do dono; desafio, "Entregáveis" item 2 (uso de assistentes de código no README)
+
+- [ ] **2. Tratamento dos dados**
+  - **Critério:** dados de `data/*.csv` e as políticas em `data/políticas_da_loja.pdf` limpos e prontos para consulta pelo agente
+  - **Origem:** desafio, "Tratamento dos dados" (e a loja fornecer os materiais em `data/` e as políticas)
+
+- [ ] **3. Agente de atendimento em Python**
+  - **Critério:** assume a persona da loja, responde com base no contexto, sabe quando consultar dados (disponibilidade, preços, status de pedido) e quando consultar políticas (troca, horários, pagamento) e lida com perguntas fora do escopo
+  - **Origem:** desafio, "O que você precisa construir"
+
+- [ ] **4. Decisões técnicas definidas e justificadas**
+  - **Critério:** abordagem do agente, modelo e provedor, interface e persistência do histórico escolhidos e justificados no README
+  - **Origem:** desafio, "Decisões Técnicas"
+
+- [ ] **5. Conversas de exemplo (3 a 5)**
+  - **Critério:** arquivos `.md`, `.txt` ou imagem no repositório, com cenários variados e ao menos uma conversa não trivial (dados em tempo real ou regra de política)
+  - **Origem:** desafio, "Entregáveis" item 3
+
+- [ ] **6. README.md completo**
+  - **Critério:** instruções para rodar, justificativas técnicas, limitações conhecidas (e o que faria com mais tempo) e uso de assistentes de código
+  - **Origem:** desafio, "Entregáveis" item 2
+
+- [ ] **7. Repositório Git público com histórico real**
+  - **Critério:** link do GitHub com commits de progresso real (sem force-push de tudo em um único commit)
+  - **Origem:** desafio, "Entregáveis" item 1
+
+- [ ] **8. Envio por e-mail dentro do prazo**
+  - **Critério:** link do repositório respondendo o e-mail do processo, sem alterações no repositório após a data e hora de entrega (prazo: a confirmar no e-mail)
+  - **Origem:** desafio, "Como Entregar"
+
+---
+
+## Antes da entrega
+
+- [ ] README e DEVLOG revisados, sem `_a preencher_` restantes
+- [ ] Nenhum segredo ou dado sensível versionado
+- [ ] Suposições para pontos ambíguos do enunciado documentadas no README
+- [ ] Todos os itens acima marcados

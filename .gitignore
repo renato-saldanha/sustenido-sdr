@@ -1,0 +1,32 @@
+# Segredos
+.env
+.env.*
+!.env.example
+
+# Python
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+*.egg-info/
+
+# Histórico de conversa persistido (dados locais)
+*.db
+*.sqlite
+*.sqlite3
+.history/
+
+# Enunciado do desafio (não versionar)
+docs/desafio_tecnico_ai_eng_artefact.pdf
+
+# Editor / SO
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# Claude Code: configuração local do usuário
+.claude/settings.local.json

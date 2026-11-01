@@ -1,0 +1,9 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(bash .claude/skills/implement-and-evaluate-wt/scripts/*)",
+      "Bash(*launch-tab.sh*)",
+      "Bash(*wave-tick.sh*)"
+    ]
+  }
+}
