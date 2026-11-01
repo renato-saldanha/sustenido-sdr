@@ -42,6 +42,7 @@ Pontos que exigem tratamento ou cuidado (verificados nos dados):
 - Todo entregável está em `CHECKLIST.md`, em ordem de execução; marcar `[x]` ao concluir e registrar a etapa no `DEVLOG.md` (formato fixo: O que fiz / Por quê / Resultado / Commit).
 - Manter `README.md` (como rodar, decisões técnicas, suposições, limitações, uso de assistentes de código, exemplos) e `DEVLOG.md` atualizados conforme o trabalho avança. As seções ainda marcadas "a preencher" são entregáveis do desafio; não deixar nenhuma ao final.
 - O desafio exige **3 a 5 conversas de exemplo** em `examples/` (`.md`/`.txt`/imagem), com ao menos uma não trivial (dados em tempo real ou regra de política), e **histórico Git real** com commits de progresso (sem commit único).
+- **Nada vai direto para a `main`:** sem push direto nela. Todo trabalho é feito numa branch (ex.: `feat/...`, `docs/...`, `fix/...`) e só chega à `main` por Pull Request. O merge é do dono do projeto.
 - Não atribuir autoria ao Claude em código, commits, PRs ou docs (o relato do workflow de IA no README/DEVLOG pode citar a ferramenta).
 - Não editar este `CLAUDE.md` sem permissão do dono.
 - Nunca exibir valores de chaves/tokens (como a do Gemini) em nenhuma saída; mascarar.
