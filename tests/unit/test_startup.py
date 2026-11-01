@@ -47,6 +47,10 @@ CSV_NAMES = [
     for table in ("products", "categories", "promotions", "customers", "orders", "order_items")
 ]
 PDF_NAME = "políticas_da_loja.pdf"
+DATA_FILE_ERROR = (
+    "Arquivo de dados não encontrado ou ilegível: {name}. "
+    "Confira se o arquivo está na pasta de dados."
+)
 KEY_REJECTED = "A chave do Gemini foi recusada. Confira o valor no .env."
 KEY_UNVERIFIED = (
     "Não consegui validar a chave do Gemini agora (sem conexão ou tempo esgotado). Tente de novo."
@@ -131,12 +135,12 @@ def test_missing_csv_names_file(
 ) -> None:
     (data_copy / name).unlink()
     error = _startup_error(_settings(monkeypatch, data_copy))
-    assert error.message == f"Arquivo de dados não encontrado ou ilegível: {name}."
+    assert error.message == DATA_FILE_ERROR.format(name=name)
 
 
 def test_missing_data_dir_names_first_file(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
     error = _startup_error(_settings(monkeypatch, tmp_path / "sem_dados"))
-    assert error.message == f"Arquivo de dados não encontrado ou ilegível: {CSV_NAMES[0]}."
+    assert error.message == DATA_FILE_ERROR.format(name=CSV_NAMES[0])
 
 
 def test_non_utf8_csv_names_file(monkeypatch: pytest.MonkeyPatch, data_copy: Path) -> None:
@@ -146,7 +150,7 @@ def test_non_utf8_csv_names_file(monkeypatch: pytest.MonkeyPatch, data_copy: Pat
     assert latin1 != text.encode("utf-8"), "control: the file must have non-ASCII characters"
     products.write_bytes(latin1)
     error = _startup_error(_settings(monkeypatch, data_copy))
-    assert error.message == f"Arquivo de dados não encontrado ou ilegível: {CSV_NAMES[0]}."
+    assert error.message == DATA_FILE_ERROR.format(name=CSV_NAMES[0])
 
 
 def test_csv_with_replacement_character_names_file(
@@ -155,14 +159,14 @@ def test_csv_with_replacement_character_names_file(
     orders = data_copy / CSV_NAMES[4]
     orders.write_text(orders.read_text(encoding="utf-8") + "Jo�o\n", encoding="utf-8")
     error = _startup_error(_settings(monkeypatch, data_copy))
-    assert error.message == f"Arquivo de dados não encontrado ou ilegível: {CSV_NAMES[4]}."
+    assert error.message == DATA_FILE_ERROR.format(name=CSV_NAMES[4])
 
 
 def test_missing_or_invalid_pdf_names_file(
     monkeypatch: pytest.MonkeyPatch, data_copy: Path
 ) -> None:
     pdf = data_copy / PDF_NAME
-    expected = f"Arquivo de dados não encontrado ou ilegível: {PDF_NAME}."
+    expected = DATA_FILE_ERROR.format(name=PDF_NAME)
     pdf.write_bytes(b"isto nao e um PDF")
     assert _startup_error(_settings(monkeypatch, data_copy)).message == expected
     pdf.unlink()
