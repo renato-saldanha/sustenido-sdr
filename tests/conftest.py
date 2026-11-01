@@ -18,6 +18,7 @@ ROOT = Path(__file__).resolve().parents[1]
 DATA_DIR = ROOT / "data"
 FIXTURES_DIR = Path(__file__).resolve().parent / "fixtures"
 NO_NETWORK_SITE_DIR = FIXTURES_DIR / "no_network"
+LOOPBACK_ONLY_SITE_DIR = FIXTURES_DIR / "loopback_only"
 
 # Synthetic, never a real key (contract Prerequisites, Configuration).
 SENTINEL_KEY = "TEST-SENTINEL-KEY-0123456789abcdefXYZ"
@@ -68,18 +69,25 @@ def run_cli(
     cwd: Path,
     *args: str,
     block_network: bool = True,
+    allow_loopback: bool = False,
     command: list[str] | None = None,
     **env: str,
 ) -> CliResult:
-    """Run the CLI in a clean environment; stdout and stderr are decoded strictly as UTF-8."""
+    """Run the CLI in a clean environment; stdout and stderr are decoded strictly as UTF-8.
+
+    `allow_loopback` keeps the network blocked except for 127.0.0.1, for tests that stand in for a
+    remote service with a local socket."""
     full_env = {
         name: value
         for name, value in os.environ.items()
         if name.upper() not in _SUBPROCESS_STRIPPED_VARS
     }
     if block_network:
-        # tests/fixtures/no_network/sitecustomize.py makes every socket connection fail.
-        full_env["PYTHONPATH"] = str(NO_NETWORK_SITE_DIR)
+        # The sitecustomize in that folder makes every socket connection fail (or, with
+        # `allow_loopback`, every one that is not to 127.0.0.1).
+        full_env["PYTHONPATH"] = str(
+            LOOPBACK_ONLY_SITE_DIR if allow_loopback else NO_NETWORK_SITE_DIR
+        )
     full_env.update(env)
     started = time.monotonic()
     completed = subprocess.run(

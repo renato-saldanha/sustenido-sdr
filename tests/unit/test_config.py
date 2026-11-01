@@ -16,6 +16,7 @@ from tests.conftest import leaks_secret
 MISSING_KEY = "Faltou definir GOOGLE_API_KEY no arquivo .env (veja .env.example)."
 INVALID_REFERENCE_DATE = "REFERENCE_DATE inválida. Use AAAA-MM-DD ou AAAA-MM-DDTHH:MM."
 INVALID_LLM_MODE = "LLM_MODE inválido. Use gemini ou fake."
+UNREADABLE_ENV = "Arquivo .env ilegível. Salve-o em UTF-8."
 CAMPO_GRANDE = ZoneInfo("America/Campo_Grande")
 
 
@@ -180,6 +181,22 @@ def test_dotenv_file_is_read(tmp_path: Path) -> None:
     with pytest.raises(ConfigError) as info:
         load_settings(env_file=env_file)
     assert info.value.message == MISSING_KEY
+
+
+def test_dotenv_not_in_utf8_is_a_config_error_that_does_not_carry_the_file(
+    tmp_path: Path, sentinel_key: str
+) -> None:
+    """Regras 14, 28: `echo ... > .env` in PowerShell 5 writes UTF-16. The decode error keeps the
+    file bytes (the key included) in `.object`, so it must not stay reachable behind the message."""
+    env_file = tmp_path / ".env"
+    env_file.write_text(f"LLM_MODE=gemini\nGOOGLE_API_KEY={sentinel_key}\n", encoding="utf-16")
+    with pytest.raises(ConfigError) as info:
+        load_settings(env_file=env_file)
+    error = info.value
+    assert error.message == UNREADABLE_ENV
+    assert error.__cause__ is None
+    assert error.__context__ is None
+    assert not leaks_secret(sentinel_key, str(error), repr(error))
 
 
 def test_environment_wins_over_dotenv(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:

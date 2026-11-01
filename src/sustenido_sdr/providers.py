@@ -28,8 +28,8 @@ FAKE_DEFAULT_RESPONSE = "Resposta de teste do modo fake."
 
 MILLISECONDS_PER_SECOND = 1000
 MIN_TIMEOUT_MS = 1
-# Leaves room for the other checks inside the 5 s startup budget (F01 spec §5).
-GEMINI_KEY_CHECK_TIMEOUT_SECONDS = 4.0
+# The key check's whole budget in startup.py: the 5 s start-up limit is wall clock (F01 spec §5).
+GEMINI_KEY_CHECK_TIMEOUT_SECONDS = 3.0
 _KEY_REJECTED_STATUSES = frozenset({401, 403})
 _BAD_REQUEST_STATUS = 400
 _KEY_REASON_PREFIX = "API_KEY"
