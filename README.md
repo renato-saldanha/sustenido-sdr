@@ -33,7 +33,7 @@
    Inicialização concluída.
    ```
 
-   Qualquer problema encerra com código 1 e uma mensagem em português, como `Faltou definir GOOGLE_API_KEY no arquivo .env (veja .env.example).` ou `Arquivo de dados não encontrado ou ilegível: <arquivo>.`. A chave nunca aparece na saída nem no log. No modo `gemini`, a verificação da chave faz uma chamada leve ao Gemini e precisa de rede.
+   Qualquer problema encerra com código 1 e uma mensagem em português, como `Faltou definir GOOGLE_API_KEY no arquivo .env (veja .env.example).` ou `Arquivo de dados não encontrado ou ilegível: <arquivo>. Confira se o arquivo está na pasta de dados.`. A chave nunca aparece na saída nem no log. No modo `gemini`, a verificação da chave faz uma chamada leve ao Gemini e precisa de rede.
 
 4. **Verificação do projeto**: lint, formato e a camada de testes sem LLM, que roda sem chave e sem rede:
 

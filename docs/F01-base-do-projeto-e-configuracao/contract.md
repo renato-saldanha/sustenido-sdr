@@ -274,14 +274,14 @@ Each gate must pass for the feature to be considered ready.
 - when: executar `sustenido-sdr check`
 - then:
   - o código de saída é 1
-  - stderr traz `Arquivo de dados não encontrado ou ilegível: desafio_tecnico_ai_eng - orders.csv.`
+  - stderr traz `Arquivo de dados não encontrado ou ilegível: desafio_tecnico_ai_eng - orders.csv. Confira se o arquivo está na pasta de dados.`
 
 #### `CLI-CHECK-06` — CSV fora de UTF-8
 - given: (default), and `LLM_MODE=fake` e, na cópia de `data/`, `desafio_tecnico_ai_eng - products.csv` recodificado em Latin-1
 - when: executar `sustenido-sdr check`
 - then:
   - o código de saída é 1
-  - stderr traz `Arquivo de dados não encontrado ou ilegível: desafio_tecnico_ai_eng - products.csv.`
+  - stderr traz `Arquivo de dados não encontrado ou ilegível: desafio_tecnico_ai_eng - products.csv. Confira se o arquivo está na pasta de dados.`
 
 #### `CLI-CHECK-07` — data de referência inválida
 - given: (default), and `LLM_MODE=fake` e `REFERENCE_DATE=2026-13-45`
@@ -314,7 +314,7 @@ Each gate must pass for the feature to be considered ready.
 - when: executar `sustenido-sdr check` em um terminal Windows
 - then:
   - o código de saída é 1
-  - stderr traz `Arquivo de dados não encontrado ou ilegível: políticas_da_loja.pdf.`, com `í`, `á` e `ã` legíveis em UTF-8
+  - stderr traz `Arquivo de dados não encontrado ou ilegível: políticas_da_loja.pdf. Confira se o arquivo está na pasta de dados.`, com `í`, `á` e `ã` legíveis em UTF-8
 
 #### `CLI-CHECK-11` — modo de provedor inválido
 - given: (default), and `LLM_MODE=openai`
