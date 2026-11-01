@@ -1,0 +1,305 @@
+# Spec: F01. Base do Projeto e Configuração
+
+**Complexity:** medium
+
+## 1. Technical Overview
+
+**What:** o esqueleto Python do projeto e a infraestrutura comum que todas as outras funcionalidades usam: `pyproject.toml` gerenciado pelo `uv`, pacote `src/sustenido_sdr/`, pasta de testes, lint e o alvo `make check`; a configuração central lida do `.env` e validada na partida; o relógio único da aplicação (fuso America/Campo_Grande ou `REFERENCE_DATE`); o contrato de fatos com as formas canônicas dos valores; os provedores injetáveis de chat e de embeddings (`gemini` ou `fake`); o logger que mascara telefone e e-mail; e o comando `sustenido-sdr check`, que valida configuração, chave e arquivos de dados e termina a inicialização com uma linha por verificação.
+
+**Why:** é a funcionalidade de fundação. Sem ela, cada funcionalidade inventaria a própria leitura de configuração, o próprio relógio e o próprio formato de valor, e o validador anti-alucinação do F09 não teria um contrato único para conferir. Os provedores injetáveis são o que permite a camada de testes sem LLM (F15) rodar sem chave e sem rede, e a validação na partida faz o problema aparecer antes de um cliente ser atendido.
+
+**Scope:**
+
+**Included:**
+- Estrutura do repositório: `src/sustenido_sdr/`, `tests/` (`unit/` e, a partir do F15, `eval/`), `eval/cases/golden/`, `eval/cases/adversarial/`, `eval/reports/` (fora do git), `data/` (somente leitura), `.history/` (fora do git) e `examples/`.
+- `pyproject.toml` para Python 3.11+, `uv.lock` versionado, configuração do pytest (marcadores `live`, `golden` e `adversarial`; `-m "not live"` como padrão) e do ruff, e o `Makefile` com `check`, `test`, `format` e `install`.
+- Configuração central por `.env` com pydantic-settings; `.env.example` completo; `.env` e `eval/reports/` no `.gitignore`.
+- Relógio único da aplicação, com `REFERENCE_DATE` opcional.
+- Contrato de fatos (tipo, valor exato, rótulo, origem), forma canônica de cada tipo e lista de valores permitidos.
+- Provedores injetáveis: Gemini (chat e embeddings via LangChain) e dublês determinísticos (`LLM_MODE=fake`).
+- Logger com data-hora local, nível, módulo e ID da requisição, que mascara telefone e e-mail e nunca exibe a chave.
+- Verificações de partida extensíveis e o comando `sustenido-sdr check`.
+- Entradas do `README.md` ("Como rodar") para instalar, verificar e rodar o `check`.
+
+**Excluded (owned by other features):**
+- Carga, limpeza e consulta dos CSVs (F02); o F01 só confere que os arquivos existem e são legíveis.
+- Extração do PDF e índice vetorial (F03). O leitor de PDF entra como dependência no F03 (ver §3).
+- Subcomandos `serve` (F12) e `chat` (F13), e o servidor HTTP.
+- Alvos `make golden` e `make adversarial`, e os runners em `tests/eval/` (F15). Os nomes ficam fixados aqui.
+- Limite de chamadas simultâneas ao modelo (F12, Full Scope), que entra na mesma classe de configuração quando for implementado.
+
+**Input contracts (Consumes):** nenhum; F01 não depende de outra funcionalidade.
+
+**Output contracts (Provides):**
+- Configuração central (usada por F02, F03, F04, F05, F06, F10, F11, F12).
+- Relógio da aplicação (usado por F07, F08, F10, F11).
+- Contrato de fatos e lista de valores permitidos (usados por F06, F07, F08, F09, F10).
+- Logger com máscara (usado por F05, F12).
+- Provedores de chat e de embeddings (usados por F03, F04, F05, F06).
+- Registro de verificações de partida, estendido por F02 e F03 e chamado pelo `lifespan` do F12.
+
+### PRD Traceability
+
+| PRD block (F01) | Where it lands |
+|---|---|
+| Provides | §1 Output contracts, §5 Interfaces |
+| Capabilities | §3 Decisions, §5 Interfaces, §6 Data Model |
+| Experience | §5 (comando `check` e mensagens) |
+| Error Handling | §5 Error Handling |
+
+## 2. Architecture Impact
+
+Projeto novo: todos os componentes são criados.
+
+- `pyproject.toml`, `uv.lock`, `Makefile`, `.env.example`, `.gitignore`
+- `src/sustenido_sdr/config.py`, `clock.py`, `facts.py`, `providers.py`, `logging.py`, `startup.py`, `cli/__init__.py`, `cli/check.py`, `__main__.py`
+- `tests/conftest.py`, `tests/unit/`
+
+```mermaid
+graph TD
+    ENV[".env / variáveis de ambiente"] --> CFG["config.Settings"]
+    CFG --> CLK["clock.AppClock"]
+    CFG --> PRV["providers (gemini | fake)"]
+    CFG --> LOG["logging (máscara)"]
+    CFG --> STU["startup (verificações)"]
+    STU --> DATA["data/ (6 CSVs + PDF)"]
+    STU --> GEM["Gemini API (validação da chave)"]
+    CLI["sustenido-sdr check"] --> STU
+    FCT["facts (contrato e formas canônicas)"]
+    PRV --> LATER["F03, F04, F05, F06"]
+    FCT --> LATER2["F06, F07, F08, F09, F10"]
+    STU --> F12["F12 lifespan"]
+```
+
+## 3. Technical Decisions
+
+| Decision | Chosen Approach | Alternative Considered | Trade-off |
+|----------|----------------|----------------------|-----------|
+| Ambiente e dependências | `uv` com `pyproject.toml` (PEP 621), grupo `dev` (PEP 735) e `uv.lock` versionado; instalação com `uv sync` | pip + venv sem lock | Exige `uv` instalado; em troca, o avaliador instala exatamente as versões testadas |
+| Layout | src layout: `src/sustenido_sdr/` | pacote na raiz | Um nível a mais; os testes passam a rodar contra o pacote instalado, o que expõe erro de empacotamento |
+| Configuração | pydantic-settings, uma única classe `Settings`, chave como `SecretStr` | dataclass + python-dotenv | Uma dependência a mais (já vem com o ecossistema do FastAPI); validação e ocultação da chave deixam de ser manuais |
+| Comando de partida | executável `sustenido-sdr` (`[project.scripts]`) com subcomandos em argparse; F01 entrega `check`, F12 acrescenta `serve` e F13 `chat` | `python -m` por módulo | Um nome de comando único para tudo; argparse evita dependência de CLI |
+| Verificação | `make check` = `ruff check .` + `ruff format --check .` + `pytest`; o README traz os comandos `uv run` equivalentes | só comandos `uv run` | Depende do GNU make, presente na máquina do dono; quem não tem make usa os comandos do README |
+| Marcadores do pytest | `live` (Gemini real), `golden` e `adversarial` registrados; `addopts = -m "not live"`, então `pytest` sozinho é a camada sem LLM | marcador só no F15 | Os nomes ficam fixos desde já; `pytest -m live ...` sobrepõe o padrão porque o último `-m` vale |
+| Fuso horário | `zoneinfo` com `ZoneInfo("America/Campo_Grande")` e a dependência `tzdata` | depender do banco de fusos do sistema | No Windows o sistema não traz o banco de fusos (`ZoneInfoNotFoundError` conferido na máquina do dono); `tzdata` resolve em qualquer sistema |
+| Modelos Gemini | padrões `gemini-2.5-flash` (chat) e `gemini-embedding-001` (embeddings), configuráveis por `.env` | `gemini-2.5-pro` | Chat mais rápido e barato, adequado ao p95 de 10 s do PRD; os IDs vigentes devem ser conferidos no Google AI Studio |
+| Dublês | chat falso roteirizado que registra as requisições e embeddings determinísticos por hash (dimensão 64), via classes do `langchain_core` | mocks por teste | Determinísticos e sem rede; a busca semântica em modo `fake` não tem significado, só reprodutibilidade |
+| Validação da chave | no modo `gemini`, a partida faz uma chamada autenticada leve (metadados do modelo de chat configurado) com timeout de 4 s | só checar se a variável existe | Exigido pelo PRD ("chave rejeitada encerra"); custa uma chamada por partida e exige rede |
+| Leitor de PDF | não entra no F01; o F03 escolhe a biblioteca e a acrescenta ao `pyproject.toml` | declarar já uma biblioteca | Desvio consciente do PRD (que lista "leitor de PDF" no F01): a escolha depende dos testes de extração e de tabelas que são do F03 |
+
+### Convenções fixadas para o projeto
+
+Valores definitivos, para outras funcionalidades e para a configuração do assistente de código repetirem sem interpretação:
+
+| Item | Valor |
+|---|---|
+| Pacote da aplicação | `src/sustenido_sdr/` (import `sustenido_sdr`) |
+| Testes | `tests/`; testes unitários em `tests/unit/` espelhando o pacote; runners de avaliação em `tests/eval/` (F15) |
+| Casos golden e adversariais | `eval/cases/golden/*.yaml` e `eval/cases/adversarial/*.yaml` |
+| Relatórios de avaliação | `eval/reports/` (no `.gitignore`) |
+| Fixtures de teste | `tests/fixtures/`; dados reais de exemplo vêm de `data/` copiado para diretório temporário |
+| Marcadores | `live` (exige `GOOGLE_API_KEY` e rede), `golden`, `adversarial`; padrão `-m "not live"` |
+| Verificação completa | `make check` |
+| Testes sem LLM | `uv run pytest` |
+| Golden e adversarial (F15) | `make golden` = `uv run pytest -m "live and golden"`; `make adversarial` = `uv run pytest -m "live and adversarial"` |
+| Instalação | `uv sync` (ou `make install`) |
+| Partida | `uv run sustenido-sdr check` |
+| Dependência de fuso | `tzdata` |
+
+### Suposições
+
+- O tipo de fato `installments` (parcelas, forma canônica `12x`) é acrescentado aos 13 tipos do PRD, porque o exemplo de valor permitido do próprio PRD (`12x`) não pertence a nenhum deles.
+- Falha de rede ou timeout ao validar a chave encerra a partida com código 1 e a mensagem `Não consegui validar a chave do Gemini agora (sem conexão ou tempo esgotado). Tente de novo.` (o PRD não define esse caso; falhar fechado segue a regra de segurança).
+- `LLM_MODE` com valor diferente de `gemini` ou `fake` encerra com `LLM_MODE inválido. Use gemini ou fake.`; outra variável inválida encerra com `Configuração inválida em <VARIÁVEL>. Veja .env.example.`
+- Os nomes das variáveis que o PRD não nomeia (modelos, diretórios, limites, nível de log) seguem a tabela da §6.
+- "O comando de partida carrega configuração e dados" significa, no F01, validar a configuração e a presença e a legibilidade dos arquivos de dados; a carga dos CSVs é do F02, que registra a própria verificação.
+- Os testes nunca leem o `.env` real do projeto: a configuração é montada sem arquivo de ambiente, e os testes do comando rodam em diretório temporário com `GOOGLE_API_KEY` removida do ambiente.
+- Versões mínimas das dependências são fixadas na implementação com o que o `uv` resolver; o `uv.lock` é a referência exata.
+
+## 4. Component Overview
+
+**Backend (pacote `src/sustenido_sdr/`):**
+
+| File Path | New/Modified | Purpose | Key Responsibilities |
+|-----------|--------------|---------|---------------------|
+| `src/sustenido_sdr/__init__.py` | New | Pacote | Versão do pacote |
+| `src/sustenido_sdr/config.py` | New | Configuração central | Classe `Settings` (pydantic-settings); validação de `REFERENCE_DATE`, `LLM_MODE` e limites; caminhos dos 6 CSVs e do PDF derivados de `DATA_DIR`; tradução dos erros de validação para as mensagens em português |
+| `src/sustenido_sdr/clock.py` | New | Relógio da aplicação | Interface `Clock` (`now()` sempre com fuso); `SystemClock` em America/Campo_Grande; `FixedClock` para `REFERENCE_DATE` e para testes, com avanço explícito; `build_clock(settings)` |
+| `src/sustenido_sdr/facts.py` | New | Contrato de fatos | Enum `FactKind`; modelo imutável `Fact` com validação de valor por tipo; formas canônicas (`format_brl`, percentual, data, horário, parcelas); `allowed_values(facts, extra)` |
+| `src/sustenido_sdr/providers.py` | New | Provedores injetáveis | `build_chat_model(settings, temperature)` e `build_embeddings(settings)`; `FakeChatModel` roteirizado que registra requisições; embeddings determinísticos; validação leve da chave do Gemini |
+| `src/sustenido_sdr/logging.py` | New | Logger com máscara | `configure_logging(settings)`; filtro que mascara telefone, e-mail e segredos registrados; ID da requisição por `contextvars` |
+| `src/sustenido_sdr/startup.py` | New | Verificações de partida | Tipo `StartupCheck` e registro extensível; verificações do F01 (modo, chave definida, arquivos de dados, chave aceita, relógio); `StartupError` com mensagem pronta; orçamento de 5 s |
+| `src/sustenido_sdr/cli/__init__.py` | New | Executável `sustenido-sdr` | `main()` com argparse e subcomandos; saída em UTF-8 em qualquer terminal; erro vira mensagem em português e código de saída |
+| `src/sustenido_sdr/cli/check.py` | New | Subcomando `check` | Roda as verificações de partida e imprime uma linha por verificação |
+| `src/sustenido_sdr/__main__.py` | New | `python -m sustenido_sdr` | Encaminha para `cli.main()` |
+
+**Projeto e repositório:**
+
+| File Path | New/Modified | Purpose | Key Responsibilities |
+|-----------|--------------|---------|---------------------|
+| `pyproject.toml` | New | Metadados e ferramentas | `requires-python = ">=3.11"`; dependências (fastapi, pydantic-settings, langchain-core, langchain-google-genai, pandas, tzdata); grupo `dev` (pytest, ruff); `[project.scripts]`; `[tool.pytest.ini_options]`; `[tool.ruff]` |
+| `uv.lock` | New | Versões exatas | Gerado e versionado |
+| `Makefile` | New | Alvo único de verificação | `install`, `check`, `test`, `format` |
+| `.env.example` | Modified | Modelo do `.env` | `GOOGLE_API_KEY=` sem valor; as demais 12 variáveis da §6 comentadas com o valor padrão, e `REFERENCE_DATE`, que não tem padrão, comentada sem valor |
+| `.gitignore` | Modified | Ignorados | Acrescenta `eval/reports/` (`.env`, `.history/`, `.venv/` já estão) |
+| `eval/cases/golden/.gitkeep`, `eval/cases/adversarial/.gitkeep` | New | Estrutura | Pastas dos casos do F15 versionadas desde já |
+| `README.md` | Modified | "Como rodar" | `uv sync`, `.env`, `make check`, `uv run sustenido-sdr check` e equivalentes sem make |
+
+## 5. API Contracts
+
+O F01 não expõe HTTP. Os contratos públicos são o comando de linha e as interfaces Python consumidas pelas outras funcionalidades.
+
+### Comando `sustenido-sdr check`
+
+- **Invocação:** `uv run sustenido-sdr check` (também `python -m sustenido_sdr check`), no diretório do projeto; lê `.env` do diretório atual e as variáveis de ambiente (estas têm precedência).
+- **Saída de sucesso (stdout, UTF-8), código 0**, uma linha por verificação, sem nenhum valor secreto:
+
+Modo `fake`:
+```text
+Modo dos provedores: fake
+Chave do Gemini: não exigida no modo fake
+Dados: 6 arquivos CSV e o PDF de políticas encontrados
+Relógio: 31/10/2026 10:00 (REFERENCE_DATE)
+Inicialização concluída.
+```
+
+Modo `gemini`:
+```text
+Modo dos provedores: gemini
+Chave do Gemini: definida
+Dados: 6 arquivos CSV e o PDF de políticas encontrados
+Chave do Gemini: aceita
+Relógio: 01/11/2026 14:32 (relógio do sistema, America/Campo_Grande)
+Inicialização concluída.
+```
+
+- **Ordem das verificações:** configuração (inclui `REFERENCE_DATE` e `LLM_MODE`) → chave definida (modo `gemini`) → arquivos de dados → chave aceita (modo `gemini`, rede) → relógio. A primeira falha encerra.
+- **Tempo:** a sequência inteira termina em até 5 s (a validação da chave tem timeout de 4 s).
+
+### Interfaces Python (consumidas por outras funcionalidades)
+
+| Interface | Módulo | Contrato |
+|---|---|---|
+| `Settings` / `get_settings()` | `config` | Configuração validada e imutável; `google_api_key` é `SecretStr`; `csv_paths` (6 caminhos) e `policies_pdf_path` derivados de `data_dir` |
+| `Clock`, `build_clock(settings)` | `clock` | `now()` devolve `datetime` com fuso America/Campo_Grande; congelado em `REFERENCE_DATE` quando definida |
+| `FixedClock(instant)` | `clock` | Relógio de teste; `advance(timedelta)` muda o instante devolvido |
+| `Fact`, `FactKind`, `allowed_values(facts, extra=())` | `facts` | Ver §6; `allowed_values` devolve o conjunto de formas canônicas mais os extras normalizados |
+| `format_brl(Decimal)` e demais formatadores canônicos | `facts` | Formas da tabela da §6, sem `locale` |
+| `build_chat_model(settings, temperature)`, `build_embeddings(settings)` | `providers` | Objetos `BaseChatModel` e `Embeddings` do LangChain; nenhuma chamada de rede na construção |
+| `FakeChatModel` | `providers` | Respostas roteirizadas (fila ou resposta padrão), registro das mensagens recebidas, determinístico |
+| `configure_logging(settings)`, `bind_request_id(id)`, `register_secret(value)` | `logging` | Formato e máscara da §6; segredo registrado é substituído por `***` em toda saída de log |
+| `StartupCheck`, `register_check(check)`, `run_startup_checks(settings)` | `startup` | Verificações em ordem de registro; devolve as linhas de resultado ou levanta `StartupError(message)` |
+
+### Error Handling
+
+| Situação | Mensagem (stderr) | Código de saída |
+|---|---|---|
+| `GOOGLE_API_KEY` ausente ou vazia, modo `gemini` | `Faltou definir GOOGLE_API_KEY no arquivo .env (veja .env.example).` | 1 |
+| Chave recusada pelo Gemini | `A chave do Gemini foi recusada. Confira o valor no .env.` | 1 |
+| Sem rede ou timeout ao validar a chave | `Não consegui validar a chave do Gemini agora (sem conexão ou tempo esgotado). Tente de novo.` | 1 |
+| CSV ou PDF ausente, CSV fora de UTF-8, PDF que não começa com `%PDF-` | `Arquivo de dados não encontrado ou ilegível: <nome do arquivo>.` | 1 |
+| `REFERENCE_DATE` inválida | `REFERENCE_DATE inválida. Use AAAA-MM-DD ou AAAA-MM-DDTHH:MM.` | 1 |
+| `LLM_MODE` inválido | `LLM_MODE inválido. Use gemini ou fake.` | 1 |
+| Outra variável inválida | `Configuração inválida em <VARIÁVEL>. Veja .env.example.` | 1 |
+| Erro inesperado | `Algo deu errado na inicialização. Veja o log.` (detalhe só no log, mascarado) | 1 |
+
+Nenhuma mensagem de erro, rastro de pilha ou linha de log inclui o valor da chave, nem parcialmente; erros de validação do pydantic nunca são impressos crus.
+
+## 6. Data Model
+
+Não há banco de dados. Os modelos são a configuração e o contrato de fatos.
+
+### Configuração (`Settings`)
+
+| Variável de ambiente | Campo | Tipo | Padrão | Validação |
+|---|---|---|---|---|
+| `GOOGLE_API_KEY` | `google_api_key` | `SecretStr \| None` | — | Obrigatória e não vazia (após remover espaços) quando `LLM_MODE=gemini` |
+| `LLM_MODE` | `llm_mode` | enum `gemini`, `fake` | `gemini` | Só esses dois valores |
+| `GEMINI_CHAT_MODEL` | `chat_model` | `str` | `gemini-2.5-flash` | Não vazio |
+| `GEMINI_EMBEDDING_MODEL` | `embedding_model` | `str` | `gemini-embedding-001` | Não vazio |
+| `REFERENCE_DATE` | `reference_date` | `datetime` com fuso `\| None` | — | Só `AAAA-MM-DD` (vira 10:00) ou `AAAA-MM-DDTHH:MM`; interpretada em America/Campo_Grande; sem fuso no texto |
+| `DATA_DIR` | `data_dir` | caminho | `data` | — (existência é verificação de partida) |
+| `HISTORY_DIR` | `history_dir` | caminho | `.history` | — |
+| `API_HOST` | `api_host` | `str` | `127.0.0.1` | Não vazio |
+| `API_PORT` | `api_port` | `int` | `8000` | 1 a 65535 |
+| `MESSAGE_MAX_CHARS` | `message_max_chars` | `int` | `1000` | ≥ 1 |
+| `RATE_LIMIT_SESSION_PER_MINUTE` | `rate_limit_session_per_minute` | `int` | `20` | ≥ 1 |
+| `RATE_LIMIT_IP_PER_MINUTE` | `rate_limit_ip_per_minute` | `int` | `60` | ≥ 1 |
+| `LOG_LEVEL` | `log_level` | enum `DEBUG`, `INFO`, `WARNING`, `ERROR` | `INFO` | Só esses valores |
+
+Arquivos de dados derivados de `data_dir`: `desafio_tecnico_ai_eng - products.csv`, `... - categories.csv`, `... - promotions.csv`, `... - customers.csv`, `... - orders.csv`, `... - order_items.csv` e `políticas_da_loja.pdf`.
+
+### Contrato de fatos (`Fact`)
+
+| Campo | Tipo | Descrição |
+|---|---|---|
+| `kind` | `FactKind` | `price`, `stock`, `promotion`, `deadline`, `percent`, `date`, `time`, `contact`, `order_status`, `tracking`, `name`, `policy`, `protocol`, `installments` |
+| `value` | depende do tipo | Valor exato; ver a tabela abaixo |
+| `label` | `str` não vazio | Rótulo legível (por exemplo, "preço no PIX") |
+| `source` | `str` não vazio | Origem: arquivo e linha (`products.csv:95`) ou seção do manual (`manual §4.1`) |
+
+O modelo é imutável. Valores inválidos para o tipo são recusados na criação.
+
+| Tipo | Valor aceito | Forma canônica | Exemplo |
+|---|---|---|---|
+| `price` | `Decimal` ≥ 0 (`float` é recusado) | `R$ ` + milhar com ponto, 2 casas com vírgula, `ROUND_HALF_UP` | `Decimal("2199")` → `R$ 2.199,00`; `Decimal("87.475")` → `R$ 87,48` |
+| `percent` | `Decimal` ≥ 0 (`float` é recusado) | inteiro sem casas, fração com vírgula, seguido de `%` | `Decimal("20")` → `20%`; `Decimal("12.5")` → `12,5%` |
+| `installments` | `int` ≥ 1 | `Nx` | `12` → `12x` |
+| `date` | `date` | `dd/mm/aaaa` | `date(2026, 2, 28)` → `28/02/2026` |
+| `time` | `time` | `HH:MM` | `time(9, 0)` → `09:00` |
+| demais tipos | `str` não vazia | espaços das pontas removidos e espaços internos colapsados | `" 7 dias "` → `7 dias` |
+
+`allowed_values(facts, extra)` devolve um conjunto imutável com a forma canônica de cada fato e cada item de `extra` normalizado como os tipos de texto. Os extras cobrem o que o F09 acrescenta: valores digitados pelo cliente, contagens do código e constantes dos textos fixos.
+
+### Formato e máscara do log
+
+- Linha: `<data-hora local ISO 8601 com deslocamento> <NÍVEL> <módulo> [req=<id ou ->] <mensagem>`.
+- Telefone brasileiro em qualquer formato (`(67) 99789-0123`, `67 99789-0123`, `+55 (67) 99789-0123`, `5567997890123`, `99789-0123`) vira `(67) *****-0123`, ou `*****-0123` quando não há DDD.
+- E-mail vira primeira letra + `***@` + domínio: `lucas.mendes@jmail.com` → `l***@jmail.com`.
+- Todo segredo registrado (a chave, na partida) vira `***`. A máscara vale para mensagem, argumentos e texto de exceção, em todos os níveis.
+
+## 7. Testing Strategy
+
+Os testes vêm antes do código (TDD), não leem o `.env` real e não usam rede. O que exige o Gemini real tem o marcador `live`.
+
+**Test File Structure:**
+
+| Test File | Test Type | Target | Coverage Goal |
+|-----------|-----------|--------|---------------|
+| `tests/conftest.py` | Fixtures | Ambiente isolado (sem `GOOGLE_API_KEY`, sem `.env`), cópia de `data/` em diretório temporário, chave sentinela | — |
+| `tests/unit/test_config.py` | Unit | `config` | 95% |
+| `tests/unit/test_clock.py` | Unit | `clock` | 100% |
+| `tests/unit/test_facts.py` | Unit | `facts` | 100% |
+| `tests/unit/test_logging.py` | Unit | `logging` | 95% |
+| `tests/unit/test_providers.py` | Unit | `providers` | 90% |
+| `tests/unit/test_startup.py` | Unit | `startup` | 95% |
+| `tests/unit/test_cli_check.py` | Integration (subprocesso) | `sustenido-sdr check` | Todos os caminhos de saída |
+| `tests/unit/test_repository.py` | Integration | `.gitignore`, `.env.example`, `pyproject.toml` | — |
+| `tests/unit/test_cli_check_live.py` | Live (`live`) | `check` com o Gemini real | Chave válida e chave inválida |
+
+**`test_config.py`:**
+
+| Test Function | Description | Assertions |
+|---------------|-------------|------------|
+| `test_defaults_match_prd` | Configuração mínima no modo `fake` | host `127.0.0.1`, porta `8000`, `.history`, limites 1000/20/60, modelos padrão |
+| `test_gemini_mode_requires_key` | Modo `gemini` sem chave | Erro com a mensagem exata do PRD |
+| `test_blank_key_is_missing` | Chave só com espaços | Mesma mensagem de chave ausente |
+| `test_fake_mode_needs_no_key` | Modo `fake` sem chave | Configuração válida |
+| `test_reference_date_formats` | `2026-10-31` e `2026-11-07T14:00` | Instantes com fuso America/Campo_Grande, 10:00 e 14:00 |
+| `test_reference_date_rejects_invalid` | `2026-13-45`, `31/10/2026`, `2026-10-31T25:00` | Mensagem de `REFERENCE_DATE` inválida |
+| `test_invalid_llm_mode` | `LLM_MODE=openai` | Mensagem de `LLM_MODE` inválido |
+| `test_key_hidden_in_repr` | `repr`/`str` da configuração | Chave sentinela ausente |
+
+**`test_clock.py`:** `test_reference_date_only_is_ten_am`, `test_reference_datetime_is_frozen`, `test_system_clock_is_campo_grande_aware` (deslocamento −04:00), `test_fixed_clock_advance`.
+
+**`test_facts.py`:** `test_format_brl_thousands_and_cents`, `test_format_brl_rounds_half_up` (87,475 → 87,48; 80,775 → 80,78), `test_price_rejects_float`, `test_percent_canonical`, `test_installments_canonical`, `test_date_and_time_canonical`, `test_text_kinds_normalized`, `test_allowed_values_union_with_extras`, `test_fact_is_immutable`.
+
+**`test_logging.py`:** `test_masks_phone_formats` (os 5 formatos), `test_masks_email`, `test_redacts_registered_secret` (inteira e em exceção), `test_line_format_has_local_time_level_module_request_id`, `test_message_args_are_masked`.
+
+**`test_providers.py`:** `test_fake_chat_is_deterministic`, `test_fake_chat_records_requests`, `test_fake_embeddings_deterministic_and_fixed_size`, `test_fake_mode_makes_no_network_call` (rede bloqueada no teste), `test_gemini_mode_builds_with_configured_models` (construção sem rede).
+
+**`test_startup.py`:** `test_all_checks_pass_in_fake_mode`, `test_missing_csv_names_file`, `test_non_utf8_csv_names_file`, `test_missing_or_invalid_pdf_names_file`, `test_rejected_key_message` (validador de chave dublê), `test_network_failure_message`, `test_checks_run_in_registration_order`, `test_startup_within_five_seconds`.
+
+**`test_cli_check.py`:** `test_check_succeeds_in_fake_mode` (código 0, linhas da §5), `test_check_without_key_exits_1`, `test_check_with_removed_csv_exits_1`, `test_check_with_latin1_csv_exits_1`, `test_check_invalid_reference_date_exits_1`, `test_key_never_in_outputs` (chave sentinela ausente de stdout, stderr e log, inteira e em trechos de 6 caracteres), `test_output_is_utf8`.
+
+**`test_repository.py`:** `test_env_is_gitignored` (`git check-ignore .env`), `test_env_example_has_empty_key_and_commented_defaults`, `test_eval_reports_is_gitignored`, `test_pytest_markers_registered_and_live_excluded_by_default`, `test_tzdata_declared`.

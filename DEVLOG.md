@@ -82,6 +82,12 @@ Formato de cada entrada:
 - **Resultado / ajuste:** só documentação. Se o PRD for regenerado pela `prd-writer`, esses trechos voltam ao inglês, porque o texto fixo está no `SKILL.md`; nesse caso, traduzir de novo ou traduzir o modelo na skill (mudança em `.claude/`, não feita). O `README.md`, o `CHECKLIST.md` e o `prd_progress.json` não precisaram mudar.
 - **Commit:** `495756f`
 
+### 1.11 Spec, plano e contrato do F01
+- **O que fiz:** rodei o `/spec-writer` para o F01 (Base do Projeto e Configuração) e gerei `docs/F01-base-do-projeto-e-configuracao/` com `spec.md`, `plan.md` e `contract.md`. Pedi que a spec fixasse o que as regras tinham deixado provisório: nome do pacote, pasta de testes, lugar dos casos golden e adversariais, marcador `live`, alvo único de verificação e `tzdata`. Também configurei um hook `SessionStart` em `.claude/` que me avisa para ajustar as regras quando o `pyproject.toml` existir e as regras ainda estiverem provisórias.
+- **Por quê:** o F01 é a fundação e as ondas seguintes dependem dele. Fixar essas decisões na spec deixa o ajuste das regras, depois do merge, em copiar valores já decididos. As escolhas foram minhas, uma pergunta por vez: `uv` com `uv.lock` versionado, pacote `src/sustenido_sdr/`, `tests/` para o código de teste e `eval/cases/golden` e `eval/cases/adversarial` para os casos, `make check` como gate único (`ruff check`, `ruff format --check` e `pytest` sem LLM), pydantic-settings para a configuração, comando `sustenido-sdr check` e os modelos `gemini-2.5-flash` e `gemini-embedding-001`.
+- **Resultado / ajuste:** o contrato tem 37 itens e cobre os 9 critérios de aceite do F01, conferidos por script contra o texto do PRD. Dois desvios do PRD, registrados na spec: o leitor de PDF sai do F01 e vai para o F03, porque a escolha da biblioteca depende dos testes de extração; e o tipo de fato `installments` foi acrescentado, porque o exemplo `12x` do próprio PRD não cabe nos 13 tipos listados. Os IDs dos modelos Gemini são os que a IA conhecia e ficam para eu conferir no Google AI Studio. Os valores definitivos estão na tabela "Convenções fixadas para o projeto" da §3 da spec. O hash fica em branco até o commit da etapa.
+- **Commit:** _a preencher_
+
 ---
 
 ## Decisões técnicas
