@@ -56,6 +56,12 @@ Formato de cada entrada:
 - **Resultado / ajuste:** o repositório é público e o `.claude/` já estava na `main` desde o primeiro commit, então o conteúdo antigo continua no histórico e deve ser tratado como exposto. Reescrever o histórico (`filter-repo` e force-push) foi descartado, porque o enunciado pede histórico real de commits e as PRs #1 a #4 perderiam o vínculo com os commits. O workflow segue descrito no README e neste DEVLOG. O CLAUDE.md ainda tem a seção "Workflow de IA em `.claude/`", que continua válida na minha máquina; ajustá-la depende da minha decisão.
 - **Commit:** `593a5aa`
 
+### 1.8 Volta ao repositório original
+- **O que fiz:** depois da 1.7, cheguei a recriar o repositório no GitHub com o mesmo nome, publicando os commits sem o `.claude/`, e renomeei o original para `sustenido-sdr-antigo`, privado. Voltei atrás: renomeei o original de volta para `sustenido-sdr` e o deixei público, e renomeei o recriado para `sustenido-sdr-recriado`, a ser apagado por mim. O `origin` local aponta de novo para o original.
+- **Por quê:** a recriação reescreveu todos os hashes. As PRs #1 a #3 e a PR #4 aberta perdiam o vínculo com os commits, e os hashes registrados neste DEVLOG deixavam de bater com o histórico publicado. O enunciado pede histórico real de commits com PRs, e a 1.7 já tinha descartado reescrever o histórico pelo mesmo motivo. Eu tinha contradito minha própria decisão.
+- **Resultado / ajuste:** vale o que a 1.7 decidiu. O `.claude/` sai do código atual pela PR #4 (commit `593a5aa`), mas continua no histórico antigo da `main` e deve ser tratado como exposto. Conferi antes de tornar o repositório público que o `.claude/` não tem chave nem token, e que o único arquivo `.env*` do histórico é o `.env.example`. A recriação ficou só como cópia sem o `.claude/`, e as entradas 1.7 e 1.8 do DEVLOG do recriado não valem.
+- **Commit:** _a preencher_
+
 ---
 
 ## Decisões técnicas
