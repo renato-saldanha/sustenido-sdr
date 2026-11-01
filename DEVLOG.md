@@ -60,7 +60,7 @@ Formato de cada entrada:
 - **O que fiz:** depois da 1.7, cheguei a recriar o repositório no GitHub com o mesmo nome, publicando os commits sem o `.claude/`, e renomeei o original para `sustenido-sdr-antigo`, privado. Voltei atrás: renomeei o original de volta para `sustenido-sdr` e o deixei público, e renomeei o recriado para `sustenido-sdr-recriado`, a ser apagado por mim. O `origin` local aponta de novo para o original.
 - **Por quê:** a recriação reescreveu todos os hashes. As PRs #1 a #3 e a PR #4 aberta perdiam o vínculo com os commits, e os hashes registrados neste DEVLOG deixavam de bater com o histórico publicado. O enunciado pede histórico real de commits com PRs, e a 1.7 já tinha descartado reescrever o histórico pelo mesmo motivo. Eu tinha contradito minha própria decisão.
 - **Resultado / ajuste:** vale o que a 1.7 decidiu. O `.claude/` sai do código atual pela PR #4 (commit `593a5aa`), mas continua no histórico antigo da `main` e deve ser tratado como exposto. Conferi antes de tornar o repositório público que o `.claude/` não tem chave nem token, e que o único arquivo `.env*` do histórico é o `.env.example`. A recriação ficou só como cópia sem o `.claude/`, e as entradas 1.7 e 1.8 do DEVLOG do recriado não valem.
-- **Commit:** _a preencher_
+- **Commit:** `615d72f`
 
 ---
 
