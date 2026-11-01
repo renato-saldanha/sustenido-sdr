@@ -28,7 +28,7 @@
 
 **8. Provedores injetáveis** - Implementar a construção do chat e dos embeddings do Gemini a partir da configuração, sem chamada de rede na construção, os dublês determinísticos do modo `fake` e a validação leve da chave.
 
-**9. Verificações de partida** - Implementar o registro extensível de verificações e as verificações do F01 na ordem da §5 da spec, com o orçamento de 5 s e a falha fechada.
+**9. Verificações de partida** - Implementar o registro extensível de verificações e as verificações do F01 na ordem da §5 da spec, com o limite de 5 s de relógio (orçamento interno de 3,4 s) e a falha fechada.
 
 **10. Comando `sustenido-sdr check`** - Implementar o executável com subcomandos, o subcomando `check` com uma linha por verificação, saída em UTF-8 em qualquer terminal e códigos de saída da §5 da spec.
 
