@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Estado do projeto
 
-Protótipo de um agente de atendimento (SDR) por mensagem de texto para a loja fictícia **Empório da Música** (Campo Grande/MS), feito como desafio técnico de AI Engineer (`docs/desafio_tecnico_ai_eng_artefact.pdf`). O nome do repositório/projeto é "Sustenido SDR"; a loja e a persona são "Empório da Música". Escrever em pt-BR (código de domínio, prompts, docs e respostas do agente).
+Protótipo de um agente de atendimento (SDR) por mensagem de texto para a loja fictícia **Empório da Música** (Campo Grande/MS), feito como desafio técnico de AI Engineer (`docs/desafio_tecnico_ai_eng_artefact.pdf`). O nome do repositório/projeto é "Sustenido SDR"; a loja e a persona são "Empório da Música". Codebase e convenções em inglês; documentação, PRs e respostas do agente em pt-BR.
 
 **Ainda não há código-fonte, `pyproject.toml`/`requirements.txt` nem testes.** Existem apenas `data/`, `docs/`, `README.md`/`DEVLOG.md`/`CHECKLIST.md` e `.claude/` (skills de workflow). Não há comandos de build/lint/teste para documentar ainda; quando o código nascer, registre-os aqui.
 
@@ -12,14 +12,16 @@ Protótipo de um agente de atendimento (SDR) por mensagem de texto para a loja f
 
 - **Python** (única restrição obrigatória do desafio) + **FastAPI** + **LangChain**.
 - **Modelo e provedor: Gemini** (API do Google). A chave vai em variável de ambiente/`.env` fora do git.
-- **RAG básico** sobre os poucos arquivos (CSVs + PDF de políticas). O README deve justificar que, com uma massa de dados maior, o recomendado seria um banco vetorial com os dados indexados.
+- **Roteador de intenção antes do RAG:** o LLM classifica a mensagem (dados, políticas, pedido, fora de escopo) e só então busca o contexto.
+- **RAG básico** sobre os CSVs tratados e o PDF de políticas, com os vetores **em memória (RAM)**. O README deve justificar que, com uma massa de dados maior, o recomendado seria um banco vetorial com os dados indexados, e o FAISS no lugar do índice em RAM, por trabalhar melhor com altos volumes. O modelo de embeddings ainda está a definir.
 - **Tratamento dos dados com pandas:** carregar, limpar e consultar os CSVs de `data/`.
 - **Interface: CLI.** O FastAPI expõe o agente; o CLI é o cliente de interação.
-- **Persistência do histórico de conversa**, para o agente responder com contexto quando o cliente se referir a algo já dito.
+- **Persistência do histórico de conversa** por ID de sessão, com LangChain e armazenamento em disco, para o agente responder com contexto quando o cliente se referir a algo já dito.
+- **Pedido identificado pelo número do pedido** (piloto, sem outra verificação de identidade).
 
 ## Requisitos do agente
 
-- **Persona** alinhada à loja: tom "informal mas profissional", como um amigo que entende de música (política 7.1).
+- **Persona Morgana**, atendente da Empório da Música, alinhada à loja: tom "informal mas profissional", como um amigo que entende de música (política 7.1). O prompt combina roteiro de raciocínio (skeleton of thoughts) com few-shots. Ela se apresenta dizendo que ajuda a responder mensagens com base no contexto da loja, consultar dados (preço, disponibilidade, status de pedido) e políticas (regras de troca, horários, formas de pagamento), e que trata perguntas fora de escopo de forma educada e leve.
 - **Saber o que consultar:** dados (disponibilidade, preço, status de pedido) vs. políticas (troca, horários, pagamento, frete, garantia).
 - **Escopo:** a loja vende *somente instrumentos musicais*. Acessórios (cordas, palhetas, cabos, cases, pedais, amplificadores) devem ser redirecionados com educação (política 7.1).
 - Nunca informar preço, estoque ou prazo sem consultar os dados; nunca prometer desconto que não está vigente (políticas 7.1 e 7.3).
@@ -30,13 +32,13 @@ Os CSVs têm o prefixo `desafio_tecnico_ai_eng - ` no nome (ex.: `desafio_tecnic
 
 Pontos que exigem tratamento ou cuidado (verificados nos dados):
 
-- `products.status` ∈ `active` (62), `discontinued` (2), `coming_soon` (1): só `active` com `stock_quantity > 0` deve ser dado como disponível; descontinuado exige oferecer equivalente (política 7.3).
-- `products.specs` é uma string JSON dentro do CSV; precisa ser parseada.
+- `products.status` ∈ `active` (62), `discontinued` (2), `coming_soon` (1): só `active` com `stock_quantity > 0` deve ser dado como disponível; descontinuado exige oferecer equivalente (política 7.3). `status` e estoque não bastam isolados: o produto 96 é `active` com estoque 0, o 130 é `coming_soon` com estoque 2 e o 136 é `discontinued` com estoque 13.
+- `products.specs` é uma string JSON dentro do CSV; precisa ser parseada. As chaves variam por categoria (ex.: `top`/`back_sides` nos violões, `shells` na bateria).
 - `promotions.is_active` é `0`/`1` (a maioria está inativa): só aplicar promoção ativa e sempre mostrar preço original + percentual (política 6.2). Promoções não acumulam com o desconto de 5% do PIX.
-- `orders.status` ∈ `delivered`, `confirmed`, `pending`, `cancelled`, `shipped`; `tracking_code` só existe nos pedidos despachados/entregues (vazio nos demais) e `notes` explica cancelamentos. `payment_method` usa valores como `pix`, `credit_6x`, `credit_12x`, `boleto`, `debit`.
+- `orders.status` ∈ `delivered`, `confirmed`, `pending`, `cancelled`, `shipped`; `tracking_code` só existe nos pedidos despachados/entregues (vazio nos demais) e `notes` explica cancelamentos. `order_items` não guarda preço unitário e `orders.total_brl` nem sempre bate com a soma dos itens a preço atual (pedidos 3 e 20), então o total do pedido vem de `total_brl`, sem recalcular. `payment_method` usa valores como `pix`, `credit_6x`, `credit_12x`, `boleto`, `debit`.
 - Dados de clientes (nome, telefone, e-mail) são pessoais (LGPD, política 9): o agente só deve expor um pedido a quem o consulta de forma identificada, nunca listar clientes.
 
-`data/políticas_da_loja.pdf` é o manual interno (v2.1) com horários, pagamento/parcelamento, trocas e devoluções (arrependimento 7 dias, defeito 30 dias), frete, promoções, diretrizes de WhatsApp, garantia e LGPD. Ele é a fonte de verdade para o lado "políticas"; a extração de texto precisa de `-enc UTF-8` (ex.: `pdftotext -enc UTF-8 -layout`), senão os acentos quebram. Há inconsistências a documentar como suposição no README: o telefone da loja aparece como `(67) 3341-4444` (cadastro) e `(67) 3321-4500` (WhatsApp, seção 7), e a tabela de horários extraída do PDF fica desalinhada (conferir direto no PDF antes de usar).
+`data/políticas_da_loja.pdf` é o manual interno (v2.1) com horários, pagamento/parcelamento, trocas e devoluções (arrependimento 7 dias, defeito 30 dias), frete, promoções, diretrizes de WhatsApp, garantia e LGPD. Ele é a fonte de verdade para o lado "políticas"; a extração de texto precisa de `-enc UTF-8` (ex.: `pdftotext -enc UTF-8 -layout`), senão os acentos quebram. Horário de funcionamento (seção 2): segunda a sexta 09:00 às 18:00, sábado 09:00 às 13:00, domingo e feriados fechado. O WhatsApp onde o cliente conversa é o `(67) 3321-4500`; o `(67) 3341-4444` é para ligações (suposição documentada no README).
 
 ## Documentação e processo (regras do dono do projeto)
 

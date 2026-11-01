@@ -6,18 +6,22 @@ _A preencher: configuração de ambiente, provedor do modelo, comandos._
 
 ## Decisões técnicas
 
-- **Abordagem do agente:** LangChain com um RAG básico sobre os CSVs e o PDF de políticas, exposto por FastAPI. Os arquivos são poucos e pequenos, então um RAG simples basta. Se a massa de dados fosse maior, o recomendado seria criar um banco vetorizado com os dados.
+- **Abordagem do agente:** LangChain com um roteador de intenção antes do RAG: o LLM classifica a mensagem (dados, políticas, pedido ou fora de escopo) e só então busca o contexto. A decisão de qual fonte consultar fica com o modelo, o que é mais consistente do que regras fixas. O RAG usa os CSVs tratados e o PDF de políticas, exposto por FastAPI. Os arquivos são poucos e pequenos, então um RAG simples basta. Se a massa de dados fosse maior, o recomendado seria criar um banco vetorizado com os dados.
+- **Armazenamento vetorial:** em memória (RAM), porque são poucos documentos. Com um volume maior de dados, o FAISS seria o indicado, por trabalhar melhor com altos volumes.
 - **Modelo e provedor:** Gemini, via API do Google.
 - **Interface:** CLI, que conversa com o agente servido pelo FastAPI.
-- **Persistência do histórico:** o histórico da conversa é persistido, para a assistente responder com contexto quando o cliente perguntar sobre algo que já passou.
+- **Persistência do histórico:** histórico por ID de sessão, usando o LangChain, com armazenamento em disco, para a assistente responder com contexto quando o cliente perguntar sobre algo que já passou.
 - **Tratamento dos dados:** pandas para carregar, limpar e consultar os CSVs de `data/`.
-- **Estratégia de prompt:** _a preencher._
+- **Persona e estratégia de prompt:** a atendente se chama Morgana. O prompt combina um roteiro de raciocínio (skeleton of thoughts) com few-shots, para fixar o tom "informal mas profissional" da loja e o jeito de tratar perguntas fora de escopo.
+- **Identificação do pedido:** o cliente informa o número do pedido, o que é mais básico por ser um piloto.
 
 Detalhes e alternativas em [DEVLOG.md](DEVLOG.md).
 
 ## Suposições
 
 - Codebase e convenções em inglês, documentação e PR's em pt-BR
+- O WhatsApp da loja, onde as perguntas chegam, é o `(67) 3321-4500` (seção 7 do manual). O `(67) 3341-4444`, que o manual rotula como "Telefone / WhatsApp" na seção 1.2, é usado para ligações.
+- A consulta de pedido é feita só pelo número do pedido, sem outra verificação de identidade, por ser um piloto.
 
 ## Limitações conhecidas e próximos passos
 

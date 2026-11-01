@@ -44,15 +44,21 @@ Formato de cada entrada:
 
 | Decisão | Escolha | Alternativas consideradas | Justificativa |
 |---|---|---|---|
-| Abordagem do agente | LangChain com RAG básico sobre os CSVs e o PDF de políticas, exposto por FastAPI | function calling, ReAct, agente de SQL, híbrido | Poucos arquivos e pequenos (65 produtos, 20 pedidos, 1 PDF de 8 páginas), então um RAG simples basta. Com uma massa de dados maior, o recomendado seria um banco vetorizado com os dados. |
+| Abordagem do agente | LangChain com roteador de intenção antes do RAG: o LLM classifica a mensagem (dados, políticas, pedido ou fora de escopo) e só então busca o contexto. Exposto por FastAPI | function calling, ReAct, agente de SQL, híbrido | A decisão de qual fonte consultar fica com o modelo, o que é mais consistente do que regras fixas. Poucos arquivos e pequenos (65 produtos, 20 pedidos, 1 PDF de 8 páginas), então um RAG simples basta. Com uma massa de dados maior, o recomendado seria um banco vetorizado com os dados. |
+| Fontes do RAG | Os CSVs tratados e o PDF de políticas | só o PDF de políticas | O agente precisa dos dois lados: dados (preço, estoque, pedido) e políticas (troca, horários, pagamento). Os CSVs são tabelas relacionadas (produtos, categorias, pedidos, itens, clientes, promoções), então precisam de tratamento e de junção antes de virar contexto. |
+| Armazenamento vetorial | Em memória (RAM) | FAISS, Chroma | Poucos documentos, então o índice em RAM basta. Com um volume maior de dados, o FAISS seria o indicado, por trabalhar melhor com altos volumes. O modelo de embeddings está a definir. |
 | Modelo e provedor | Gemini (API do Google) | outros modelos pagos, grátis ou locais | Modelo e provedor escolhidos pelo dono do projeto. |
 | Interface | CLI | notebook, API, UI simples | O foco do desafio é o agente funcionando. O CLI conversa com o agente servido pelo FastAPI. |
-| Persistência do histórico | Histórico da conversa persistido, para o agente responder com contexto quando o cliente voltar a algo já dito | sem persistência | Melhora a experiência: o cliente pode se referir a algo que já passou. Mecanismo de armazenamento a definir. |
+| Persistência do histórico | Histórico por ID de sessão, usando o LangChain, com armazenamento em disco | sem persistência, só memória do processo | Melhora a experiência: o cliente pode se referir a algo que já passou, e o histórico sobrevive a reinícios. |
+| Persona e prompt | Atendente Morgana, com prompt que combina roteiro de raciocínio (skeleton of thoughts) e few-shots | só instruções, sem exemplos | Os exemplos fixam o tom "informal mas profissional" da política 7.1 e o jeito de tratar perguntas fora de escopo. |
+| Identificação do pedido | O cliente informa o número do pedido | telefone, e-mail ou login | É um piloto, então a identificação fica mais básica. |
 | Tratamento dos dados | pandas para carregar, limpar e consultar os CSVs | módulo `csv` da biblioteca padrão, SQLite | Dados tabulares pequenos (65 produtos, 20 pedidos, 50 clientes), com campos que pedem tratamento, como o JSON em `specs` e os valores de `status`. O que exatamente será tratado fica registrado quando a etapa for implementada. |
 
 ## Suposições assumidas
 
-- _a preencher_
+- O WhatsApp da loja, onde as perguntas chegam, é o `(67) 3321-4500` (seção 7 do manual). O `(67) 3341-4444`, que o manual rotula como "Telefone / WhatsApp" na seção 1.2, é usado para ligações.
+- A consulta de pedido é feita só pelo número do pedido, sem outra verificação de identidade, por ser um piloto.
+- A atendente se chama Morgana.
 
 ## Onde a IA errou ou eu discordei
 
