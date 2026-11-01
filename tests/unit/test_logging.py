@@ -30,15 +30,37 @@ def log_output(monkeypatch: pytest.MonkeyPatch) -> Iterator[io.StringIO]:
     monkeypatch.setenv("REFERENCE_DATE", "2026-10-31")
     root = logging.getLogger()
     saved_handlers, saved_level = root.handlers[:], root.level
+    saved_factory = logging.getLogRecordFactory()
     stream = io.StringIO()
     configure_logging(load_settings(env_file=None), stream=stream)
     yield stream
     root.handlers[:] = saved_handlers
     root.setLevel(saved_level)
+    logging.setLogRecordFactory(saved_factory)
 
 
 def _lines(stream: io.StringIO) -> list[str]:
     return [line for line in stream.getvalue().splitlines() if line]
+
+
+def test_masks_for_a_handler_without_the_masking_formatter(log_output: io.StringIO) -> None:
+    """Regras 10, 11, 14: a handler added later with the default formatter sees no raw data."""
+    register_secret("TEST-SENTINEL-KEY-0123456789abcdefXYZ")
+    plain = io.StringIO()
+    logging.getLogger().addHandler(logging.StreamHandler(plain))
+    logger = logging.getLogger("sustenido_sdr.test")
+    logger.info("telefone %s e e-mail %s", "(67) 99789-0123", "lucas.mendes@jmail.com")
+    logger.info("chave TEST-SENTINEL-KEY-0123456789abcdefXYZ na mensagem")
+    try:
+        raise ValueError("falha para lucas.mendes@jmail.com no (67) 99789-0123")
+    except ValueError:
+        logger.exception("erro no atendimento")
+    logger.warning("origem", stack_info=True)
+    text = plain.getvalue()
+    for raw in ("99789", "lucas.mendes", "TEST-SENTINEL-KEY-0123456789abcdefXYZ"):
+        assert raw not in text
+    assert "(67) *****-0123" in text
+    assert "l***@jmail.com" in text
 
 
 def test_masks_phone_formats(log_output: io.StringIO) -> None:

@@ -13,7 +13,7 @@ import sys
 import threading
 from contextvars import ContextVar, Token
 from datetime import datetime
-from typing import TYPE_CHECKING, TextIO
+from typing import TYPE_CHECKING, Any, TextIO
 
 from sustenido_sdr.clock import APP_TZ
 
@@ -49,6 +49,8 @@ _request_id: ContextVar[str | None] = ContextVar("request_id", default=None)
 _secrets: set[str] = set()
 _secrets_lock = threading.Lock()
 _HANDLER_MARK = "_sustenido_sdr_handler"
+_FACTORY_MARK = "_sustenido_sdr_masking_factory"
+UNFORMATTABLE_MESSAGE = "<log message could not be formatted; details suppressed>"
 
 
 def register_secret(value: str | None) -> None:
@@ -119,6 +121,33 @@ class MaskingFormatter(logging.Formatter):
         return datetime.fromtimestamp(record.created, APP_TZ).isoformat(timespec="milliseconds")
 
 
+def _install_masking_record_factory() -> None:
+    """Mask each record when it is created, so no handler (ours or added later) sees raw data.
+
+    The formatter alone only protects handlers that use it; a handler added later with the
+    default formatter would print phones, e-mails and secrets in clear text (Regras 10, 11, 14).
+    """
+    previous = logging.getLogRecordFactory()
+    if getattr(previous, _FACTORY_MARK, False):
+        return
+
+    def factory(*args: Any, **kwargs: Any) -> logging.LogRecord:
+        record = previous(*args, **kwargs)
+        try:
+            record.msg = mask_sensitive(record.getMessage())
+        except Exception:  # noqa: BLE001 - fail closed: never keep the raw message
+            record.msg = UNFORMATTABLE_MESSAGE
+        record.args = None
+        if record.exc_info and record.exc_info[0] is not None:
+            record.exc_text = mask_sensitive(logging.Formatter().formatException(record.exc_info))
+        if record.stack_info:
+            record.stack_info = mask_sensitive(record.stack_info)
+        return record
+
+    setattr(factory, _FACTORY_MARK, True)
+    logging.setLogRecordFactory(factory)
+
+
 class _MaskingStreamHandler(logging.StreamHandler):  # type: ignore[type-arg]
     def handleError(self, record: logging.LogRecord) -> None:  # noqa: N802
         # The default prints the raw message and arguments, which may hold personal data.
@@ -129,7 +158,8 @@ class _MaskingStreamHandler(logging.StreamHandler):  # type: ignore[type-arg]
 
 
 def configure_logging(settings: Settings | None = None, *, stream: TextIO | None = None) -> None:
-    """Install the masking handler on the root logger (replacing a previous one of ours)."""
+    """Install the masking record factory and handler (replacing a previous handler of ours)."""
+    _install_masking_record_factory()
     level = settings.log_level.value if settings is not None else DEFAULT_LOG_LEVEL
     root = logging.getLogger()
     for handler in list(root.handlers):
