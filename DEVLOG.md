@@ -98,7 +98,7 @@ Formato de cada entrada:
 - **O que fiz:** com a permissão do dono, troquei no `CLAUDE.md` o aviso de que não havia código nem comandos pelo estado real (só o F01 implementado) e pela lista de comandos (`uv sync`, `make check`, `uv run pytest`, `pytest -m live`, `make format`, `uv run sustenido-sdr check`). Preenchi o hash da etapa 1.12. Separei o trabalho em duas PRs: a da especificação (`docs/spec-f01`, já publicada) e a da implementação (`feat/F01-base-do-projeto-e-configuracao`, empilhada sobre a primeira).
 - **Por quê:** o `CLAUDE.md` guia as próximas sessões e dizia o contrário do repositório; e a revisão do F01 é de zona vermelha (configuração, chave e logger), então a implementação precisa de uma PR que só mostre o código.
 - **Resultado / ajuste:** o item manual `REPO-IDENTIFIERS-01` (identificadores em inglês, mensagens em português) foi conferido pelo dono, que achou os nomes corretos. Continuam pendentes as regras de `.claude/`, pelo rascunho e pelo `render`, e a confirmação do dono sobre `raise ... from None` nos três pontos em que a Regra 14 prevalece sobre `from e` da convenção de Python.
-- **Commit:** (preencher após o commit da etapa)
+- **Commit:** `1bd6bd1`
 
 ---
 
