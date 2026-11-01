@@ -4,14 +4,16 @@ version = "0.1.0"
 description = "Morgana, SDR text-message agent for Empório da Música (technical challenge prototype)."
 readme = "README.md"
 requires-python = ">=3.11"
+# Each floor is the version `uv.lock` resolved and the suite ran against (major.minor); the only
+# one the code depends on in a version-specific way is `langchain-google-genai` 4.x (providers).
 dependencies = [
-    "fastapi",
-    "langchain-core",
-    "langchain-google-genai",
-    "pandas",
-    "pydantic",
-    "pydantic-settings",
-    "tzdata",
+    "fastapi>=0.162",
+    "langchain-core>=1.7",
+    "langchain-google-genai>=4.4",
+    "pandas>=3.1",
+    "pydantic>=2.14",
+    "pydantic-settings>=2.16",
+    "tzdata>=2026.6",
 ]
 
 [project.scripts]

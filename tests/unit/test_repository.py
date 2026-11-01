@@ -136,6 +136,15 @@ def test_tzdata_declared() -> None:
     assert any(re.match(r"tzdata\b", dep) for dep in deps)
 
 
+def test_every_runtime_dependency_declares_a_minimum_version() -> None:
+    """`providers` relies on the 4.x `ChatGoogleGenerativeAI.client`; an unpinned install
+    outside `uv.lock` could pick a version without it and report a network failure."""
+    unpinned = [
+        dep for dep in _pyproject()["project"]["dependencies"] if not re.search(r">=\s*\d", dep)
+    ]
+    assert unpinned == []
+
+
 def test_requires_python_and_script() -> None:
     project = _pyproject()["project"]
     assert project["requires-python"].startswith(">=3.11")
