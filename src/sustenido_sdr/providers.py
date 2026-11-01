@@ -14,7 +14,7 @@ from langchain_core.embeddings import DeterministicFakeEmbedding, Embeddings
 from langchain_core.language_models import BaseChatModel
 from langchain_core.messages import AIMessage, BaseMessage
 from langchain_core.outputs import ChatGeneration, ChatResult
-from pydantic import Field
+from pydantic import Field, SecretStr
 
 from sustenido_sdr.config import LLMMode
 
@@ -27,6 +27,7 @@ FAKE_EMBEDDING_DIMENSION = 64
 FAKE_DEFAULT_RESPONSE = "Resposta de teste do modo fake."
 
 MILLISECONDS_PER_SECOND = 1000
+MIN_TIMEOUT_MS = 1
 # Leaves room for the other checks inside the 5 s startup budget (F01 spec §5).
 GEMINI_KEY_CHECK_TIMEOUT_SECONDS = 4.0
 _KEY_REJECTED_STATUSES = frozenset({401, 403})
@@ -77,7 +78,7 @@ class FakeChatModel(BaseChatModel):
         return ChatResult(generations=[ChatGeneration(message=AIMessage(content=content))])
 
 
-def _require_key(settings: Settings) -> Any:
+def _require_key(settings: Settings) -> SecretStr:
     if settings.google_api_key is None:
         raise ValueError("gemini mode needs GOOGLE_API_KEY (Settings validates this)")
     return settings.google_api_key
@@ -140,12 +141,17 @@ def validate_gemini_key(
         # only covers `generate`.
         chat.client.models.get(  # type: ignore[union-attr]
             model=settings.chat_model,
-            config={"http_options": {"timeout": int(timeout * MILLISECONDS_PER_SECOND)}},
+            config={"http_options": {"timeout": _timeout_ms(timeout)}},
         )
     except Exception as error:  # noqa: BLE001 - third-party boundary: fail closed, no detail
         failure = _key_check_failure(error)
     if failure is not None:
         raise failure
+
+
+def _timeout_ms(seconds: float) -> int:
+    # Under 1 ms the cast gives 0, and the SDK reads 0 as "no limit".
+    return max(MIN_TIMEOUT_MS, int(seconds * MILLISECONDS_PER_SECOND))
 
 
 def _error_reasons(error: Exception) -> set[str]:

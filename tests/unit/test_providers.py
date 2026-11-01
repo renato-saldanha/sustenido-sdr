@@ -287,6 +287,25 @@ def test_key_check_without_time_left_fails_without_calling_gemini(
     assert gemini_stub.seen == []  # type: ignore[attr-defined]
 
 
+@pytest.mark.parametrize(("timeout", "expected_ms"), [(2, 2000), (0.0005, 1)])
+def test_key_check_never_hands_the_sdk_a_zero_timeout(
+    monkeypatch: pytest.MonkeyPatch, sentinel_key: str, timeout: float, expected_ms: int
+) -> None:
+    """A timeout under 1 ms rounds to 0 ms, which the SDK reads as "no limit"."""
+    from google.genai.models import Models
+
+    seen: list[object] = []
+
+    def record(self: object, *args: object, **kwargs: object) -> None:
+        seen.append(kwargs["config"])
+        raise OSError("stop here: only the timeout handed to the SDK matters")
+
+    monkeypatch.setattr(Models, "get", record)
+    with pytest.raises(GeminiUnavailableError):
+        validate_gemini_key(_gemini_settings(monkeypatch, sentinel_key), timeout=timeout)
+    assert seen == [{"http_options": {"timeout": expected_ms}}]
+
+
 def test_key_check_network_error_carries_no_original_exception(
     monkeypatch: pytest.MonkeyPatch,
     network_attempts: list[tuple[object, ...]],
