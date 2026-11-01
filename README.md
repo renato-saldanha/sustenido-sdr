@@ -7,6 +7,7 @@ _A preencher: configuração de ambiente, provedor do modelo, comandos._
 ## Decisões técnicas
 
 - **Abordagem do agente:** LangChain com um roteador de intenção antes do RAG: o LLM classifica a mensagem (dados, políticas, pedido ou fora de escopo) e só então busca o contexto. A decisão de qual fonte consultar fica com o modelo, o que é mais consistente do que regras fixas. O RAG usa os CSVs tratados e o PDF de políticas, exposto por FastAPI. Os arquivos são poucos e pequenos, então um RAG simples basta. Se a massa de dados fosse maior, o recomendado seria criar um banco vetorizado com os dados.
+- **Consulta de dados:** Depois que o roteador escolhe "dados", preço, estoque e status de pedido vêm de consulta exata com pandas, porque a busca por similaridade pode confundir modelos parecidos. Os vetores atendem às políticas e às perguntas abertas sobre produtos.
 - **Armazenamento vetorial:** em memória (RAM), porque são poucos documentos. Com um volume maior de dados, o FAISS seria o indicado, por trabalhar melhor com altos volumes.
 - **Modelo e provedor:** Gemini, via API do Google.
 - **Interface:** CLI, que conversa com o agente servido pelo FastAPI.
@@ -25,7 +26,8 @@ Detalhes e alternativas em [DEVLOG.md](DEVLOG.md).
 
 ## Limitações conhecidas e próximos passos
 
-_A preencher._
+- **Próximo passo, interface:** o piloto usa CLI, mas o canal real da loja é o WhatsApp. Como o FastAPI já expõe o agente, dá para acrescentar uma página de chat simples ou um webhook do WhatsApp.
+- _Demais itens: a preencher._
 
 ## Uso de assistentes de código
 

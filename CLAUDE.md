@@ -12,7 +12,7 @@ Protótipo de um agente de atendimento (SDR) por mensagem de texto para a loja f
 
 - **Python** (única restrição obrigatória do desafio) + **FastAPI** + **LangChain**.
 - **Modelo e provedor: Gemini** (API do Google). A chave vai em variável de ambiente/`.env` fora do git.
-- **Roteador de intenção antes do RAG:** o LLM classifica a mensagem (dados, políticas, pedido, fora de escopo) e só então busca o contexto.
+- **Roteador de intenção antes do RAG:** o LLM classifica a mensagem (dados, políticas, pedido, fora de escopo) e só então busca o contexto. Depois que o roteador escolhe "dados", preço, estoque e status de pedido vêm de consulta exata com pandas, porque a busca por similaridade pode confundir modelos parecidos. Os vetores atendem às políticas e às perguntas abertas sobre produtos.
 - **RAG básico** sobre os CSVs tratados e o PDF de políticas, com os vetores **em memória (RAM)**. O README deve justificar que, com uma massa de dados maior, o recomendado seria um banco vetorial com os dados indexados, e o FAISS no lugar do índice em RAM, por trabalhar melhor com altos volumes. O modelo de embeddings ainda está a definir.
 - **Tratamento dos dados com pandas:** carregar, limpar e consultar os CSVs de `data/`.
 - **Interface: CLI.** O FastAPI expõe o agente; o CLI é o cliente de interação.
