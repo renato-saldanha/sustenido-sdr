@@ -38,6 +38,30 @@ Formato de cada entrada:
 - **Resultado / ajuste:** corrigi a contagem de entregáveis (8), tirei do `CHECKLIST.md` a afirmação de que o `CLAUDE.md` sairia do PRD, removi referências a projetos externos, e preenchi as decisões técnicas no DEVLOG e no README. O PDF de políticas volta para `data/`.
 - **Commit:** `d6870e2`, `6b8dff6` e `244c68c` (PR #1)
 
+### 1.5 PRD do agente
+- **O que fiz:** rodei o `/prd-writer` lendo o repositório inteiro (enunciado, manual de políticas, CSVs, README, DEVLOG, CHECKLIST e CLAUDE.md) e respondi a entrevista. Gerei `docs/PRD.md` e `docs/prd_progress.json`: 15 funcionalidades em 7 ondas.
+- **Por quê:** o PRD alimenta o `spec-writer`, o `/init-claude-rules` e o `/implement-and-evaluate`, e antes de qualquer código precisava ter as decisões e as ambiguidades dos materiais resolvidas.
+- **Resultado / ajuste:** o recorte ficou em agente, conversas de exemplo e avaliação automatizada. README, DEVLOG, repositório e envio ficam no CHECKLIST, porque o pipeline não consegue verificá-los e eles têm texto meu (a decisão está na tabela abaixo). Também conferi os números do PRD (preços, PIX, parcelas, promoções, pedidos) contra os CSVs. Uma revisão independente com um agente Opus, só de leitura, apontou 36 achados (3 altos, 16 médios e 17 baixos). Conferi os pontos factuais contra os CSVs e o manual e reescrevi o PRD: 22 linhas de itens (e não 21), horários de teste que caíam no feriado de Finados (02/11/2026), dependências de F01 que faltavam na tabela, alternativas que olham o tipo de corda além do preço, filtro de privacidade que bloquearia "Campo Grande" e "7 dias", telefone mascarado antes de ir ao modelo e ao disco, contador de tentativas também por pedido, só IDs de sessão emitidos pelo servidor e identificadores de código em inglês, como manda o CLAUDE.md. Ver também "Onde a IA errou".
+- **Commit:** `adeebab`
+
+### 1.6 Modelo por papel nas skills de documentação
+- **O que fiz:** percebi que o PRD tinha sido escrito em Sonnet, porque o `prd-writer` não fixava modelo, e pedi o balanceamento. Fixei `model: opus` no `prd-writer`, no `spec-writer` e no `init-claude-rules`, e o batch do `spec-writer` agora despacha os subagentes com `model: opus`. Implementação, avaliação, correção e conflitos de merge continuam em Sonnet, como no `implement-and-evaluate`.
+- **Por quê:** PRD, spec, plano, contrato e regras são o único material que os subagentes Sonnet leem. Uma lacuna ali se propaga para a implementação e a avaliação, e o volume de tokens dessas etapas é pequeno perto do da implementação.
+- **Resultado / ajuste:** o `model:` do frontmatter vale a partir da próxima sessão. Os revisores (`revisor-de-pr` e outros) continuam `inherit` nos templates, e a decisão sobre usá-los em Opus fica para o `/init-claude-rules`. Um revisor independente antes do push foi considerado como hook em `settings.json` e fica para depois que o agente existir.
+- **Commit:** `e20dfe9`
+
+### 1.7 `.claude/` fora do repositório
+- **O que fiz:** tirei o `.claude/` do rastreamento do Git (`git rm --cached`) e coloquei no `.gitignore`. Os arquivos continuam na minha máquina.
+- **Por quê:** o enunciado pede que eu explique qual ferramenta usei e como, mas não pede as skills. Elas são material meu, reaproveitado em outros projetos, e prefiro não publicá-las.
+- **Resultado / ajuste:** o repositório é público e o `.claude/` já estava na `main` desde o primeiro commit, então o conteúdo antigo continua no histórico e deve ser tratado como exposto. Reescrever o histórico (`filter-repo` e force-push) foi descartado, porque o enunciado pede histórico real de commits e as PRs #1 a #4 perderiam o vínculo com os commits. O workflow segue descrito no README e neste DEVLOG. O CLAUDE.md ainda tem a seção "Workflow de IA em `.claude/`", que continua válida na minha máquina; ajustá-la depende da minha decisão.
+- **Commit:** `593a5aa`
+
+### 1.8 Volta ao repositório original
+- **O que fiz:** depois da 1.7, cheguei a recriar o repositório no GitHub com o mesmo nome, publicando os commits sem o `.claude/`, e renomeei o original para `sustenido-sdr-antigo`, privado. Voltei atrás: renomeei o original de volta para `sustenido-sdr` e o deixei público, e renomeei o recriado para `sustenido-sdr-recriado`, a ser apagado por mim. O `origin` local aponta de novo para o original.
+- **Por quê:** a recriação reescreveu todos os hashes. As PRs #1 a #3 e a PR #4 aberta perdiam o vínculo com os commits, e os hashes registrados neste DEVLOG deixavam de bater com o histórico publicado. O enunciado pede histórico real de commits com PRs, e a 1.7 já tinha descartado reescrever o histórico pelo mesmo motivo. Eu tinha contradito minha própria decisão.
+- **Resultado / ajuste:** vale o que a 1.7 decidiu. O `.claude/` sai do código atual pela PR #4 (commit `593a5aa`), mas continua no histórico antigo da `main` e deve ser tratado como exposto. Conferi antes de tornar o repositório público que o `.claude/` não tem chave nem token, e que o único arquivo `.env*` do histórico é o `.env.example`. A recriação ficou só como cópia sem o `.claude/`, e as entradas 1.7 e 1.8 do DEVLOG do recriado não valem.
+- **Commit:** `615d72f`
+
 ---
 
 ## Decisões técnicas
@@ -52,6 +76,16 @@ Formato de cada entrada:
 | Persistência do histórico | Histórico por ID de sessão, usando o LangChain, com armazenamento em disco | sem persistência, só memória do processo | Melhora a experiência: o cliente pode se referir a algo que já passou, e o histórico sobrevive a reinícios. |
 | Persona e prompt | Atendente Morgana, com prompt que combina roteiro de raciocínio (skeleton of thoughts) e few-shots | só instruções, sem exemplos | Os exemplos fixam o tom "informal mas profissional" da política 7.1 e o jeito de tratar perguntas fora de escopo. |
 | Identificação do pedido | O cliente informa o número do pedido | telefone, e-mail ou login | É um piloto, então a identificação fica mais básica. |
+| Recorte do PRD | Agente, conversas de exemplo e avaliação automatizada | só o agente; tudo do CHECKLIST | README final, DEVLOG, repositório e envio não são verificáveis pelo avaliador (gastariam o orçamento de retentativas sem chance de passar), e o README e o DEVLOG têm texto que só eu escrevo. A rotina de manter os dois atualizados a cada decisão já cobre o fim do projeto. |
+| Consulta de pedido | Dois níveis: o número libera status e previsão de entrega; o número mais o telefone do cadastro libera itens, total, pagamento, rastreio e motivo do cancelamento | só o número; CPF; e-mail | Os números de pedido são sequenciais e fáceis de adivinhar. Os dados não têm CPF, e o telefone existe e não cria dado pessoal novo no chat. 3 erros na sessão bloqueiam a verificação, que expira em 30 minutos. Nome completo, e-mail e cidade nunca saem, e o primeiro nome só após a verificação. |
+| Anti-alucinação | Validador determinístico depois da redação, com uma regeneração e texto seguro | só instruções no prompt | Instrução não garante nada. O validador confere todo valor, prazo, data e contato da resposta contra os fatos consultados. |
+| Parcelamento | Seção 3.1 do manual, escalonada (R$ 50 até 3x, R$ 80 de 4x a 6x, R$ 100 de 7x a 12x) | tabela da seção 3 (R$ 100 para tudo) | O manual traz duas regras. A 3.1 é a mais detalhada, e a tabela foi tratada como resumo. |
+| Devolução | Regra do manual mais estimativa pela `estimated_delivery`, com aviso e confirmação da equipe | só explicar a regra; perguntar a data ao cliente | Os dados não têm a data de recebimento. A estimativa dá resposta útil sem prometer o que a loja não confirmou. |
+| Encaminhamento para a equipe | Registro local simulado, fora do git, com retorno em até 24 horas úteis | só orientar os canais; endpoint da API | Basta para o piloto. A fila real (`POST /handoffs`) fica como evolução de MVP. |
+| Avaliação | Testes sem LLM, casos golden e adversariais com o Gemini real, com TDD | também LLM como juiz; só testes sem LLM | Dá objetividade (valores, privacidade, desconto) sem o custo e a variação de um juiz. |
+| Rate limiting | 20 mensagens por minuto por sessão e 60 por IP, em memória | sem limite | Suposição de uso, com valores ilustrativos e configuráveis, para proteger a cota do Gemini e dificultar a tentativa de adivinhar pedidos. Só entra se for necessário. |
+| CLI e sessão | Sessão nova por padrão, retomada com `--session <id>` | retomar sempre a última; perguntar o ID | Mantém conversas de teste separadas e facilita gravar os exemplos. |
+| Modelo por papel | Opus em PRD, spec, plano, contrato e regras; Sonnet na implementação, avaliação, correção e conflitos | tudo em Sonnet; tudo em Opus | A documentação é o que os subagentes leem, então uma lacuna ali se propaga. O volume de tokens está na implementação. |
 | Tratamento dos dados | pandas para carregar, limpar e consultar os CSVs | módulo `csv` da biblioteca padrão, SQLite | Dados tabulares pequenos (65 produtos, 20 pedidos, 50 clientes), com campos que pedem tratamento, como o JSON em `specs` e os valores de `status`. O que exatamente será tratado fica registrado quando a etapa for implementada. |
 
 ## Suposições assumidas
@@ -59,6 +93,18 @@ Formato de cada entrada:
 - O WhatsApp da loja, onde as perguntas chegam, é o `(67) 3321-4500` (seção 7 do manual). O `(67) 3341-4444`, que o manual rotula como "Telefone / WhatsApp" na seção 1.2, é usado para ligações.
 - A consulta de pedido é feita só pelo número do pedido, sem outra verificação de identidade, por ser um piloto.
 - A atendente se chama Morgana.
+- Parcelamento pela seção 3.1 do manual, e e-mail da loja `contato@emporiodamusica.com.br` (versão da capa).
+- A promoção ativa de maior percentual vale quando há mais de uma, sem acumular, e a quantidade em estoque nunca é informada.
+- Alternativas para produto indisponível: até 3, da mesma categoria, disponíveis e com preço dentro de ±30%.
+- O prazo de "até 24 horas úteis" do manual para reclamações vale para todos os encaminhamentos.
+- Sem calendário de feriados, a Morgana não afirma que o dia é feriado.
+- Rate limiting de 20 por minuto por sessão e 60 por IP é suposição de uso, com valores ilustrativos de piloto.
 
 ## Onde a IA errou ou eu discordei
+
+- **Modelo do PRD:** o PRD foi escrito em Sonnet, porque o `prd-writer` não fixava modelo, apesar de eu ter pedido balanceamento justamente para evitar lacunas na documentação. Perguntei, a IA confirmou e corrigiu as três skills (etapa 1.6). O PRD ganhou uma revisão independente com um agente Opus.
+- **Erros do PRD achados na revisão:** a IA contou 21 itens de pedido (são 22), testou o horário em uma segunda-feira que é feriado (02/11/2026, Finados), esqueceu F01 nas dependências de 6 funcionalidades, afirmou que o manual pede que só o cliente identificado veja o pedido (o manual não diz isso), listou nomes de produtos e campos de API em português apesar do CLAUDE.md pedir inglês no código, e escolheu alternativas só pelo preço (um violão de nylon descontinuado recebia violões de aço). Tudo corrigido na reescrita do PRD.
+- **Pendência com o CLAUDE.md:** o CLAUDE.md ainda diz que o pedido é identificado "sem outra verificação de identidade". Isso contradiz a decisão do telefone como segundo fator. A IA não edita o CLAUDE.md sem a minha permissão; autorizei, e a linha da stack passou a descrever a consulta em dois níveis com o telefone do cadastro.
+- **CPF:** eu tinha proposto pedir o CPF como segundo fator da consulta de pedido, e a IA apontou que os dados não têm CPF. Troquei por telefone do cadastro.
+- **Rate limiting:** a IA tratou os limites como requisito. Corrigi: são suposição de uso, com valores ilustrativos, para eu poder justificar a decisão.
 

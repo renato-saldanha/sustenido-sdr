@@ -28,5 +28,5 @@ docs/desafio_tecnico_ai_eng_artefact.pdf
 .DS_Store
 Thumbs.db
 
-# Claude Code: configuração local do usuário
-.claude/settings.local.json
+# Claude Code: skills, configuração e agentes do dono (material privado, não versionado)
+.claude/

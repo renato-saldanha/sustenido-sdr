@@ -14,7 +14,10 @@ _A preencher: configuração de ambiente, provedor do modelo, comandos._
 - **Persistência do histórico:** histórico por ID de sessão, usando o LangChain, com armazenamento em disco, para a assistente responder com contexto quando o cliente perguntar sobre algo que já passou.
 - **Tratamento dos dados:** pandas para carregar, limpar e consultar os CSVs de `data/`.
 - **Persona e estratégia de prompt:** a atendente se chama Morgana. O prompt combina um roteiro de raciocínio (skeleton of thoughts) com few-shots, para fixar o tom "informal mas profissional" da loja e o jeito de tratar perguntas fora de escopo.
-- **Identificação do pedido:** o cliente informa o número do pedido, o que é mais básico por ser um piloto.
+- **Identificação do pedido:** o cliente informa o número do pedido, o que é mais básico por ser um piloto. Como os números são sequenciais (1 a 20) e fáceis de adivinhar, a consulta tem dois níveis: só o número libera o status e a previsão de entrega, e o número mais o telefone cadastrado libera os detalhes (itens, total, pagamento, rastreio e motivo do cancelamento). Os dados não têm CPF, então o telefone, que existe nos dados e não cria um dado pessoal novo no chat, é o segundo fator.
+- **Anti-alucinação:** a resposta é redigida só com os fatos consultados e depois passa por um validador determinístico, que confere todo valor em reais, percentual, prazo, parcela, data, horário e contato contra esses fatos. Se algo não bater, a resposta é refeita uma vez e, persistindo, vira um texto seguro montado a partir dos fatos. Um filtro de privacidade barra dados pessoais de clientes.
+- **Encaminhamento para a equipe:** reclamações e casos fora do alcance do agente viram um registro local simulado, fora do git, com retorno informado em até 24 horas úteis. É um piloto, e uma fila real seria a evolução para um MVP.
+- **Avaliação:** testes sem LLM para dados e regras, casos "golden" e casos adversariais com o Gemini real, desenvolvidos com TDD (o teste nasce falhando e só depois vem a implementação).
 
 Detalhes e alternativas em [DEVLOG.md](DEVLOG.md).
 
@@ -22,11 +25,28 @@ Detalhes e alternativas em [DEVLOG.md](DEVLOG.md).
 
 - Codebase e convenções em inglês, documentação e PR's em pt-BR
 - O WhatsApp da loja, onde as perguntas chegam, é o `(67) 3321-4500` (seção 7 do manual). O `(67) 3341-4444`, que o manual rotula como "Telefone / WhatsApp" na seção 1.2, é usado para ligações.
-- A consulta de pedido é feita só pelo número do pedido, sem outra verificação de identidade, por ser um piloto.
+- A consulta de pedido é feita só pelo número do pedido, sem outra verificação de identidade, por ser um piloto. Para ver os detalhes, o cliente confirma o telefone do cadastro (3 erros na sessão bloqueiam a verificação, e ela expira em 30 minutos). Depois de verificado, a Morgana pode usar o primeiro nome do cliente, e nunca expõe sobrenome, e-mail ou cidade.
+- Parcelamento: vale a regra escalonada da seção 3.1 do manual (parcela mínima de R$ 50 até 3x, R$ 80 de 4x a 6x e R$ 100 de 7x a 12x). A tabela da seção 3 diz "parcela mínima de R$ 100" para tudo, e foi tratada como resumo.
+- E-mail da loja: `contato@emporiodamusica.com.br`, a versão da capa do manual (a seção 1.2 traz o mesmo endereço com acento).
+- Devolução: o arrependimento conta 7 dias do recebimento, mas os dados só têm a previsão de entrega. A Morgana estima o prazo pela `estimated_delivery`, avisa que é uma estimativa e encaminha à equipe para confirmar. A data atual vem do relógio (fuso America/Campo_Grande), e uma variável de ambiente permite fixá-la em testes e exemplos.
+- Promoção: se um produto tiver mais de uma promoção ativa, vale a de maior percentual, sem acumular. A quantidade em estoque nunca é informada, só se o produto está disponível.
+- Alternativas para produto esgotado, descontinuado ou em breve: até 3 produtos da mesma categoria, disponíveis, com preço dentro de ±30%. Sem nenhum nessa faixa, a Morgana oferece o de preço mais próximo e encaminha para a equipe.
+- Acessórios além dos citados no manual (afinadores, correias, capotrastes, baquetas, suportes) recebem o mesmo redirecionamento. Não há lojas parceiras cadastradas, então a Morgana não indica nenhuma.
+- Encaminhamento para a equipe: o prazo de "até 24 horas úteis", que o manual define para reclamações, é usado também para os demais motivos.
+- Rate limiting da API (20 mensagens por minuto por sessão e 60 por minuto por IP) é uma suposição de uso, com valores ilustrativos de piloto e configuráveis. Serve para proteger a cota do Gemini e dificultar a tentativa de adivinhar pedidos e telefones. Só entra se for necessário.
+- O manual não tem calendário de feriados, então a Morgana não afirma que "hoje é feriado" e apenas lembra que a loja fecha em feriados.
 
 ## Limitações conhecidas e próximos passos
 
 - **Próximo passo, interface:** o piloto usa CLI, mas o canal real da loja é o WhatsApp. Como o FastAPI já expõe o agente, dá para acrescentar uma página de chat simples ou um webhook do WhatsApp.
+- **Fila de atendimento:** o encaminhamento é um registro local simulado. Em um MVP, seria uma fila real (por exemplo, um endpoint `POST /handoffs` consumido por outro sistema), com retorno ao cliente.
+- **Rate limiting:** o contador fica em memória e não é distribuído. Com mais de uma instância, o indicado seria um armazenamento compartilhado, como o Redis.
+- **Verificação do pedido:** o bloqueio após 3 erros vale por sessão, e abrir uma sessão nova o reinicia. Em produção, o limite deveria ser por pedido e por IP, e o segundo fator mais forte.
+- **Dados e vetores:** os CSVs são lidos uma vez na partida e o índice vetorial fica em RAM. Com mais dados, o recomendado seria um banco vetorial com os dados indexados e o FAISS no lugar do índice em RAM.
+- **Estimativa de devolução:** usa a previsão de entrega, não a data real de recebimento, que os dados não trazem.
+- **Telefone como segundo fator:** é um dado de contato, não um segredo forte. O bloqueio vale por sessão e por pedido, e o telefone é mascarado antes de ir ao modelo e ao disco, mas em produção o segundo fator deveria ser mais forte.
+- **Histórico em disco:** as conversas ficam sem expiração, e as respostas do nível 2 (primeiro nome, itens, total, rastreio) ficam gravadas. Os fatos consultados são enviados ao Gemini. Um MVP precisaria de retenção, anonimização e o aviso de privacidade correspondente.
+- **Feriados:** sem calendário, o horário de reabertura traz a ressalva "se não for feriado".
 - _Demais itens: a preencher._
 
 ## Uso de assistentes de código
@@ -38,12 +58,18 @@ Detalhes e alternativas em [DEVLOG.md](DEVLOG.md).
 1. **Documentos iniciais.** Inicializei o `README.md` e o `DEVLOG.md` com a skill `init-docs`, para que o projeto siga uma padronização.
 2. **Checklist de entregáveis.** Gerei o `CHECKLIST.md` com a mesma skill, com os entregáveis do desafio em ordem de execução e o critério e a origem de cada um.
 3. **CLAUDE.md e revisão dos documentos.** Gerei o `CLAUDE.md` com o `/init`, a partir da descrição do projeto, e revisei a consistência entre README, DEVLOG, CHECKLIST e CLAUDE.md antes de criar o repositório.
+4. **PRD.** Rodei o `/prd-writer`, que leu o repositório inteiro e me entrevistou, uma pergunta por vez. Saíram o `docs/PRD.md` (15 funcionalidades em 7 ondas) e o `docs/prd_progress.json`. Os números do PRD foram conferidos contra os CSVs e o manual, e um agente Opus, independente e só de leitura, revisou o documento.
+5. **Modelo por papel.** Fixei Opus nas skills que produzem documentação de planejamento (`prd-writer`, `spec-writer`, `init-claude-rules`, inclusive nos subagentes do batch do `spec-writer`) e mantive Sonnet na implementação, avaliação, correção e conflitos de merge. A razão é que os subagentes só leem o que está escrito no PRD e na spec. As skills são material meu, reaproveitado em outros projetos, e por isso o `.claude/` fica fora do repositório (está no `.gitignore`). O workflow está descrito aqui e no DEVLOG.
 
-**Onde a IA errou ou precisei corrigir:** _(a preencher)_
+**Onde a IA errou ou precisei corrigir:**
+
+- O PRD foi escrito em Sonnet, porque o `prd-writer` não fixava modelo, mesmo com o balanceamento que eu tinha pedido. Percebi, a IA confirmou, e as skills foram corrigidas.
+- Eu tinha proposto o CPF como segundo fator da consulta de pedido, e a IA apontou que os dados não têm CPF. Troquei pelo telefone do cadastro.
+- A IA tratou os limites de rate limiting como requisito. Corrigi: são suposição de uso, com valores ilustrativos.
 
 **O que eu decidi sozinho vs. o que deleguei:**
 
-- **Decidi eu:** a stack (Gemini como modelo e provedor, FastAPI, LangChain com RAG básico, CLI como interface e persistência do histórico); a justificativa de que, com mais dados, o recomendado seria um banco vetorizado; que as skills do workflow já estavam prontas e não entram como decisão do projeto; o que fica de fora do repositório (o PDF do enunciado) e o que entra (`.claude/settings.json`); mover o PDF de políticas de volta para `data/`.
+- **Decidi eu:** a stack (Gemini como modelo e provedor, FastAPI, LangChain com RAG básico, CLI como interface e persistência do histórico); a justificativa de que, com mais dados, o recomendado seria um banco vetorizado; que as skills do workflow já estavam prontas e não entram como decisão do projeto; o que fica de fora do repositório (o PDF do enunciado e o `.claude/` inteiro, com as skills e a configuração, por serem material privado meu); mover o PDF de políticas de volta para `data/`; o recorte do PRD (agente, exemplos e avaliação, deixando README, DEVLOG e envio no CHECKLIST); a consulta de pedido em dois níveis com o telefone do cadastro; o parcelamento pela seção 3.1; a estimativa de devolução pela previsão de entrega; o registro local de encaminhamentos; Opus nas skills de planejamento e Sonnet na implementação.
 - **Deleguei ao Claude Code:** a leitura do enunciado e a extração dos entregáveis; a análise dos CSVs e do manual de políticas (valores de status, campos que exigem tratamento, inconsistências como os dois telefones da loja); a escrita do `CLAUDE.md`; a revisão de consistência entre README, DEVLOG, CHECKLIST e CLAUDE.md; a criação do `.gitignore`, do `.env.example` e do `.gitattributes`; o `git init` e o primeiro commit.
 - **Corrigi o que a IA havia registrado:** o `CHECKLIST.md` dizia que o `CLAUDE.md` sairia do PRD, informação que eu não tinha dado, e o DEVLOG e o README descreviam alterações nas skills, que já estavam prontas. Pedi para corrigir os dois.
 

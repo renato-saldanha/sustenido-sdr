@@ -17,7 +17,7 @@ Protótipo de um agente de atendimento (SDR) por mensagem de texto para a loja f
 - **Tratamento dos dados com pandas:** carregar, limpar e consultar os CSVs de `data/`.
 - **Interface: CLI.** O FastAPI expõe o agente; o CLI é o cliente de interação.
 - **Persistência do histórico de conversa** por ID de sessão, com LangChain e armazenamento em disco, para o agente responder com contexto quando o cliente se referir a algo já dito.
-- **Pedido identificado pelo número do pedido** (piloto, sem outra verificação de identidade).
+- **Pedido consultado em dois níveis** (piloto): o número do pedido libera só o status e a `estimated_delivery`; o número mais o telefone cadastrado libera os detalhes (itens, total, pagamento, rastreio, motivo do cancelamento). Os dados não têm CPF, por isso o telefone é o segundo fator.
 
 ## Requisitos do agente
 
