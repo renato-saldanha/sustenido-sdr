@@ -186,12 +186,16 @@ def _require_utf8_text(path: Path) -> None:
 
 
 def _require_pdf(path: Path) -> None:
+    unreadable = False
     try:
         with path.open("rb") as stream:
             header = stream.read(len(PDF_MAGIC))
     except OSError as error:
         logger.debug("Data file unreadable: %s (%s)", path.name, type(error).__name__)
-        raise _data_file_error(path) from error
+        unreadable = True
+    # Raised outside the `except`, like `_require_utf8_text`: one pattern for every data file.
+    if unreadable:
+        raise _data_file_error(path)
     if header != PDF_MAGIC:
         logger.debug("Data file is not a PDF: %s", path.name)
         raise _data_file_error(path)

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import socket
 import sys
+import threading
 from pathlib import Path
 
 import pytest
@@ -120,6 +121,16 @@ def test_check_ends_within_five_seconds_when_gemini_never_answers(
     silent.listen(8)
     host, port = silent.getsockname()
     proxy = f"http://{host}:{port}"
+    accepted: list[socket.socket] = []
+
+    def accept_and_stay_silent() -> None:
+        while True:
+            try:
+                accepted.append(silent.accept()[0])
+            except OSError:
+                return
+
+    threading.Thread(target=accept_and_stay_silent, daemon=True).start()
     try:
         result = run_cli(
             tmp_path,
@@ -133,9 +144,12 @@ def test_check_ends_within_five_seconds_when_gemini_never_answers(
         )
     finally:
         silent.close()
+        for connection in accepted:
+            connection.close()
     assert result.returncode == 1
     assert KEY_UNVERIFIED in result.stderr
-    # The lower bound proves the check really waited on the silent proxy instead of failing fast.
+    # Without this the test could pass because the SDK ignored the proxy and failed fast.
+    assert accepted, "the SDK never reached the silent proxy"
     assert MIN_WAIT_ON_SILENT_PROXY_SECONDS <= result.elapsed <= MAX_SECONDS
 
 

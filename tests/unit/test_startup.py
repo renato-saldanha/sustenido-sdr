@@ -173,7 +173,9 @@ def test_missing_or_invalid_pdf_names_file(
     pdf.write_bytes(b"isto nao e um PDF")
     assert _startup_error(_settings(monkeypatch, data_copy)).message == expected
     pdf.unlink()
-    assert _startup_error(_settings(monkeypatch, data_copy)).message == expected
+    error = _startup_error(_settings(monkeypatch, data_copy))
+    assert error.message == expected
+    _assert_no_original_exception(error)
 
 
 def test_rejected_key_message(
