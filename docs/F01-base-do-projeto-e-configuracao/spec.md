@@ -84,9 +84,11 @@ graph TD
 | Fuso horário | `zoneinfo` com `ZoneInfo("America/Campo_Grande")` e a dependência `tzdata` | depender do banco de fusos do sistema | No Windows o sistema não traz o banco de fusos (`ZoneInfoNotFoundError` conferido na máquina do dono); `tzdata` resolve em qualquer sistema |
 | Modelos Gemini | padrões `gemini-2.5-flash` (chat) e `gemini-embedding-001` (embeddings), configuráveis por `.env` | `gemini-2.5-pro` | Chat mais rápido e barato, adequado ao p95 de 10 s do PRD; os IDs vigentes devem ser conferidos no Google AI Studio |
 | Dublês | chat falso roteirizado que registra as requisições e embeddings determinísticos por hash (dimensão 64), via classes do `langchain_core` | mocks por teste | Determinísticos e sem rede; a busca semântica em modo `fake` não tem significado, só reprodutibilidade |
-| Validação da chave | no modo `gemini`, a partida faz uma chamada autenticada leve (metadados do modelo de chat configurado) com timeout de 4 s | só checar se a variável existe | Exigido pelo PRD ("chave rejeitada encerra"); custa uma chamada por partida e exige rede |
+| Validação da chave | no modo `gemini`, a partida faz uma chamada autenticada leve (metadados do modelo de chat configurado) com timeout de 3 s | só checar se a variável existe | Exigido pelo PRD ("chave rejeitada encerra"); custa uma chamada por partida e exige rede |
 | Leitor de PDF | não entra no F01; o F03 escolhe a biblioteca e a acrescenta ao `pyproject.toml` | declarar já uma biblioteca | Desvio consciente do PRD (que lista "leitor de PDF" no F01): a escolha depende dos testes de extração e de tabelas que são do F03 |
 | Mensagem de arquivo de dados | a frase do PRD (`Arquivo de dados não encontrado ou ilegível: <nome do arquivo>.`) seguida da dica `Confira se o arquivo está na pasta de dados.` | manter só a frase do PRD e tirar o `á` do CLI-CHECK-10; trocar a frase por `Arquivo de dados não está acessível: <nome>.` | Desvio consciente do PRD (que fixa só a primeira frase): o CLI-CHECK-10 usa `í`, `á` e `ã` como verificação padrão de acentos no terminal Windows, e a frase do PRD só tem `í` e `ã`. A dica deixa a frase do PRD intacta como prefixo e orienta o usuário; a troca de redação perderia "encontrado" e "ilegível" e mudaria o sentido (um CSV em Latin-1 existe, só não é legível) |
+| Orçamento da partida | orçamento interno de 3,4 s: verificações leves de 0,1 s cada e a chave com 3 s, medido no pior caso (o Gemini nunca responde) | manter 5 s internos; contar o relógio desde o início do processo | O limite de 5 s é de relógio, e ficam fora do orçamento interno cerca de 0,5 s antes e 0,5 s depois; contar desde o início do processo exigiria um parâmetro novo nas verificações. Preço: em máquina fria, se o import do SDK passar de uns 2,5 s, a validação da chave pode estourar o orçamento e pedir nova tentativa |
+| `.env` fora de UTF-8 | mensagem `Arquivo .env ilegível. Salve-o em UTF-8.`, sem o detalhe do erro | deixar o traceback; tentar outras codificações | O `UnicodeDecodeError` guarda o arquivo inteiro, a chave inclusive, então só a mensagem sai; adivinhar a codificação aceitaria um arquivo que as outras ferramentas leem de outro jeito. O PowerShell 5 grava UTF-16 com `echo ... > .env` |
 
 ### Convenções fixadas para o projeto
 
@@ -175,7 +177,7 @@ Inicialização concluída.
 ```
 
 - **Ordem das verificações:** configuração (inclui `REFERENCE_DATE` e `LLM_MODE`) → chave definida (modo `gemini`) → arquivos de dados → chave aceita (modo `gemini`, rede) → relógio. A primeira falha encerra.
-- **Tempo:** a sequência inteira termina em até 5 s (a validação da chave tem timeout de 4 s).
+- **Tempo:** a sequência inteira termina em até 5 s de relógio, contando o início do processo e o encerramento. O orçamento interno é de 3,4 s (verificações leves 4 × 0,1 s e a chave 3 s), porque no pior caso (o Gemini aceita a conexão e nunca responde) o processo leva cerca de 0,5 s para começar e 0,5 s para encerrar; medido, o pior caso fica em 4,6 a 4,8 s.
 
 ### Interfaces Python (consumidas por outras funcionalidades)
 
@@ -199,6 +201,7 @@ Inicialização concluída.
 | Chave recusada pelo Gemini | `A chave do Gemini foi recusada. Confira o valor no .env.` | 1 |
 | Sem rede ou timeout ao validar a chave | `Não consegui validar a chave do Gemini agora (sem conexão ou tempo esgotado). Tente de novo.` | 1 |
 | CSV ou PDF ausente, CSV fora de UTF-8, PDF que não começa com `%PDF-` | `Arquivo de dados não encontrado ou ilegível: <nome do arquivo>. Confira se o arquivo está na pasta de dados.` | 1 |
+| `.env` que não está em UTF-8 (por exemplo, UTF-16 gravado pelo PowerShell 5) | `Arquivo .env ilegível. Salve-o em UTF-8.` | 1 |
 | `REFERENCE_DATE` inválida | `REFERENCE_DATE inválida. Use AAAA-MM-DD ou AAAA-MM-DDTHH:MM.` | 1 |
 | `LLM_MODE` inválido | `LLM_MODE inválido. Use gemini ou fake.` | 1 |
 | Outra variável inválida | `Configuração inválida em <VARIÁVEL>. Veja .env.example.` | 1 |
