@@ -19,6 +19,10 @@ FAKE_LINES = [
 ]
 DONE = "Inicialização concluída."
 MISSING_KEY = "Faltou definir GOOGLE_API_KEY no arquivo .env (veja .env.example)."
+DATA_FILE_ERROR = (
+    "Arquivo de dados não encontrado ou ilegível: {name}. "
+    "Confira se o arquivo está na pasta de dados."
+)
 KEY_UNVERIFIED = (
     "Não consegui validar a chave do Gemini agora (sem conexão ou tempo esgotado). Tente de novo."
 )
@@ -62,10 +66,7 @@ def test_check_with_removed_csv_exits_1(tmp_path: Path, data_copy: Path) -> None
     (data_copy / "desafio_tecnico_ai_eng - orders.csv").unlink()
     result = run_cli(tmp_path, "check", LLM_MODE="fake")
     assert result.returncode == 1
-    assert (
-        "Arquivo de dados não encontrado ou ilegível: desafio_tecnico_ai_eng - orders.csv."
-        in result.stderr
-    )
+    assert DATA_FILE_ERROR.format(name="desafio_tecnico_ai_eng - orders.csv") in result.stderr
 
 
 def test_check_with_latin1_csv_exits_1(tmp_path: Path, data_copy: Path) -> None:
@@ -73,10 +74,7 @@ def test_check_with_latin1_csv_exits_1(tmp_path: Path, data_copy: Path) -> None:
     products.write_bytes(products.read_text(encoding="utf-8").encode("latin-1"))
     result = run_cli(tmp_path, "check", LLM_MODE="fake")
     assert result.returncode == 1
-    assert (
-        "Arquivo de dados não encontrado ou ilegível: desafio_tecnico_ai_eng - products.csv."
-        in result.stderr
-    )
+    assert DATA_FILE_ERROR.format(name="desafio_tecnico_ai_eng - products.csv") in result.stderr
 
 
 def test_check_invalid_reference_date_exits_1(tmp_path: Path, data_copy: Path) -> None:
@@ -99,7 +97,10 @@ def test_check_with_missing_pdf_exits_1(tmp_path: Path, data_copy: Path) -> None
     (data_copy / "políticas_da_loja.pdf").unlink()
     result = run_cli(tmp_path, "check", LLM_MODE="fake")
     assert result.returncode == 1
-    assert "Arquivo de dados não encontrado ou ilegível: políticas_da_loja.pdf." in result.stderr
+    assert DATA_FILE_ERROR.format(name="políticas_da_loja.pdf") in result.stderr
+    # The contract (CLI-CHECK-10) checks that these three accents come out legible in UTF-8.
+    for accent in "íáã":
+        assert accent in result.stderr
 
 
 def test_check_invalid_llm_mode_exits_1(tmp_path: Path, data_copy: Path) -> None:

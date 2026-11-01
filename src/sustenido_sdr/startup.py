@@ -29,7 +29,12 @@ UNICODE_REPLACEMENT_CHARACTER = "�"
 
 DONE_LINE = "Inicialização concluída."
 DATA_OK_LINE = "Dados: 6 arquivos CSV e o PDF de políticas encontrados"
-DATA_FILE_MESSAGE = "Arquivo de dados não encontrado ou ilegível: {name}."
+# The PRD sentence plus a hint; the hint brings the `á` that, with `í` and `ã`, CLI-CHECK-10 uses
+# as the standard accent check (deviation from the PRD, F01 spec §3).
+DATA_FILE_MESSAGE = (
+    "Arquivo de dados não encontrado ou ilegível: {name}. "
+    "Confira se o arquivo está na pasta de dados."
+)
 KEY_REJECTED_MESSAGE = "A chave do Gemini foi recusada. Confira o valor no .env."
 KEY_UNVERIFIED_MESSAGE = (
     "Não consegui validar a chave do Gemini agora (sem conexão ou tempo esgotado). Tente de novo."
