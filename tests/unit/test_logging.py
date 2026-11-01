@@ -31,12 +31,15 @@ def log_output(monkeypatch: pytest.MonkeyPatch) -> Iterator[io.StringIO]:
     root = logging.getLogger()
     saved_handlers, saved_level = root.handlers[:], root.level
     saved_factory = logging.getLogRecordFactory()
+    http_levels = {name: logging.getLogger(name).level for name in ("httpx", "httpcore")}
     stream = io.StringIO()
     configure_logging(load_settings(env_file=None), stream=stream)
     yield stream
     root.handlers[:] = saved_handlers
     root.setLevel(saved_level)
     logging.setLogRecordFactory(saved_factory)
+    for name, http_level in http_levels.items():
+        logging.getLogger(name).setLevel(http_level)
 
 
 def _lines(stream: io.StringIO) -> list[str]:
@@ -61,6 +64,13 @@ def test_masks_for_a_handler_without_the_masking_formatter(log_output: io.String
         assert raw not in text
     assert "(67) *****-0123" in text
     assert "l***@jmail.com" in text
+
+
+def test_http_client_request_lines_stay_out_of_the_log(log_output: io.StringIO) -> None:
+    """Regra 14: httpx logs every request URL at INFO; a URL is a place a credential can leak."""
+    logging.getLogger("httpx").info("HTTP Request: GET https://example.test/v1beta/models/x")
+    logging.getLogger("httpcore.connection").debug("connect_tcp.started host='example.test'")
+    assert log_output.getvalue() == ""
 
 
 def test_masks_phone_formats(log_output: io.StringIO) -> None:

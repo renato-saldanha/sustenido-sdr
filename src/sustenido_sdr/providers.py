@@ -8,11 +8,7 @@ startup check.
 
 from __future__ import annotations
 
-import http.client
-import urllib.error
-import urllib.request
 from typing import TYPE_CHECKING, Any
-from urllib.parse import quote
 
 from langchain_core.embeddings import DeterministicFakeEmbedding, Embeddings
 from langchain_core.language_models import BaseChatModel
@@ -30,8 +26,7 @@ if TYPE_CHECKING:
 FAKE_EMBEDDING_DIMENSION = 64
 FAKE_DEFAULT_RESPONSE = "Resposta de teste do modo fake."
 
-GEMINI_API_BASE_URL = "https://generativelanguage.googleapis.com/v1beta"
-GEMINI_KEY_HEADER = "x-goog-api-key"
+MILLISECONDS_PER_SECOND = 1000
 # Leaves room for the other checks inside the 5 s startup budget (F01 spec §5).
 GEMINI_KEY_CHECK_TIMEOUT_SECONDS = 4.0
 _KEY_REJECTED_STATUSES = frozenset({400, 401, 403})
@@ -116,29 +111,36 @@ def validate_gemini_key(
     settings: Settings,
     timeout: float = GEMINI_KEY_CHECK_TIMEOUT_SECONDS,
     *,
-    base_url: str = GEMINI_API_BASE_URL,
+    base_url: str | None = None,
 ) -> None:
-    """Fetch the configured chat model's metadata with the key; raise if that fails.
+    """Fetch the configured chat model's metadata through the SDK client; raise if that fails.
 
-    The key goes in a header, never in the URL, so no URL in an error or log can carry it.
+    The authenticated request is built and sent by the Gemini SDK that LangChain wraps: no code
+    of ours reads the key's value or assembles a request, a URL or a header with it (Regra 14).
+    `base_url` points the client at a stand-in server in tests; `None` is the real endpoint.
     """
-    key = _require_key(settings).get_secret_value()
-    model = quote(settings.chat_model.removeprefix("models/"), safe="")
-    request = urllib.request.Request(
-        f"{base_url}/models/{model}", headers={GEMINI_KEY_HEADER: key}, method="GET"
+    from langchain_google_genai import ChatGoogleGenerativeAI
+
+    chat = ChatGoogleGenerativeAI(
+        model=settings.chat_model,
+        google_api_key=_require_key(settings),
+        base_url=base_url,
     )
-    # `from None` below: the original exceptions carry the request and response objects;
-    # only the status code and the error type leave this function (Regra 14).
+    # The SDK's errors can carry the response body, so only the status code and the error type
+    # leave this function, and `from None` drops the original exception (Regra 14).
     try:
-        with urllib.request.urlopen(request, timeout=timeout) as response:
-            response.read()
-    except urllib.error.HTTPError as error:
-        status = error.code
-        error.close()
+        # The SDK takes the timeout per call, in milliseconds; the model's own `timeout` field
+        # only covers `generate`.
+        chat.client.models.get(  # type: ignore[union-attr]
+            model=settings.chat_model,
+            config={"http_options": {"timeout": int(timeout * MILLISECONDS_PER_SECOND)}},
+        )
+    except Exception as error:  # noqa: BLE001 - third-party boundary: fail closed, no detail
+        status = getattr(error, "code", None)
         if status in _KEY_REJECTED_STATUSES:
             raise GeminiKeyRejectedError(f"Gemini refused the key (HTTP {status})") from None
         if status == _MODEL_NOT_FOUND_STATUS:
             raise GeminiModelNotFoundError("Gemini chat model not found (HTTP 404)") from None
-        raise GeminiUnavailableError(f"Gemini key check got HTTP {status}") from None
-    except (urllib.error.URLError, http.client.HTTPException, OSError) as error:
+        if isinstance(status, int):
+            raise GeminiUnavailableError(f"Gemini key check got HTTP {status}") from None
         raise GeminiUnavailableError(f"Gemini unreachable ({type(error).__name__})") from None

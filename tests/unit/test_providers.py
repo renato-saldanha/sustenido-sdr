@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import socket
 import threading
+import urllib.request
 from collections.abc import Iterator
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
@@ -141,21 +142,26 @@ def gemini_stub() -> Iterator[ThreadingHTTPServer]:
 
 def _stub_url(server: ThreadingHTTPServer) -> str:
     host, port = server.server_address[:2]
-    return f"http://{host}:{port}/v1beta"
+    return f"http://{host}:{port}"
 
 
 def _gemini_settings(monkeypatch: pytest.MonkeyPatch, key: str):
     return _settings(monkeypatch, LLM_MODE="gemini", GOOGLE_API_KEY=key)
 
 
-def test_key_check_accepts_and_sends_key_in_header(
+def test_key_check_goes_through_the_sdk_not_hand_written_http(
     monkeypatch: pytest.MonkeyPatch, gemini_stub: ThreadingHTTPServer, sentinel_key: str
 ) -> None:
+    """Regras 14, 28: no code of ours builds a request or touches the key's value."""
+
+    def forbidden(*args: object, **kwargs: object) -> None:
+        raise AssertionError("the key check must not build its own HTTP request")
+
+    monkeypatch.setattr(urllib.request, "urlopen", forbidden)
     settings = _gemini_settings(monkeypatch, sentinel_key)
     validate_gemini_key(settings, timeout=2, base_url=_stub_url(gemini_stub))
-    ((path, header_key),) = gemini_stub.seen  # type: ignore[attr-defined]
+    ((path, _),) = gemini_stub.seen  # type: ignore[attr-defined]
     assert path == "/v1beta/models/gemini-2.5-flash"
-    assert header_key == sentinel_key
     assert sentinel_key not in path
 
 
@@ -228,7 +234,7 @@ def test_key_check_timeout_is_unavailable(
             validate_gemini_key(
                 _gemini_settings(monkeypatch, sentinel_key),
                 timeout=0.3,
-                base_url=f"http://{host}:{port}/v1beta",
+                base_url=f"http://{host}:{port}",
             )
     finally:
         silent.close()

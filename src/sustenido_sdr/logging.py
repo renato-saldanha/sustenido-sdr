@@ -50,6 +50,8 @@ _secrets: set[str] = set()
 _secrets_lock = threading.Lock()
 _HANDLER_MARK = "_sustenido_sdr_handler"
 _FACTORY_MARK = "_sustenido_sdr_masking_factory"
+# They log every request URL (INFO) and connection detail (DEBUG): a place a credential can leak.
+NOISY_HTTP_LOGGERS = ("httpx", "httpcore")
 UNFORMATTABLE_MESSAGE = "<log message could not be formatted; details suppressed>"
 
 
@@ -170,5 +172,7 @@ def configure_logging(settings: Settings | None = None, *, stream: TextIO | None
     handler.setFormatter(MaskingFormatter(LOG_FORMAT))
     root.addHandler(handler)
     root.setLevel(level)
+    for name in NOISY_HTTP_LOGGERS:
+        logging.getLogger(name).setLevel(logging.WARNING)
     if settings is not None and settings.google_api_key is not None:
         register_secret(settings.google_api_key.get_secret_value())
