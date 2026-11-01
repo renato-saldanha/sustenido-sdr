@@ -13,7 +13,7 @@ Padrão de cada item:
 ## Entregáveis
 
 - [ ] **1. Workflow de IA configurado e validado**
-  - **Critério:** skills ajustadas, com modelo por papel e PRD em pt-BR (feito); `init-claude-rules` criada e testada (feito); implementação e avaliação testadas em 4 ondas reais numa fixture descartável (feito); `CLAUDE.md` gerado com o `/init` (feito); `.claude/rules/` e `.claude/agents/` gerados a partir do PRD do projeto (a fazer: depende de rodar o `/prd-writer`); PRD → spec → implementação testada de ponta a ponta (a fazer)
+  - **Critério:** skills ajustadas, com modelo por papel e PRD em pt-BR (feito); `init-claude-rules` criada e testada (feito); implementação e avaliação testadas em 4 ondas reais numa fixture descartável (feito); `CLAUDE.md` gerado com o `/init` (feito); PRD gerado com `/prd-writer` em `docs/PRD.md` (feito) e modelo por papel fixado, com Opus em `prd-writer`, `spec-writer` e `init-claude-rules` (feito); `.claude/rules/` e `.claude/agents/` gerados a partir do PRD do projeto (a fazer: rodar o `/init-claude-rules`); PRD → spec → implementação testada de ponta a ponta (a fazer)
   - **Origem:** decisão do dono; desafio, "Entregáveis" item 2 (uso de assistentes de código no README)
 
 - [ ] **2. Tratamento dos dados**

@@ -1,0 +1,245 @@
+{
+  "schema_version": 1,
+  "prd_path": "docs/PRD.md",
+  "generated_at": "2026-11-01T02:22:53Z",
+  "features": {
+    "F01": {
+      "name": "Base do Projeto e Configuração",
+      "priority": 1,
+      "wave": 1,
+      "dependencies": [],
+      "status": "pending",
+      "cycles": 0,
+      "failure_reason": null,
+      "report_path": null,
+      "started_at": null,
+      "updated_at": "2026-11-01T02:22:53Z",
+      "completed_at": null
+    },
+    "F02": {
+      "name": "Tratamento e Consulta de Dados",
+      "priority": 1,
+      "wave": 2,
+      "dependencies": [
+        "F01"
+      ],
+      "status": "pending",
+      "cycles": 0,
+      "failure_reason": null,
+      "report_path": null,
+      "started_at": null,
+      "updated_at": "2026-11-01T02:22:53Z",
+      "completed_at": null
+    },
+    "F03": {
+      "name": "Índice Vetorial de Políticas",
+      "priority": 1,
+      "wave": 2,
+      "dependencies": [
+        "F01"
+      ],
+      "status": "pending",
+      "cycles": 0,
+      "failure_reason": null,
+      "report_path": null,
+      "started_at": null,
+      "updated_at": "2026-11-01T02:22:53Z",
+      "completed_at": null
+    },
+    "F04": {
+      "name": "Roteador de Intenção",
+      "priority": 1,
+      "wave": 2,
+      "dependencies": [
+        "F01"
+      ],
+      "status": "pending",
+      "cycles": 0,
+      "failure_reason": null,
+      "report_path": null,
+      "started_at": null,
+      "updated_at": "2026-11-01T02:22:53Z",
+      "completed_at": null
+    },
+    "F05": {
+      "name": "Persona Morgana e Orquestração",
+      "priority": 1,
+      "wave": 4,
+      "dependencies": [
+        "F01",
+        "F04",
+        "F06",
+        "F07",
+        "F08",
+        "F09",
+        "F10",
+        "F11"
+      ],
+      "status": "pending",
+      "cycles": 0,
+      "failure_reason": null,
+      "report_path": null,
+      "started_at": null,
+      "updated_at": "2026-11-01T03:10:00Z",
+      "completed_at": null
+    },
+    "F06": {
+      "name": "Catálogo, Preço e Alternativas",
+      "priority": 1,
+      "wave": 3,
+      "dependencies": [
+        "F01",
+        "F02"
+      ],
+      "status": "pending",
+      "cycles": 0,
+      "failure_reason": null,
+      "report_path": null,
+      "started_at": null,
+      "updated_at": "2026-11-01T03:10:00Z",
+      "completed_at": null
+    },
+    "F07": {
+      "name": "Consulta de Pedido em Dois Níveis",
+      "priority": 1,
+      "wave": 3,
+      "dependencies": [
+        "F01",
+        "F02",
+        "F11"
+      ],
+      "status": "pending",
+      "cycles": 0,
+      "failure_reason": null,
+      "report_path": null,
+      "started_at": null,
+      "updated_at": "2026-11-01T03:10:00Z",
+      "completed_at": null
+    },
+    "F08": {
+      "name": "Políticas e Informações da Loja",
+      "priority": 1,
+      "wave": 3,
+      "dependencies": [
+        "F01",
+        "F03"
+      ],
+      "status": "pending",
+      "cycles": 0,
+      "failure_reason": null,
+      "report_path": null,
+      "started_at": null,
+      "updated_at": "2026-11-01T03:10:00Z",
+      "completed_at": null
+    },
+    "F09": {
+      "name": "Guardrails de Escopo, Privacidade e Anti-Alucinação",
+      "priority": 1,
+      "wave": 3,
+      "dependencies": [
+        "F01",
+        "F02",
+        "F04"
+      ],
+      "status": "pending",
+      "cycles": 0,
+      "failure_reason": null,
+      "report_path": null,
+      "started_at": null,
+      "updated_at": "2026-11-01T03:10:00Z",
+      "completed_at": null
+    },
+    "F10": {
+      "name": "Encaminhamento para a Equipe",
+      "priority": 1,
+      "wave": 2,
+      "dependencies": [
+        "F01"
+      ],
+      "status": "pending",
+      "cycles": 0,
+      "failure_reason": null,
+      "report_path": null,
+      "started_at": null,
+      "updated_at": "2026-11-01T03:10:00Z",
+      "completed_at": null
+    },
+    "F11": {
+      "name": "Histórico e Estado de Sessão",
+      "priority": 1,
+      "wave": 2,
+      "dependencies": [
+        "F01"
+      ],
+      "status": "pending",
+      "cycles": 0,
+      "failure_reason": null,
+      "report_path": null,
+      "started_at": null,
+      "updated_at": "2026-11-01T02:22:53Z",
+      "completed_at": null
+    },
+    "F12": {
+      "name": "API de Atendimento (FastAPI)",
+      "priority": 1,
+      "wave": 5,
+      "dependencies": [
+        "F01",
+        "F05",
+        "F11"
+      ],
+      "status": "pending",
+      "cycles": 0,
+      "failure_reason": null,
+      "report_path": null,
+      "started_at": null,
+      "updated_at": "2026-11-01T03:10:00Z",
+      "completed_at": null
+    },
+    "F13": {
+      "name": "CLI de Atendimento",
+      "priority": 1,
+      "wave": 6,
+      "dependencies": [
+        "F12"
+      ],
+      "status": "pending",
+      "cycles": 0,
+      "failure_reason": null,
+      "report_path": null,
+      "started_at": null,
+      "updated_at": "2026-11-01T02:22:53Z",
+      "completed_at": null
+    },
+    "F14": {
+      "name": "Conversas de Exemplo",
+      "priority": 1,
+      "wave": 7,
+      "dependencies": [
+        "F13"
+      ],
+      "status": "pending",
+      "cycles": 0,
+      "failure_reason": null,
+      "report_path": null,
+      "started_at": null,
+      "updated_at": "2026-11-01T03:10:00Z",
+      "completed_at": null
+    },
+    "F15": {
+      "name": "Avaliação Automatizada",
+      "priority": 2,
+      "wave": 5,
+      "dependencies": [
+        "F05"
+      ],
+      "status": "pending",
+      "cycles": 0,
+      "failure_reason": null,
+      "report_path": null,
+      "started_at": null,
+      "updated_at": "2026-11-01T02:22:53Z",
+      "completed_at": null
+    }
+  }
+}
