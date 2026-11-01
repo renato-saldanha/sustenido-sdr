@@ -42,8 +42,6 @@ class FactKind(StrEnum):
 
 
 DECIMAL_KINDS = frozenset({FactKind.PRICE, FactKind.PERCENT})
-STRUCTURED_KINDS = DECIMAL_KINDS | {FactKind.INSTALLMENTS, FactKind.DATE, FactKind.TIME}
-TEXT_KINDS = frozenset(FactKind) - STRUCTURED_KINDS
 
 
 def _require_decimal(value: object) -> Decimal:
