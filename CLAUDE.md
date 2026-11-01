@@ -13,6 +13,7 @@ Protótipo de um agente de atendimento (SDR) por mensagem de texto para a loja f
 - **Python** (única restrição obrigatória do desafio) + **FastAPI** + **LangChain**.
 - **Modelo e provedor: Gemini** (API do Google). A chave vai em variável de ambiente/`.env` fora do git.
 - **RAG básico** sobre os poucos arquivos (CSVs + PDF de políticas). O README deve justificar que, com uma massa de dados maior, o recomendado seria um banco vetorial com os dados indexados.
+- **Tratamento dos dados com pandas:** carregar, limpar e consultar os CSVs de `data/`.
 - **Interface: CLI.** O FastAPI expõe o agente; o CLI é o cliente de interação.
 - **Persistência do histórico de conversa**, para o agente responder com contexto quando o cliente se referir a algo já dito.
 
