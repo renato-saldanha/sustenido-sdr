@@ -195,7 +195,11 @@ def _check_key_accepted(context: StartupContext) -> str | None:
     settings = context.settings
     if settings.llm_mode is not LLMMode.GEMINI:
         return None
-    # Imported here: the fake mode never needs the providers module.
+    # Imported here: the fake mode never needs the providers module or the Gemini SDK. Both are
+    # loaded before the timeout is computed, because importing them takes seconds on a cold
+    # machine and that time must come off the time left for the call, not on top of it.
+    import langchain_google_genai  # noqa: F401
+
     from sustenido_sdr import providers
 
     validator = context.key_validator or providers.validate_gemini_key

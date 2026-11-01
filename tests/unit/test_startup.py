@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import re
+import sys
 import time
 from collections.abc import Callable
 from pathlib import Path
@@ -23,6 +24,7 @@ from sustenido_sdr.startup import (
     register_check,
     run_startup_checks,
 )
+from tests.conftest import run_cli
 
 # Oracle: lines and messages copied from the F01 spec (section 5).
 FAKE_LINES = [
@@ -239,6 +241,33 @@ def test_unexpected_error_fails_closed(monkeypatch: pytest.MonkeyPatch, data_cop
     error = _startup_error(_settings(monkeypatch, data_copy))
     assert error.message == UNEXPECTED
     _assert_no_original_exception(error)
+
+
+def test_sdk_is_imported_before_the_key_timeout_is_computed(
+    tmp_path: Path, data_copy: Path, sentinel_key: str
+) -> None:
+    """Importing the SDK takes seconds on a cold machine; that time must come off the timeout."""
+    code = "\n".join(
+        [
+            "import sys",
+            "from sustenido_sdr.config import load_settings",
+            "from sustenido_sdr.startup import run_startup_checks",
+            "seen = []",
+            "def validator(settings, timeout):",
+            "    seen.append('langchain_google_genai' in sys.modules)",
+            "run_startup_checks(load_settings(env_file=None), key_validator=validator)",
+            "print(seen)",
+        ]
+    )
+    result = run_cli(
+        tmp_path,
+        command=[sys.executable, "-c", code],
+        LLM_MODE="gemini",
+        GOOGLE_API_KEY=sentinel_key,
+        DATA_DIR=str(data_copy),
+    )
+    assert result.returncode == 0, result.stderr
+    assert result.stdout.strip() == "[True]"
 
 
 def test_startup_within_five_seconds(monkeypatch: pytest.MonkeyPatch, data_copy: Path) -> None:
