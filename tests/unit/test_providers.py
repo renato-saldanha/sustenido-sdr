@@ -118,7 +118,7 @@ class _GeminiStub(BaseHTTPRequestHandler):
     def do_GET(self) -> None:  # noqa: N802 - http.server naming
         server = self.server
         server.seen.append((self.path, self.headers.get("x-goog-api-key")))  # type: ignore[attr-defined]
-        body = b'{"error": {"message": "stub"}}'
+        body = server.body  # type: ignore[attr-defined]
         self.send_response(server.status)  # type: ignore[attr-defined]
         self.send_header("Content-Type", "application/json")
         self.send_header("Content-Length", str(len(body)))
@@ -133,6 +133,7 @@ class _GeminiStub(BaseHTTPRequestHandler):
 def gemini_stub() -> Iterator[ThreadingHTTPServer]:
     server = ThreadingHTTPServer(("127.0.0.1", 0), _GeminiStub)
     server.status = 200  # type: ignore[attr-defined]
+    server.body = b'{"error": {"message": "stub"}}'  # type: ignore[attr-defined]
     server.seen = []  # type: ignore[attr-defined]
     thread = threading.Thread(target=server.serve_forever, daemon=True)
     thread.start()
@@ -166,7 +167,46 @@ def test_key_check_goes_through_the_sdk_not_hand_written_http(
     assert sentinel_key not in path
 
 
-@pytest.mark.parametrize("status", [400, 401, 403])
+# What Gemini sends for a bad key: HTTP 400 with the ErrorInfo reason API_KEY_INVALID.
+_BAD_KEY_BODY = (
+    b'{"error": {"code": 400, "message": "API key not valid.", "status": "INVALID_ARGUMENT",'
+    b' "details": [{"@type": "type.googleapis.com/google.rpc.ErrorInfo",'
+    b' "reason": "API_KEY_INVALID", "domain": "googleapis.com"}]}}'
+)
+# HTTP 400 for something else, such as a malformed model name: no ErrorInfo reason.
+_BAD_ARGUMENT_BODY = (
+    b'{"error": {"code": 400, "message": "bad model", "status": "INVALID_ARGUMENT"}}'
+)
+
+
+def test_key_check_bad_key_is_rejected(
+    monkeypatch: pytest.MonkeyPatch, gemini_stub: ThreadingHTTPServer, sentinel_key: str
+) -> None:
+    gemini_stub.status = 400  # type: ignore[attr-defined]
+    gemini_stub.body = _BAD_KEY_BODY  # type: ignore[attr-defined]
+    with pytest.raises(GeminiKeyRejectedError):
+        validate_gemini_key(
+            _gemini_settings(monkeypatch, sentinel_key),
+            timeout=2,
+            base_url=_stub_url(gemini_stub),
+        )
+
+
+def test_key_check_bad_argument_is_not_a_rejected_key(
+    monkeypatch: pytest.MonkeyPatch, gemini_stub: ThreadingHTTPServer, sentinel_key: str
+) -> None:
+    """A valid key with a malformed model name must not tell the user to change the key."""
+    gemini_stub.status = 400  # type: ignore[attr-defined]
+    gemini_stub.body = _BAD_ARGUMENT_BODY  # type: ignore[attr-defined]
+    with pytest.raises(GeminiModelNotFoundError):
+        validate_gemini_key(
+            _gemini_settings(monkeypatch, sentinel_key),
+            timeout=2,
+            base_url=_stub_url(gemini_stub),
+        )
+
+
+@pytest.mark.parametrize("status", [401, 403])
 def test_key_check_rejected(
     monkeypatch: pytest.MonkeyPatch,
     gemini_stub: ThreadingHTTPServer,

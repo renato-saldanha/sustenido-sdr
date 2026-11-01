@@ -29,7 +29,9 @@ FAKE_DEFAULT_RESPONSE = "Resposta de teste do modo fake."
 MILLISECONDS_PER_SECOND = 1000
 # Leaves room for the other checks inside the 5 s startup budget (F01 spec §5).
 GEMINI_KEY_CHECK_TIMEOUT_SECONDS = 4.0
-_KEY_REJECTED_STATUSES = frozenset({400, 401, 403})
+_KEY_REJECTED_STATUSES = frozenset({401, 403})
+_BAD_REQUEST_STATUS = 400
+_KEY_REASON_PREFIX = "API_KEY"
 _MODEL_NOT_FOUND_STATUS = 404
 
 
@@ -146,11 +148,29 @@ def validate_gemini_key(
         raise failure
 
 
+def _error_reasons(error: Exception) -> set[str]:
+    """The ErrorInfo `reason` codes of a Gemini error (structured data, never the message)."""
+    details = getattr(error, "details", None)
+    inner = details.get("error", details) if isinstance(details, dict) else None
+    items = inner.get("details") if isinstance(inner, dict) else None
+    return {
+        item["reason"]
+        for item in items or []
+        if isinstance(item, dict) and isinstance(item.get("reason"), str)
+    }
+
+
 def _key_check_failure(error: Exception) -> GeminiKeyCheckError:
-    """Classify an SDK error by its HTTP status or type only, never by its text."""
+    """Classify an SDK error by its HTTP status, reason code or type only, never by its text."""
     status = getattr(error, "code", None)
     if status in _KEY_REJECTED_STATUSES:
         return GeminiKeyRejectedError(f"Gemini refused the key (HTTP {status})")
+    if status == _BAD_REQUEST_STATUS:
+        # Gemini answers 400 both for a bad key (reason API_KEY_INVALID) and for a bad argument,
+        # such as a malformed model name; telling the user to change a good key would mislead.
+        if any(reason.startswith(_KEY_REASON_PREFIX) for reason in _error_reasons(error)):
+            return GeminiKeyRejectedError("Gemini refused the key (HTTP 400)")
+        return GeminiModelNotFoundError("Gemini rejected the chat model name (HTTP 400)")
     if status == _MODEL_NOT_FOUND_STATUS:
         return GeminiModelNotFoundError("Gemini chat model not found (HTTP 404)")
     if isinstance(status, int):
