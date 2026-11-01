@@ -14,7 +14,7 @@
 
 **2. Tipos do encaminhamento** - Criar o subpacote do encaminhamento com os motivos, a solicitação validada, o resultado, o esquema da linha do arquivo, os limites nomeados e os textos fixos, conforme a §5 e a §6 da spec.
 
-**3. Higienização do resumo e do contato** - Implementar a limpeza do resumo (dados sensíveis, telefone mascarado, protocolos preservados, corte em 300 caracteres) e a validação e normalização do contato, na ordem e com as regras da §6 da spec.
+**3. Higienização do resumo e do contato** - Implementar a limpeza do resumo (dados sensíveis, telefone e e-mail mascarados, protocolos preservados, corte em 300 caracteres) e a validação e normalização do contato, na ordem e com as regras da §6 da spec.
 
 ### Stage 2: Arquivo e regras do encaminhamento
 

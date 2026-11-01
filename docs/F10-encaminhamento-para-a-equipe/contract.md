@@ -214,6 +214,13 @@ Each gate must pass for the feature to be considered ready.
   - o `summary` gravado não contém nenhum dígito
 - notes: cortar antes de higienizar deixaria 8 dígitos do cartão no resumo, que não seriam mais reconhecidos como cartão
 
+#### `SVC-SANITIZE-07` — e-mail mascarado no resumo
+- given: (default)
+- when: solicitar a reclamação com o resumo `Pode responder para fulana.teste@exemplo.com sobre o protocolo ENC-20260219-0007.`
+- then:
+  - o `summary` gravado é `Pode responder para f***@exemplo.com sobre o protocolo ENC-20260219-0007.`
+  - o arquivo não contém `fulana.teste`
+
 ### Deduplication
 
 **Common given:** estado `registro-k3f9-pedido-8`; reclamação da sessão `k3f9a2x7qm`, pedido 8, resumo `Ainda sem resposta sobre o pedido 8.` e sem contato, salvo a variação declarada no item.

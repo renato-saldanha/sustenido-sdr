@@ -15,7 +15,7 @@
 **Included:**
 - Motivos de uma lista fechada: `complaint`, `human_agent`, `warranty`, `special_freight`, `data_deletion`, `return_confirmation`, `out_of_reach` e `other`.
 - Regra de confirmação: a reclamação é gravada sem pedir confirmação. Os demais motivos só são gravados quando o chamador informa a confirmação do cliente, e nenhuma leitura ou gravação acontece antes dela.
-- Higienização do resumo (CPF, cartão, senha e telefone mascarado), com limite de 300 caracteres. Validação e normalização do contato opcional (telefone ou e-mail), com descarte do que não for contato válido.
+- Higienização do resumo (CPF, cartão, senha, telefone e e-mail mascarados), com limite de 300 caracteres. Validação e normalização do contato opcional (telefone ou e-mail), com descarte do que não for contato válido.
 - Protocolo `ENC-AAAAMMDD-NNNN`, sequencial no dia, com a data do relógio da aplicação (fuso America/Campo_Grande).
 - Deduplicação por sessão, motivo e pedido em até 10 minutos. Se o registro existente ainda não tem contato, o contato novo é anexado a ele.
 - Arquivo `handoffs.jsonl` no diretório do histórico, com trava de arquivo (`filelock`), escrita atômica (arquivo temporário e troca) e recuperação de arquivo corrompido (`.broken-<carimbo>`).
@@ -31,7 +31,7 @@
 - A variável `HISTORY_DIR` (F01, já entregue) e o histórico de conversa no mesmo diretório (F11).
 
 **Input contracts (Consumes):**
-- F01: configuração (`Settings.history_dir`), relógio da aplicação (`Clock`), contrato de fatos (`Fact`, `FactKind`) e a máscara de telefone do logger (`mask_phone`).
+- F01: configuração (`Settings.history_dir`), relógio da aplicação (`Clock`), contrato de fatos (`Fact`, `FactKind`) e as máscaras de telefone e de e-mail do logger (`mask_phone`, `mask_email`).
 
 **Output contracts (Provides):**
 - Protocolo do encaminhamento e prazo de retorno informado ao cliente, como fatos do contrato, para o F05. O resultado também traz o estado (registrado, duplicado, aguardando confirmação, falhou), o aviso de retorno, as perguntas fixas e a mensagem de falha.
@@ -61,7 +61,7 @@ graph TD
     CLK["clock.Clock (F01)"] --> FAC
     FAC --> SVC
     SVC --> SAN["handoff.sanitize"]
-    SAN --> MSK["logging.mask_phone (F01)"]
+    SAN --> MSK["logging.mask_phone e mask_email (F01)"]
     SVC --> FCT["facts.Fact (F01)"]
     SVC --> STO["handoff.store.HandoffStore"]
     STO --> LCK["handoffs.jsonl.lock (filelock)"]
@@ -106,7 +106,7 @@ Este spec foi gerado sem entrevista, pela Política de Aceite Automático do `sp
 5. **Deduplicação só depois do aceite** nos motivos que pedem confirmação (tabela acima). (política: "Technical decisions with a clear recommendation from spec-writer")
 6. **Janela de duplicidade inclusiva:** é duplicado quando `0 ≤ agora − created_at ≤ 10 min`. Pedido ausente casa com pedido ausente, e só contam os registros `open` do arquivo corrente. (política: "Partial PRD specifications")
 7. **Contato anexado ao duplicado.** Se o registro reaproveitado não tem contato e a solicitação traz um contato válido, o contato é gravado nele. Um contato que já existe nunca é sobrescrito. A Experiência do PRD registra a reclamação e só depois pergunta o contato. (política: "Partial PRD specifications")
-8. **Regras de higienização do resumo:** lista fechada aplicada na ordem da §6 (senha, cartão, CPF e telefone), com a marca `[removido]`. A senha é detectada por palavra-chave. O telefone é mascarado com a máscara do F01 por causa da Regra 10. Protocolos `ENC-AAAAMMDD-NNNN` citados são preservados, porque a máscara de telefone do F01 os alcança (ver "Achados"). E-mail no resumo não é mascarado, como no histórico do F11: a Regra 10 só exige o telefone. (política: "Partial PRD specifications")
+8. **Regras de higienização do resumo:** lista fechada aplicada na ordem da §6 (senha, cartão, CPF, telefone e e-mail), com a marca `[removido]` para senha, cartão e CPF. A senha é detectada por palavra-chave. O telefone é mascarado com a máscara do F01 por causa da Regra 10. Protocolos `ENC-AAAAMMDD-NNNN` citados são preservados, porque a máscara de telefone do F01 os alcança (ver "Achados"). O e-mail também é mascarado no resumo (`fulana.teste@exemplo.com` vira `f***@exemplo.com`, com o `mask_email` do F01): a exceção da Regra 10 grava o contato inteiro só em `contact`, e o resumo vem do F05 e pode trazer o e-mail digitado na mensagem. Decidido pelo dono em 01-11-2026, ao revisar a PR #17 (opção A). O histórico do F11 não mascara e-mail; essa diferença é intencional, porque o resumo é o campo que a equipe lê. (política: "Partial PRD specifications")
 9. **Corte do resumo:** a higienização vem antes do corte, para não sobrar pedaço de número. O texto passa de 300 caracteres? Ficam os 299 primeiros mais `…`. Os espaços são colapsados, e um resumo vazio vira `Resumo não informado.`. (política: "Partial PRD specifications")
 10. **Contato:** aceita e-mail (até 254 caracteres, gravado em minúsculas) ou telefone brasileiro (com ou sem `+55` e DDD; celular de 9 dígitos começando em 9, fixo de 8 dígitos começando de 2 a 5). O telefone é gravado como `(67) 99789-0123`, `(67) 3321-4500` ou `99789-0123`. Onze dígitos que formam um CPF válido (dígitos verificadores) são descartados, mesmo com forma de celular. Qualquer outra coisa é descartada, e o registro segue. (política: "Partial PRD specifications")
 11. **Contato completo gravado (Regra 10 × PRD §6 F10): decidido pelo dono em 01-11-2026.** O PRD manda gravar o "contato deixado pelo cliente (opcional, telefone ou e-mail)" para a equipe dar o retorno. A Regra 10, na redação original, mandava mascarar o telefone antes de qualquer gravação, e sua fonte era o telefone de verificação do F04 e do F11. O dono decidiu manter o PRD e o contrato: o contato completo é gravado só no campo `contact` de `handoffs.jsonl`, porque um telefone mascarado não serve para o retorno. Resumo, logs, histórico, estado e o que vai ao modelo nunca levam o telefone completo. A Regra 10 ganhou essa exceção explícita no `.claude/` (pelo rascunho e pelo `render`), e `SVC-CONTACT-01` fica como está. (política: "Partial PRD specifications"; decidido e registrado em 01-11-2026)
@@ -349,9 +349,10 @@ Uma linha é inválida quando não é JSON, não é um objeto ou não cumpre a t
 | 2. Cartão | De 13 a 19 dígitos, com no máximo um espaço, hífen ou ponto entre dois dígitos e sem dígito colado antes ou depois | `[removido]` | `4111 1111 1111 1111` → `[removido]` |
 | 3. CPF | 11 dígitos contíguos ou no formato `ddd.ddd.ddd-dd`, sem dígito colado antes ou depois | `[removido]` | `123.456.789-09` → `[removido]` |
 | 4. Telefone | Telefone brasileiro em qualquer formato (máscara `mask_phone` do F01). Protocolos `ENC-AAAAMMDD-NNNN` são protegidos antes e devolvidos intactos | `(67) *****-0123` ou `*****-0123` | `(67) 99789-0123` → `(67) *****-0123` |
-| 5. Espaços | Espaços nas pontas removidos e espaços internos colapsados | — | — |
-| 6. Vazio | Texto vazio depois dos passos anteriores | `Resumo não informado.` | — |
-| 7. Corte | Mais de 300 caracteres | 299 primeiros caracteres + `…` | — |
+| 5. E-mail | Endereço de e-mail (máscara `mask_email` do F01) | primeira letra + `***@` + domínio | `fulana.teste@exemplo.com` → `f***@exemplo.com` |
+| 6. Espaços | Espaços nas pontas removidos e espaços internos colapsados | — | — |
+| 7. Vazio | Texto vazio depois dos passos anteriores | `Resumo não informado.` | — |
+| 8. Corte | Mais de 300 caracteres | 299 primeiros caracteres + `…` | — |
 
 Ficam intactos os valores comuns: número de pedido, preço (`R$ 2.199,00`), rastreio (`BRJL5544332BR`), data (`28/02/2026`), CEP formatado (`79202-333`), prazos (`7 dias`) e protocolos. Um número de 13 dígitos sem formatação, como um telefone com `55` e DDD, é removido como cartão, o que é seguro.
 
@@ -384,6 +385,7 @@ Os testes vêm antes do código (TDD, Regra 21), rodam sem chave e sem rede, usa
 | `test_card_numbers_13_to_19_digits_are_removed` | Cartões com espaço, hífen, ponto e sem separador; 13 e 19 dígitos | Todos viram `[removido]`; 12 dígitos ficam (não é cartão nem CPF) |
 | `test_password_value_after_keyword_is_removed` | `senha: abc123`, `cvv 987.`, `Password=xyz` | O valor vira `[removido]`; a pontuação final fica |
 | `test_phone_is_masked_and_protocol_is_preserved` | `(67) 99789-0123` e `ENC-20260219-0007` | Telefone vira `(67) *****-0123`; protocolo intacto |
+| `test_email_is_masked_in_summary` | `fulana.teste@exemplo.com` no meio de uma frase, com ponto final depois | E-mail vira `f***@exemplo.com`; o resto do texto e o ponto final ficam |
 | `test_ordinary_values_are_preserved` | Pedido, preço, rastreio, data, CEP formatado, prazo | Texto devolvido igual ao de entrada |
 | `test_sanitizes_before_truncating` | Resumo de 320 caracteres: 290 letras, um espaço, um cartão de 16 dígitos e 13 letras | Nenhum dígito no resultado (cortar antes de higienizar deixaria 8 dígitos do cartão) |
 | `test_truncates_to_300_with_ellipsis` | 450 vezes a letra `a` | 300 caracteres: 299 `a` mais `…` |
