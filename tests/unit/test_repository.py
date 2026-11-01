@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import ast
 import re
 import shutil
 import subprocess
@@ -143,3 +144,38 @@ def test_requires_python_and_script() -> None:
 
 def test_lockfile_exists() -> None:
     assert (ROOT / "uv.lock").is_file()
+
+
+# Import names whose distribution has another name; `pydantic_core` ships inside `pydantic`.
+IMPORT_TO_DISTRIBUTION = {
+    "pydantic_core": "pydantic",
+    "pydantic_settings": "pydantic-settings",
+    "langchain_core": "langchain-core",
+    "langchain_google_genai": "langchain-google-genai",
+}
+
+
+def _distribution_name(requirement: str) -> str:
+    return re.sub(r"[-_.]+", "-", re.split(r"[<>=!~\[ ;]", requirement, maxsplit=1)[0]).lower()
+
+
+def _third_party_imports() -> set[str]:
+    imported: set[str] = set()
+    for path in (ROOT / "src" / "sustenido_sdr").rglob("*.py"):
+        for node in ast.walk(ast.parse(path.read_text(encoding="utf-8"))):
+            if isinstance(node, ast.Import):
+                imported.update(alias.name.split(".")[0] for alias in node.names)
+            elif isinstance(node, ast.ImportFrom) and node.level == 0 and node.module:
+                imported.add(node.module.split(".")[0])
+    return {name for name in imported if name not in sys.stdlib_module_names} - {"sustenido_sdr"}
+
+
+def test_every_third_party_import_is_a_declared_dependency() -> None:
+    """Relying on a transitive install breaks the day the library that brought it changes."""
+    declared = {_distribution_name(dep) for dep in _pyproject()["project"]["dependencies"]}
+    missing = {
+        name
+        for name in _third_party_imports()
+        if _distribution_name(IMPORT_TO_DISTRIBUTION.get(name, name)) not in declared
+    }
+    assert missing == set()

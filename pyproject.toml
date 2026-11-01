@@ -9,6 +9,7 @@ dependencies = [
     "langchain-core",
     "langchain-google-genai",
     "pandas",
+    "pydantic",
     "pydantic-settings",
     "tzdata",
 ]
