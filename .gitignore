@@ -19,6 +19,9 @@ __pycache__/
 *.sqlite3
 .history/
 
+# Relatórios da avaliação (F15)
+eval/reports/
+
 # Enunciado do desafio (não versionar)
 docs/desafio_tecnico_ai_eng_artefact.pdf
 
