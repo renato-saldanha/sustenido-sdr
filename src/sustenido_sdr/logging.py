@@ -27,18 +27,19 @@ DEFAULT_LOG_LEVEL = "INFO"
 NO_REQUEST_ID = "-"
 LOG_FORMAT = "%(asctime)s %(levelname)s %(name)s [req=%(request_id)s] %(message)s"
 
+# A space, a dot or a dash. Besides the ASCII hyphen: U+2010..U+2015 (non-breaking hyphen, en and
+# em dash, which phone keyboards autocorrect "--" into) and U+2212 (minus sign), or a pasted
+# number would go through whole.
+_PHONE_SEPARATOR = r"[\s.\u2010-\u2015\u2212-]?"
 # Brazilian phone in any usual format: optional +55, optional area code (with or without
 # parentheses), 8 or 9 digits with optional separators. Not preceded or followed by a word
 # character, so codes such as tracking numbers are left alone.
 _PHONE_RE = re.compile(
-    r"""
-    (?<!\w)
-    (?:\+?55[\s.-]?)?
-    (?:\(?(?P<ddd>[1-9][0-9])\)?[\s.-]?)?
-    (?P<prefix>9?[0-9]{4})[\s.-]?(?P<suffix>[0-9]{4})
-    (?!\w)
-    """,
-    re.VERBOSE,
+    r"(?<!\w)"
+    rf"(?:\+?55{_PHONE_SEPARATOR})?"
+    rf"(?:\(?(?P<ddd>[1-9][0-9])\)?{_PHONE_SEPARATOR})?"
+    rf"(?P<prefix>9?[0-9]{{4}}){_PHONE_SEPARATOR}(?P<suffix>[0-9]{{4}})"
+    r"(?!\w)"
 )
 # The local part may start with `_`, `.`, `-` or a non-ASCII letter: a mask that skips those
 # would leave the whole address in the log.

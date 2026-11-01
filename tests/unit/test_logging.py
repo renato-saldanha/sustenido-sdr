@@ -15,6 +15,7 @@ from sustenido_sdr.logging import (
     bind_request_id,
     configure_logging,
     mask_email,
+    mask_phone,
     register_secret,
     reset_request_id,
 )
@@ -114,6 +115,22 @@ def test_masks_phone_formats(log_output: io.StringIO) -> None:
         assert "telefone (67) *****-0123 na conversa" in line
     assert "telefone *****-0123 na conversa" in lines[4]
     assert all("99789" not in line for line in lines)
+
+
+@pytest.mark.parametrize(
+    "raw",
+    [
+        "(67) 99789\u20110123",  # non-breaking hyphen
+        "(67) 99789\u20130123",  # en dash, what a phone keyboard autocorrects "--" into
+        "(67) 99789\u20140123",  # em dash
+        "(67) 99789\u22120123",  # minus sign
+        "67\u201399789\u20130123",
+        "+55 67 99789\u20130123",
+    ],
+)
+def test_mask_phone_covers_unicode_dash_separators(raw: str) -> None:
+    """Regras 10, 14: a pasted or autocorrected dash must not let the whole number through."""
+    assert mask_phone(raw) == "(67) *****-0123"
 
 
 @pytest.mark.parametrize(
