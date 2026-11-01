@@ -40,8 +40,10 @@ _PHONE_RE = re.compile(
     """,
     re.VERBOSE,
 )
+# The local part may start with `_`, `.`, `-` or a non-ASCII letter: a mask that skips those
+# would leave the whole address in the log.
 _EMAIL_RE = re.compile(
-    r"(?<![\w.%+-])(?P<first>[A-Za-z0-9])[A-Za-z0-9._%+-]*"
+    r"(?<![\w.%+-])(?P<first>[\w.%+-])[\w.%+-]*"
     r"@(?P<domain>[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,})"
 )
 

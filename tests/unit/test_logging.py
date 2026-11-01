@@ -14,6 +14,7 @@ from sustenido_sdr.config import load_settings
 from sustenido_sdr.logging import (
     bind_request_id,
     configure_logging,
+    mask_email,
     register_secret,
     reset_request_id,
 )
@@ -90,6 +91,22 @@ def test_masks_phone_formats(log_output: io.StringIO) -> None:
         assert "telefone (67) *****-0123 na conversa" in line
     assert "telefone *****-0123 na conversa" in lines[4]
     assert all("99789" not in line for line in lines)
+
+
+@pytest.mark.parametrize(
+    ("raw", "masked"),
+    [
+        ("lucas.mendes@jmail.com", "l***@jmail.com"),
+        ("joao_silva@jmail.com.br", "j***@jmail.com.br"),
+        ("_lucas@jmail.com", "_***@jmail.com"),
+        ("-a@b.com", "-***@b.com"),
+        ("joão@jmail.com", "j***@jmail.com"),
+        ("meu email é _lucas@jmail.com, obrigado", "meu email é _***@jmail.com, obrigado"),
+    ],
+)
+def test_mask_email_covers_unusual_local_parts(raw: str, masked: str) -> None:
+    """Regras 11, 14: a local part that starts with `_`, `-` or a non-ASCII letter still hides."""
+    assert mask_email(raw) == masked
 
 
 def test_masks_email(log_output: io.StringIO) -> None:
