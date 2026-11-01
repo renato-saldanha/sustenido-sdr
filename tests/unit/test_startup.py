@@ -117,7 +117,7 @@ def test_gemini_mode_lines_with_accepted_key(
     settings = _settings(monkeypatch, data_copy, LLM_MODE="gemini", GOOGLE_API_KEY=sentinel_key)
     assert run_startup_checks(settings, key_validator=accept) == GEMINI_LINES
     assert len(calls) == 1
-    assert 0 < calls[0] <= 4
+    assert 0 < calls[0] <= 3
 
 
 def test_system_clock_line(monkeypatch: pytest.MonkeyPatch, data_copy: Path) -> None:
@@ -136,6 +136,7 @@ def test_missing_csv_names_file(
     (data_copy / name).unlink()
     error = _startup_error(_settings(monkeypatch, data_copy))
     assert error.message == DATA_FILE_ERROR.format(name=name)
+    _assert_no_original_exception(error)
 
 
 def test_missing_data_dir_names_first_file(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
@@ -151,6 +152,8 @@ def test_non_utf8_csv_names_file(monkeypatch: pytest.MonkeyPatch, data_copy: Pat
     products.write_bytes(latin1)
     error = _startup_error(_settings(monkeypatch, data_copy))
     assert error.message == DATA_FILE_ERROR.format(name=CSV_NAMES[0])
+    # The decode error keeps the file bytes in `.object`; customers.csv is personal data (Regra 11).
+    _assert_no_original_exception(error)
 
 
 def test_csv_with_replacement_character_names_file(
@@ -170,7 +173,9 @@ def test_missing_or_invalid_pdf_names_file(
     pdf.write_bytes(b"isto nao e um PDF")
     assert _startup_error(_settings(monkeypatch, data_copy)).message == expected
     pdf.unlink()
-    assert _startup_error(_settings(monkeypatch, data_copy)).message == expected
+    error = _startup_error(_settings(monkeypatch, data_copy))
+    assert error.message == expected
+    _assert_no_original_exception(error)
 
 
 def test_rejected_key_message(

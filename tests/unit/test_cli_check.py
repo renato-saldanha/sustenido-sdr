@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
+import socket
 import sys
+import threading
 from pathlib import Path
 
 import pytest
@@ -19,6 +21,7 @@ FAKE_LINES = [
 ]
 DONE = "Inicialização concluída."
 MISSING_KEY = "Faltou definir GOOGLE_API_KEY no arquivo .env (veja .env.example)."
+UNREADABLE_ENV = "Arquivo .env ilegível. Salve-o em UTF-8."
 DATA_FILE_ERROR = (
     "Arquivo de dados não encontrado ou ilegível: {name}. "
     "Confira se o arquivo está na pasta de dados."
@@ -27,6 +30,7 @@ KEY_UNVERIFIED = (
     "Não consegui validar a chave do Gemini agora (sem conexão ou tempo esgotado). Tente de novo."
 )
 MAX_SECONDS = 5
+MIN_WAIT_ON_SILENT_PROXY_SECONDS = 2.5
 
 
 def test_check_succeeds_in_fake_mode(tmp_path: Path, data_copy: Path) -> None:
@@ -62,6 +66,20 @@ def test_check_with_blank_key_in_dotenv_exits_1(tmp_path: Path, data_copy: Path)
     assert MISSING_KEY in result.stderr
 
 
+def test_check_with_utf16_dotenv_shows_a_message_not_a_traceback(
+    tmp_path: Path, sentinel_key: str
+) -> None:
+    """A `.env` written by PowerShell 5 (`echo ... > .env`) is UTF-16."""
+    (tmp_path / ".env").write_text(
+        f"LLM_MODE=gemini\nGOOGLE_API_KEY={sentinel_key}\n", encoding="utf-16"
+    )
+    result = run_cli(tmp_path, "check")
+    assert result.returncode == 1
+    assert UNREADABLE_ENV in result.stderr
+    assert "Traceback" not in result.stderr
+    assert not leaks_secret(sentinel_key, result.stdout, result.stderr)
+
+
 def test_check_with_removed_csv_exits_1(tmp_path: Path, data_copy: Path) -> None:
     (data_copy / "desafio_tecnico_ai_eng - orders.csv").unlink()
     result = run_cli(tmp_path, "check", LLM_MODE="fake")
@@ -91,6 +109,48 @@ def test_key_never_in_outputs(tmp_path: Path, data_copy: Path, sentinel_key: str
     assert KEY_UNVERIFIED in result.stderr
     # The log goes to stderr: the scan covers the terminal and the log at once.
     assert not leaks_secret(sentinel_key, result.stdout, result.stderr)
+
+
+def test_check_ends_within_five_seconds_when_gemini_never_answers(
+    tmp_path: Path, data_copy: Path, sentinel_key: str
+) -> None:
+    """The worst case of the 5 s start-up limit (PRD F01): the connection is accepted and nothing
+    ever comes back. The limit is wall clock, process start and exit included."""
+    silent = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+    silent.bind(("127.0.0.1", 0))
+    silent.listen(8)
+    host, port = silent.getsockname()
+    proxy = f"http://{host}:{port}"
+    accepted: list[socket.socket] = []
+
+    def accept_and_stay_silent() -> None:
+        while True:
+            try:
+                accepted.append(silent.accept()[0])
+            except OSError:
+                return
+
+    threading.Thread(target=accept_and_stay_silent, daemon=True).start()
+    try:
+        result = run_cli(
+            tmp_path,
+            "check",
+            allow_loopback=True,
+            LLM_MODE="gemini",
+            GOOGLE_API_KEY=sentinel_key,
+            HTTPS_PROXY=proxy,
+            HTTP_PROXY=proxy,
+            NO_PROXY="",
+        )
+    finally:
+        silent.close()
+        for connection in accepted:
+            connection.close()
+    assert result.returncode == 1
+    assert KEY_UNVERIFIED in result.stderr
+    # Without this the test could pass because the SDK ignored the proxy and failed fast.
+    assert accepted, "the SDK never reached the silent proxy"
+    assert MIN_WAIT_ON_SILENT_PROXY_SECONDS <= result.elapsed <= MAX_SECONDS
 
 
 def test_check_with_missing_pdf_exits_1(tmp_path: Path, data_copy: Path) -> None:
@@ -137,6 +197,30 @@ def test_network_block_is_active_in_subprocess(tmp_path: Path) -> None:
     result = run_cli(tmp_path, command=[sys.executable, "-c", script])
     assert NO_NETWORK_SITE_DIR.is_dir()
     assert result.stdout.strip() == "blocked"
+
+
+def test_loopback_only_block_keeps_loopback_and_refuses_the_rest(tmp_path: Path) -> None:
+    """Control: the stand-in server is reachable, a real host is not."""
+    listener = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+    listener.bind(("127.0.0.1", 0))
+    listener.listen(1)
+    port = listener.getsockname()[1]
+    script = (
+        "import socket\n"
+        f"socket.create_connection(('127.0.0.1', {port}), timeout=2).close()\n"
+        "print('loopback ok')\n"
+        "try:\n"
+        "    socket.create_connection(('generativelanguage.googleapis.com', 443), timeout=2)\n"
+        "except OSError as error:\n"
+        "    print('blocked' if 'blocked in tests' in str(error) else 'other: ' + str(error))\n"
+        "else:\n"
+        "    print('connected')\n"
+    )
+    try:
+        result = run_cli(tmp_path, command=[sys.executable, "-c", script], allow_loopback=True)
+    finally:
+        listener.close()
+    assert result.stdout.split() == ["loopback", "ok", "blocked"]
 
 
 @pytest.mark.parametrize("flag", ["--help", "-h"])

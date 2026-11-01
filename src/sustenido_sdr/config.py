@@ -53,6 +53,7 @@ MISSING_KEY_MESSAGE = "Faltou definir GOOGLE_API_KEY no arquivo .env (veja .env.
 INVALID_REFERENCE_DATE_MESSAGE = "REFERENCE_DATE inválida. Use AAAA-MM-DD ou AAAA-MM-DDTHH:MM."
 INVALID_LLM_MODE_MESSAGE = "LLM_MODE inválido. Use gemini ou fake."
 INVALID_VARIABLE_MESSAGE = "Configuração inválida em {name}. Veja .env.example."
+UNREADABLE_ENV_MESSAGE = "Arquivo .env ilegível. Salve-o em UTF-8."
 
 _MISSING_KEY_ERROR = "missing_api_key"
 _REFERENCE_DATE_ONLY = re.compile(r"[0-9]{4}-[0-9]{2}-[0-9]{2}")
@@ -218,6 +219,10 @@ def load_settings(env_file: str | Path | None = DEFAULT_ENV_FILE, **overrides: A
         # Raised below, outside the `except`: the pydantic error holds the raw input, key
         # included (Regra 14), so it must not stay reachable as the cause or the context.
         message = _user_message(error)
+    except UnicodeDecodeError:
+        # Same reason: its `.object` is the whole `.env`, key included. PowerShell 5 writes
+        # UTF-16 with `echo ... > .env`.
+        message = UNREADABLE_ENV_MESSAGE
     else:
         message = None
     if message is not None:

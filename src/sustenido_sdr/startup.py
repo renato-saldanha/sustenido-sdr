@@ -20,10 +20,13 @@ from sustenido_sdr.logging import register_secret
 
 logger = logging.getLogger(__name__)
 
-# Validation must finish in 5 s (PRD §6 F01; .claude/rules/limites-criticos.md). The per-check
-# budgets below add up to it; checks added later extend the total with their own budget.
-LIGHT_CHECK_BUDGET_SECONDS = 0.25
-KEY_CHECK_BUDGET_SECONDS = 4.0
+# Validation must finish in 5 s of wall clock (PRD §6 F01; .claude/rules/limites-criticos.md).
+# The clock below starts after the interpreter and the CLI imports (~0.5 s) and the process takes
+# ~0.5 s to exit after a failure, and the key check can overshoot its budget by ~0.15 s (measured
+# with an SDK that never gets an answer). So the F01 budgets add up to 3.4 s, not to the 5 s;
+# checks added later extend the total with their own budget.
+LIGHT_CHECK_BUDGET_SECONDS = 0.1
+KEY_CHECK_BUDGET_SECONDS = 3.0
 PDF_MAGIC = b"%PDF-"
 UNICODE_REPLACEMENT_CHARACTER = "�"
 
@@ -166,11 +169,16 @@ def _data_file_error(path: Path) -> StartupError:
 
 
 def _require_utf8_text(path: Path) -> None:
+    unreadable = False
     try:
         text = path.read_bytes().decode("utf-8")
     except (OSError, UnicodeDecodeError) as error:
         logger.debug("Data file unreadable: %s (%s)", path.name, type(error).__name__)
-        raise _data_file_error(path) from error
+        unreadable = True
+    # Raised outside the `except`: a UnicodeDecodeError keeps the file bytes in `.object`, and
+    # customers.csv is personal data (Regra 11), so it must not stay reachable as cause or context.
+    if unreadable:
+        raise _data_file_error(path)
     if UNICODE_REPLACEMENT_CHARACTER in text:
         # U+FFFD means the text went through a broken conversion before (.claude/rules/dados.md).
         logger.debug("Data file has U+FFFD: %s", path.name)
@@ -178,12 +186,16 @@ def _require_utf8_text(path: Path) -> None:
 
 
 def _require_pdf(path: Path) -> None:
+    unreadable = False
     try:
         with path.open("rb") as stream:
             header = stream.read(len(PDF_MAGIC))
     except OSError as error:
         logger.debug("Data file unreadable: %s (%s)", path.name, type(error).__name__)
-        raise _data_file_error(path) from error
+        unreadable = True
+    # Raised outside the `except`, like `_require_utf8_text`: one pattern for every data file.
+    if unreadable:
+        raise _data_file_error(path)
     if header != PDF_MAGIC:
         logger.debug("Data file is not a PDF: %s", path.name)
         raise _data_file_error(path)

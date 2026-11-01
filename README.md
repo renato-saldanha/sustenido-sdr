@@ -16,7 +16,7 @@
    cp .env.example .env     # PowerShell: Copy-Item .env.example .env
    ```
 
-   Só a `GOOGLE_API_KEY` é obrigatória, e só no modo `gemini`. As outras variáveis aparecem comentadas no `.env.example` com o valor padrão. As variáveis de ambiente têm precedência sobre o `.env`. Para rodar sem chave e sem rede, use `LLM_MODE=fake`: o chat e os embeddings viram dublês determinísticos. `REFERENCE_DATE` (`AAAA-MM-DD`, que vira 10:00, ou `AAAA-MM-DDTHH:MM`) congela o relógio da aplicação no fuso America/Campo_Grande, para testes e exemplos.
+   Só a `GOOGLE_API_KEY` é obrigatória, e só no modo `gemini`. As outras variáveis aparecem comentadas no `.env.example` com o valor padrão. As variáveis de ambiente têm precedência sobre o `.env`. Para rodar sem chave e sem rede, use `LLM_MODE=fake`: o chat e os embeddings viram dublês determinísticos. `REFERENCE_DATE` (`AAAA-MM-DD`, que vira 10:00, ou `AAAA-MM-DDTHH:MM`) congela o relógio da aplicação no fuso America/Campo_Grande, para testes e exemplos. O `.env` precisa estar em UTF-8: no PowerShell 5, `echo ... > .env` grava em UTF-16, e o `check` responde `Arquivo .env ilegível. Salve-o em UTF-8.` (salve pelo editor ou use `Set-Content -Encoding utf8`).
 
 3. **Conferir a partida**, que valida a configuração, a chave e os arquivos de `data/` e imprime uma linha por verificação:
 
