@@ -10,7 +10,8 @@ _A preencher: configuração de ambiente, provedor do modelo, comandos._
 - **Modelo e provedor:** Gemini, via API do Google.
 - **Interface:** CLI, que conversa com o agente servido pelo FastAPI.
 - **Persistência do histórico:** o histórico da conversa é persistido, para a assistente responder com contexto quando o cliente perguntar sobre algo que já passou.
-- **Estratégia de prompt e tratamento dos dados:** _a preencher._
+- **Tratamento dos dados:** pandas para carregar, limpar e consultar os CSVs de `data/`.
+- **Estratégia de prompt:** _a preencher._
 
 Detalhes e alternativas em [DEVLOG.md](DEVLOG.md).
 

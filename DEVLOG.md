@@ -44,11 +44,11 @@ Formato de cada entrada:
 
 | Decisão | Escolha | Alternativas consideradas | Justificativa |
 |---|---|---|---|
-| Abordagem do agente | LangChain com RAG básico sobre os CSVs e o PDF de políticas, exposto por FastAPI | function calling, ReAct, agente de SQL, híbrido | Poucos arquivos e pequenos (65 produtos, 19 pedidos, 1 PDF de 8 páginas), então um RAG simples basta. Com uma massa de dados maior, o recomendado seria um banco vetorizado com os dados. |
+| Abordagem do agente | LangChain com RAG básico sobre os CSVs e o PDF de políticas, exposto por FastAPI | function calling, ReAct, agente de SQL, híbrido | Poucos arquivos e pequenos (65 produtos, 20 pedidos, 1 PDF de 8 páginas), então um RAG simples basta. Com uma massa de dados maior, o recomendado seria um banco vetorizado com os dados. |
 | Modelo e provedor | Gemini (API do Google) | outros modelos pagos, grátis ou locais | Modelo e provedor escolhidos pelo dono do projeto. |
 | Interface | CLI | notebook, API, UI simples | O foco do desafio é o agente funcionando. O CLI conversa com o agente servido pelo FastAPI. |
 | Persistência do histórico | Histórico da conversa persistido, para o agente responder com contexto quando o cliente voltar a algo já dito | sem persistência | Melhora a experiência: o cliente pode se referir a algo que já passou. Mecanismo de armazenamento a definir. |
-| Tratamento dos dados | _a definir_ | | |
+| Tratamento dos dados | pandas para carregar, limpar e consultar os CSVs | módulo `csv` da biblioteca padrão, SQLite | Dados tabulares pequenos (65 produtos, 20 pedidos, 50 clientes), com campos que pedem tratamento, como o JSON em `specs` e os valores de `status`. O que exatamente será tratado fica registrado quando a etapa for implementada. |
 
 ## Suposições assumidas
 
