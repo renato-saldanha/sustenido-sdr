@@ -54,7 +54,7 @@ Formato de cada entrada:
 - **O que fiz:** tirei o `.claude/` do rastreamento do Git (`git rm --cached`) e coloquei no `.gitignore`. Os arquivos continuam na minha máquina.
 - **Por quê:** o enunciado pede que eu explique qual ferramenta usei e como, mas não pede as skills. Elas são material meu, reaproveitado em outros projetos, e prefiro não publicá-las.
 - **Resultado / ajuste:** o repositório é público e o `.claude/` já estava na `main` desde o primeiro commit, então o conteúdo antigo continua no histórico e deve ser tratado como exposto. Reescrever o histórico (`filter-repo` e force-push) foi descartado, porque o enunciado pede histórico real de commits e as PRs #1 a #4 perderiam o vínculo com os commits. O workflow segue descrito no README e neste DEVLOG. O CLAUDE.md ainda tem a seção "Workflow de IA em `.claude/`", que continua válida na minha máquina; ajustá-la depende da minha decisão.
-- **Commit:** _a registrar_
+- **Commit:** `593a5aa`
 
 ---
 
