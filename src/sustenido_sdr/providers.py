@@ -119,6 +119,9 @@ def validate_gemini_key(
     of ours reads the key's value or assembles a request, a URL or a header with it (Regra 14).
     `base_url` points the client at a stand-in server in tests; `None` is the real endpoint.
     """
+    # The SDK reads a timeout of 0 as "no limit": with no time left, refuse to run the check.
+    if timeout <= 0:
+        raise GeminiUnavailableError("No time left for the Gemini key check")
     from langchain_google_genai import ChatGoogleGenerativeAI
 
     chat = ChatGoogleGenerativeAI(

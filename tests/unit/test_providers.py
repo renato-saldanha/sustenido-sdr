@@ -230,6 +230,23 @@ def test_key_check_errors_carry_no_original_exception(
     assert info.value.__context__ is None
 
 
+@pytest.mark.parametrize("timeout", [0, 0.0, -1.0])
+def test_key_check_without_time_left_fails_without_calling_gemini(
+    monkeypatch: pytest.MonkeyPatch,
+    gemini_stub: ThreadingHTTPServer,
+    sentinel_key: str,
+    timeout: float,
+) -> None:
+    """A zero timeout means "no limit" to the SDK: the check must refuse to run instead."""
+    with pytest.raises(GeminiUnavailableError):
+        validate_gemini_key(
+            _gemini_settings(monkeypatch, sentinel_key),
+            timeout=timeout,
+            base_url=_stub_url(gemini_stub),
+        )
+    assert gemini_stub.seen == []  # type: ignore[attr-defined]
+
+
 def test_key_check_network_error_carries_no_original_exception(
     monkeypatch: pytest.MonkeyPatch,
     network_attempts: list[tuple[object, ...]],
