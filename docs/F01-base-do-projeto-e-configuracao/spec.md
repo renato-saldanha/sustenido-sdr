@@ -137,7 +137,7 @@ Valores definitivos, para outras funcionalidades e para a configuração do assi
 
 | File Path | New/Modified | Purpose | Key Responsibilities |
 |-----------|--------------|---------|---------------------|
-| `pyproject.toml` | New | Metadados e ferramentas | `requires-python = ">=3.11"`; dependências (fastapi, pydantic-settings, langchain-core, langchain-google-genai, pandas, tzdata); grupo `dev` (pytest, ruff); `[project.scripts]`; `[tool.pytest.ini_options]`; `[tool.ruff]` |
+| `pyproject.toml` | New | Metadados e ferramentas | `requires-python = ">=3.11"`; dependências (fastapi, pydantic-settings, langchain-core, langchain-google-genai, pandas, tzdata), cada uma com piso de versão igual ao do `uv.lock` (major.minor), porque o `providers` depende do `client` da série 4.x do `langchain-google-genai`; grupo `dev` (pytest, ruff); `[project.scripts]`; `[tool.pytest.ini_options]`; `[tool.ruff]` |
 | `uv.lock` | New | Versões exatas | Gerado e versionado |
 | `Makefile` | New | Alvo único de verificação | `install`, `check`, `test`, `format` |
 | `.env.example` | Modified | Modelo do `.env` | `GOOGLE_API_KEY=` sem valor; as demais 12 variáveis da §6 comentadas com o valor padrão, e `REFERENCE_DATE`, que não tem padrão, comentada sem valor |
