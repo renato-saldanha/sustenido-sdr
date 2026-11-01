@@ -1,0 +1,228 @@
+"""Startup checks (PRD §6 F01): an extensible, ordered registry that fails closed.
+
+F01 registers, in this order: provider mode, key defined, data files, key accepted (gemini
+mode, network) and clock. F02 and F03 append their own checks; F12 runs them in `lifespan`
+and the `check` command prints one line per check. The first failure stops the sequence.
+"""
+
+from __future__ import annotations
+
+import logging
+import time
+from collections.abc import Callable
+from dataclasses import dataclass, field
+from pathlib import Path
+
+from sustenido_sdr.clock import APP_TIMEZONE_NAME, build_clock
+from sustenido_sdr.config import INVALID_VARIABLE_MESSAGE, MISSING_KEY_MESSAGE, LLMMode, Settings
+from sustenido_sdr.facts import format_date, format_time
+from sustenido_sdr.logging import register_secret
+
+logger = logging.getLogger(__name__)
+
+# Validation must finish in 5 s (PRD §6 F01; .claude/rules/limites-criticos.md). The per-check
+# budgets below add up to it; checks added later extend the total with their own budget.
+LIGHT_CHECK_BUDGET_SECONDS = 0.25
+KEY_CHECK_BUDGET_SECONDS = 4.0
+PDF_MAGIC = b"%PDF-"
+UNICODE_REPLACEMENT_CHARACTER = "�"
+
+DONE_LINE = "Inicialização concluída."
+DATA_OK_LINE = "Dados: 6 arquivos CSV e o PDF de políticas encontrados"
+DATA_FILE_MESSAGE = "Arquivo de dados não encontrado ou ilegível: {name}."
+KEY_REJECTED_MESSAGE = "A chave do Gemini foi recusada. Confira o valor no .env."
+KEY_UNVERIFIED_MESSAGE = (
+    "Não consegui validar a chave do Gemini agora (sem conexão ou tempo esgotado). Tente de novo."
+)
+UNEXPECTED_ERROR_MESSAGE = "Algo deu errado na inicialização. Veja o log."
+
+KeyValidator = Callable[[Settings, float], None]
+
+
+class StartupError(Exception):
+    """A startup check failed; `message` is ready to show to the user, in Portuguese."""
+
+    def __init__(self, message: str) -> None:
+        super().__init__(message)
+        self.message = message
+
+
+@dataclass(frozen=True)
+class StartupContext:
+    """What a check receives: the settings, the key validator and the time left."""
+
+    settings: Settings
+    key_validator: KeyValidator | None
+    deadline: float
+    timer: Callable[[], float] = field(default=time.monotonic)
+
+    def remaining_seconds(self) -> float:
+        return max(0.0, self.deadline - self.timer())
+
+
+@dataclass(frozen=True)
+class StartupCheck:
+    """A named check. `run` returns its result line, or None when it does not apply."""
+
+    name: str
+    run: Callable[[StartupContext], str | None]
+    budget_seconds: float = 0.0
+
+
+_REGISTRY: list[StartupCheck] = []
+
+
+def register_check(check: StartupCheck) -> StartupCheck:
+    """Append a check; it runs after every check registered before it."""
+    if any(existing.name == check.name for existing in _REGISTRY):
+        raise ValueError(f"startup check {check.name!r} is already registered")
+    _REGISTRY.append(check)
+    return check
+
+
+def registered_checks() -> tuple[StartupCheck, ...]:
+    return tuple(_REGISTRY)
+
+
+def run_startup_checks(
+    settings: Settings,
+    *,
+    key_validator: KeyValidator | None = None,
+    on_result: Callable[[str], None] | None = None,
+    timer: Callable[[], float] = time.monotonic,
+) -> list[str]:
+    """Run every registered check in order and return the result lines, ending with the
+    conclusion line. Raises `StartupError` on the first failure or when the budget runs out.
+
+    `key_validator` defaults to the real Gemini check; `on_result` receives each line as soon
+    as its check passes (the `check` command prints them).
+    """
+    if settings.google_api_key is not None:
+        register_secret(settings.google_api_key.get_secret_value())
+    checks = registered_checks()
+    budget = sum(check.budget_seconds for check in checks)
+    started = timer()
+    context = StartupContext(settings, key_validator, deadline=started + budget, timer=timer)
+    lines: list[str] = []
+
+    def report(line: str) -> None:
+        lines.append(line)
+        if on_result is not None:
+            on_result(line)
+
+    for check in checks:
+        try:
+            line = check.run(context)
+        except StartupError as error:
+            logger.debug("Startup check failed: %s (%s)", check.name, type(error).__name__)
+            raise
+        except Exception:
+            logger.exception("Startup check raised an unexpected error: %s", check.name)
+            # The detail is in the (masked) log; `from None` keeps it off any other output.
+            raise StartupError(UNEXPECTED_ERROR_MESSAGE) from None
+        elapsed = timer() - started
+        if elapsed > budget:
+            logger.error(
+                "Startup checks exceeded the %.2f s budget (%.2f s after %s)",
+                budget,
+                elapsed,
+                check.name,
+            )
+            raise StartupError(UNEXPECTED_ERROR_MESSAGE)
+        logger.debug("Startup check passed: %s (%.3f s)", check.name, elapsed)
+        if line is not None:
+            report(line)
+    report(DONE_LINE)
+    return lines
+
+
+# --- F01 checks, in the order of the F01 spec (§5). ---
+
+
+def _check_mode(context: StartupContext) -> str:
+    return f"Modo dos provedores: {context.settings.llm_mode.value}"
+
+
+def _check_key_defined(context: StartupContext) -> str:
+    settings = context.settings
+    if settings.llm_mode is not LLMMode.GEMINI:
+        return "Chave do Gemini: não exigida no modo fake"
+    if settings.google_api_key is None or not settings.google_api_key.get_secret_value().strip():
+        raise StartupError(MISSING_KEY_MESSAGE)
+    return "Chave do Gemini: definida"
+
+
+def _data_file_error(path: Path) -> StartupError:
+    return StartupError(DATA_FILE_MESSAGE.format(name=path.name))
+
+
+def _require_utf8_text(path: Path) -> None:
+    try:
+        text = path.read_bytes().decode("utf-8")
+    except (OSError, UnicodeDecodeError) as error:
+        logger.debug("Data file unreadable: %s (%s)", path.name, type(error).__name__)
+        raise _data_file_error(path) from error
+    if UNICODE_REPLACEMENT_CHARACTER in text:
+        # U+FFFD means the text went through a broken conversion before (.claude/rules/dados.md).
+        logger.debug("Data file has U+FFFD: %s", path.name)
+        raise _data_file_error(path)
+
+
+def _require_pdf(path: Path) -> None:
+    try:
+        with path.open("rb") as stream:
+            header = stream.read(len(PDF_MAGIC))
+    except OSError as error:
+        logger.debug("Data file unreadable: %s (%s)", path.name, type(error).__name__)
+        raise _data_file_error(path) from error
+    if header != PDF_MAGIC:
+        logger.debug("Data file is not a PDF: %s", path.name)
+        raise _data_file_error(path)
+
+
+def _check_data_files(context: StartupContext) -> str:
+    for path in context.settings.csv_paths.values():
+        _require_utf8_text(path)
+    _require_pdf(context.settings.policies_pdf_path)
+    return DATA_OK_LINE
+
+
+def _check_key_accepted(context: StartupContext) -> str | None:
+    settings = context.settings
+    if settings.llm_mode is not LLMMode.GEMINI:
+        return None
+    # Imported here: the fake mode never needs the providers module.
+    from sustenido_sdr import providers
+
+    validator = context.key_validator or providers.validate_gemini_key
+    timeout = min(providers.GEMINI_KEY_CHECK_TIMEOUT_SECONDS, context.remaining_seconds())
+    # `from None` below: the cause carries nothing the user needs and must not travel (Regra 14).
+    try:
+        validator(settings, timeout)
+    except providers.GeminiKeyRejectedError:
+        raise StartupError(KEY_REJECTED_MESSAGE) from None
+    except providers.GeminiModelNotFoundError:
+        raise StartupError(INVALID_VARIABLE_MESSAGE.format(name="GEMINI_CHAT_MODEL")) from None
+    except providers.GeminiUnavailableError as error:
+        logger.debug("Gemini key check unavailable: %s", error)
+        raise StartupError(KEY_UNVERIFIED_MESSAGE) from None
+    return "Chave do Gemini: aceita"
+
+
+def _check_clock(context: StartupContext) -> str:
+    settings = context.settings
+    now = build_clock(settings).now()
+    if now.tzinfo is None:
+        raise StartupError(UNEXPECTED_ERROR_MESSAGE)
+    if settings.reference_date is not None:
+        source = "REFERENCE_DATE"
+    else:
+        source = f"relógio do sistema, {APP_TIMEZONE_NAME}"
+    return f"Relógio: {format_date(now.date())} {format_time(now.timetz())} ({source})"
+
+
+register_check(StartupCheck("Modo dos provedores", _check_mode, LIGHT_CHECK_BUDGET_SECONDS))
+register_check(StartupCheck("Chave definida", _check_key_defined, LIGHT_CHECK_BUDGET_SECONDS))
+register_check(StartupCheck("Dados", _check_data_files, LIGHT_CHECK_BUDGET_SECONDS))
+register_check(StartupCheck("Chave aceita", _check_key_accepted, KEY_CHECK_BUDGET_SECONDS))
+register_check(StartupCheck("Relógio", _check_clock, LIGHT_CHECK_BUDGET_SECONDS))

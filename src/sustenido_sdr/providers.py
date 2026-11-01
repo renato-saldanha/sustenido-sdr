@@ -1,0 +1,144 @@
+"""Injectable chat and embedding providers (PRD §6 F01).
+
+`LLM_MODE=gemini` builds the LangChain Gemini classes; `LLM_MODE=fake` builds deterministic
+doubles, so the whole application runs without a key and without network. Building never
+touches the network; `validate_gemini_key` is the one light authenticated call, made by the
+startup check.
+"""
+
+from __future__ import annotations
+
+import http.client
+import urllib.error
+import urllib.request
+from typing import TYPE_CHECKING, Any
+from urllib.parse import quote
+
+from langchain_core.embeddings import DeterministicFakeEmbedding, Embeddings
+from langchain_core.language_models import BaseChatModel
+from langchain_core.messages import AIMessage, BaseMessage
+from langchain_core.outputs import ChatGeneration, ChatResult
+from pydantic import Field
+
+from sustenido_sdr.config import LLMMode
+
+if TYPE_CHECKING:
+    from langchain_core.callbacks import CallbackManagerForLLMRun
+
+    from sustenido_sdr.config import Settings
+
+FAKE_EMBEDDING_DIMENSION = 64
+FAKE_DEFAULT_RESPONSE = "Resposta de teste do modo fake."
+
+GEMINI_API_BASE_URL = "https://generativelanguage.googleapis.com/v1beta"
+GEMINI_KEY_HEADER = "x-goog-api-key"
+# Leaves room for the other checks inside the 5 s startup budget (F01 spec §5).
+GEMINI_KEY_CHECK_TIMEOUT_SECONDS = 4.0
+_KEY_REJECTED_STATUSES = frozenset({400, 401, 403})
+_MODEL_NOT_FOUND_STATUS = 404
+
+
+class GeminiKeyCheckError(Exception):
+    """The key check did not succeed. Messages never include the key or a response body."""
+
+
+class GeminiKeyRejectedError(GeminiKeyCheckError):
+    """Gemini refused the key."""
+
+
+class GeminiModelNotFoundError(GeminiKeyCheckError):
+    """The key works, but the configured chat model does not exist."""
+
+
+class GeminiUnavailableError(GeminiKeyCheckError):
+    """No network, timeout or server trouble: the key could not be checked."""
+
+
+class FakeChatModel(BaseChatModel):
+    """Scripted, deterministic chat double that records every request it receives.
+
+    Replies come from `responses` in order; once they run out, `default_response`.
+    """
+
+    responses: list[str] = Field(default_factory=list)
+    default_response: str = FAKE_DEFAULT_RESPONSE
+    requests: list[list[BaseMessage]] = Field(default_factory=list)
+
+    @property
+    def _llm_type(self) -> str:
+        return "sustenido-fake-chat"
+
+    def _generate(
+        self,
+        messages: list[BaseMessage],
+        stop: list[str] | None = None,
+        run_manager: CallbackManagerForLLMRun | None = None,
+        **kwargs: Any,  # LangChain passes provider-specific options through untyped kwargs
+    ) -> ChatResult:
+        self.requests.append(list(messages))
+        content = self.responses.pop(0) if self.responses else self.default_response
+        return ChatResult(generations=[ChatGeneration(message=AIMessage(content=content))])
+
+
+def _require_key(settings: Settings) -> Any:
+    if settings.google_api_key is None:
+        raise ValueError("gemini mode needs GOOGLE_API_KEY (Settings validates this)")
+    return settings.google_api_key
+
+
+def build_chat_model(settings: Settings, temperature: float) -> BaseChatModel:
+    """The chat model of the configured mode. No network call happens here."""
+    if settings.llm_mode is LLMMode.FAKE:
+        return FakeChatModel()
+    from langchain_google_genai import ChatGoogleGenerativeAI
+
+    return ChatGoogleGenerativeAI(
+        model=settings.chat_model,
+        google_api_key=_require_key(settings),
+        temperature=temperature,
+    )
+
+
+def build_embeddings(settings: Settings) -> Embeddings:
+    """The embeddings of the configured mode. No network call happens here."""
+    if settings.llm_mode is LLMMode.FAKE:
+        # Hash-seeded vectors: reproducible, with no semantic meaning.
+        return DeterministicFakeEmbedding(size=FAKE_EMBEDDING_DIMENSION)
+    from langchain_google_genai import GoogleGenerativeAIEmbeddings
+
+    return GoogleGenerativeAIEmbeddings(
+        model=settings.embedding_model,
+        google_api_key=_require_key(settings),
+    )
+
+
+def validate_gemini_key(
+    settings: Settings,
+    timeout: float = GEMINI_KEY_CHECK_TIMEOUT_SECONDS,
+    *,
+    base_url: str = GEMINI_API_BASE_URL,
+) -> None:
+    """Fetch the configured chat model's metadata with the key; raise if that fails.
+
+    The key goes in a header, never in the URL, so no URL in an error or log can carry it.
+    """
+    key = _require_key(settings).get_secret_value()
+    model = quote(settings.chat_model.removeprefix("models/"), safe="")
+    request = urllib.request.Request(
+        f"{base_url}/models/{model}", headers={GEMINI_KEY_HEADER: key}, method="GET"
+    )
+    # `from None` below: the original exceptions carry the request and response objects;
+    # only the status code and the error type leave this function (Regra 14).
+    try:
+        with urllib.request.urlopen(request, timeout=timeout) as response:
+            response.read()
+    except urllib.error.HTTPError as error:
+        status = error.code
+        error.close()
+        if status in _KEY_REJECTED_STATUSES:
+            raise GeminiKeyRejectedError(f"Gemini refused the key (HTTP {status})") from None
+        if status == _MODEL_NOT_FOUND_STATUS:
+            raise GeminiModelNotFoundError("Gemini chat model not found (HTTP 404)") from None
+        raise GeminiUnavailableError(f"Gemini key check got HTTP {status}") from None
+    except (urllib.error.URLError, http.client.HTTPException, OSError) as error:
+        raise GeminiUnavailableError(f"Gemini unreachable ({type(error).__name__})") from None

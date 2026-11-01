@@ -5,6 +5,11 @@ from __future__ import annotations
 import os
 import shutil
 import socket
+import subprocess
+import sys
+import sysconfig
+import time
+from dataclasses import dataclass
 from pathlib import Path
 
 import pytest
@@ -37,6 +42,60 @@ APP_ENV_VARS = (
 
 # Read once, before the isolation fixture removes it; only the `live` tests use it.
 REAL_GOOGLE_API_KEY = os.environ.get("GOOGLE_API_KEY") or None
+
+# Removed from the CLI subprocess environment, so the command must set UTF-8 by itself.
+_SUBPROCESS_STRIPPED_VARS = {*APP_ENV_VARS, "PYTHONUTF8", "PYTHONIOENCODING", "PYTHONPATH"}
+CLI_TIMEOUT_SECONDS = 60
+
+
+@dataclass(frozen=True)
+class CliResult:
+    returncode: int
+    stdout: str
+    stderr: str
+    elapsed: float
+
+
+def cli_command(*args: str) -> list[str]:
+    """The installed `sustenido-sdr` executable (falls back to `python -m sustenido_sdr`)."""
+    script = shutil.which("sustenido-sdr", path=sysconfig.get_path("scripts"))
+    if script is None:
+        return [sys.executable, "-m", "sustenido_sdr", *args]
+    return [script, *args]
+
+
+def run_cli(
+    cwd: Path,
+    *args: str,
+    block_network: bool = True,
+    command: list[str] | None = None,
+    **env: str,
+) -> CliResult:
+    """Run the CLI in a clean environment; stdout and stderr are decoded strictly as UTF-8."""
+    full_env = {
+        name: value
+        for name, value in os.environ.items()
+        if name.upper() not in _SUBPROCESS_STRIPPED_VARS
+    }
+    if block_network:
+        # tests/fixtures/no_network/sitecustomize.py makes every socket connection fail.
+        full_env["PYTHONPATH"] = str(NO_NETWORK_SITE_DIR)
+    full_env.update(env)
+    started = time.monotonic()
+    completed = subprocess.run(
+        command if command is not None else cli_command(*args),
+        cwd=cwd,
+        env=full_env,
+        capture_output=True,
+        timeout=CLI_TIMEOUT_SECONDS,
+        check=False,
+    )
+    return CliResult(
+        returncode=completed.returncode,
+        stdout=completed.stdout.decode("utf-8"),
+        stderr=completed.stderr.decode("utf-8"),
+        elapsed=time.monotonic() - started,
+    )
 
 
 def secret_windows(secret: str, size: int = SECRET_WINDOW) -> list[str]:

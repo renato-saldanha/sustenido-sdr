@@ -1,0 +1,234 @@
+"""Injectable providers: fake doubles, Gemini construction and the key check (SVC-PROVIDERS-*)."""
+
+from __future__ import annotations
+
+import socket
+import threading
+from collections.abc import Iterator
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+
+import pytest
+from langchain_core.messages import HumanMessage
+
+from sustenido_sdr.config import load_settings
+from sustenido_sdr.providers import (
+    FakeChatModel,
+    GeminiKeyRejectedError,
+    GeminiModelNotFoundError,
+    GeminiUnavailableError,
+    build_chat_model,
+    build_embeddings,
+    validate_gemini_key,
+)
+from tests.conftest import leaks_secret
+
+FAKE_DIMENSION = 64
+
+
+def _settings(monkeypatch: pytest.MonkeyPatch, **env: str):
+    for name, value in env.items():
+        monkeypatch.setenv(name, value)
+    return load_settings(env_file=None)
+
+
+def test_fake_chat_is_deterministic(
+    monkeypatch: pytest.MonkeyPatch, network_attempts: list[tuple[object, ...]]
+) -> None:
+    chat = build_chat_model(_settings(monkeypatch, LLM_MODE="fake"), temperature=0)
+    messages = [HumanMessage("quanto custa o violão?")]
+    assert isinstance(chat, FakeChatModel)
+    assert chat.invoke(messages).content == chat.invoke(messages).content
+    assert network_attempts == []
+
+
+def test_fake_chat_records_requests(monkeypatch: pytest.MonkeyPatch) -> None:
+    chat = build_chat_model(_settings(monkeypatch, LLM_MODE="fake"), temperature=0)
+    chat.invoke("oi")
+    chat.invoke("quanto custa?")
+    assert [request[-1].content for request in chat.requests] == ["oi", "quanto custa?"]
+
+
+def test_fake_chat_follows_script_then_default() -> None:
+    chat = FakeChatModel(responses=["primeira", "segunda"], default_response="padrão")
+    replies = [chat.invoke("x").content for _ in range(3)]
+    assert replies == ["primeira", "segunda", "padrão"]
+
+
+def test_fake_embeddings_deterministic_and_fixed_size(
+    monkeypatch: pytest.MonkeyPatch, network_attempts: list[tuple[object, ...]]
+) -> None:
+    settings = _settings(monkeypatch, LLM_MODE="fake")
+    embeddings = build_embeddings(settings)
+    first, again, other = (embeddings.embed_query(t) for t in ("violão", "violão", "guitarra"))
+    assert first == again
+    assert first != other
+    assert {len(first), len(again), len(other)} == {FAKE_DIMENSION}
+    assert build_embeddings(settings).embed_documents(["violão"]) == [first]
+    assert network_attempts == []
+
+
+def test_fake_mode_makes_no_network_call(
+    monkeypatch: pytest.MonkeyPatch, network_attempts: list[tuple[object, ...]]
+) -> None:
+    settings = _settings(monkeypatch, LLM_MODE="fake")
+    build_chat_model(settings, temperature=0.2).invoke("oi")
+    build_embeddings(settings).embed_documents(["violão", "bateria"])
+    assert network_attempts == []
+
+
+def test_gemini_mode_builds_with_configured_models(
+    monkeypatch: pytest.MonkeyPatch,
+    network_attempts: list[tuple[object, ...]],
+    sentinel_key: str,
+) -> None:
+    from langchain_google_genai import ChatGoogleGenerativeAI, GoogleGenerativeAIEmbeddings
+
+    settings = _settings(monkeypatch, LLM_MODE="gemini", GOOGLE_API_KEY=sentinel_key)
+    chat = build_chat_model(settings, temperature=0.2)
+    embeddings = build_embeddings(settings)
+    assert isinstance(chat, ChatGoogleGenerativeAI)
+    assert chat.model == "gemini-2.5-flash"
+    assert chat.temperature == pytest.approx(0.2)
+    assert isinstance(embeddings, GoogleGenerativeAIEmbeddings)
+    assert embeddings.model == "gemini-embedding-001"
+    assert network_attempts == []
+    assert not leaks_secret(sentinel_key, repr(chat), repr(embeddings))
+
+
+def test_gemini_mode_uses_models_from_configuration(
+    monkeypatch: pytest.MonkeyPatch, sentinel_key: str
+) -> None:
+    settings = _settings(
+        monkeypatch,
+        LLM_MODE="gemini",
+        GOOGLE_API_KEY=sentinel_key,
+        GEMINI_CHAT_MODEL="gemini-2.5-pro",
+        GEMINI_EMBEDDING_MODEL="text-embedding-004",
+    )
+    assert build_chat_model(settings, temperature=0).model == "gemini-2.5-pro"
+    assert build_embeddings(settings).model == "text-embedding-004"
+
+
+# --- Key check against a local stand-in for the Gemini API (the network boundary). ---
+
+
+class _GeminiStub(BaseHTTPRequestHandler):
+    def do_GET(self) -> None:  # noqa: N802 - http.server naming
+        server = self.server
+        server.seen.append((self.path, self.headers.get("x-goog-api-key")))  # type: ignore[attr-defined]
+        body = b'{"error": {"message": "stub"}}'
+        self.send_response(server.status)  # type: ignore[attr-defined]
+        self.send_header("Content-Type", "application/json")
+        self.send_header("Content-Length", str(len(body)))
+        self.end_headers()
+        self.wfile.write(body)
+
+    def log_message(self, format: str, *args: object) -> None:  # noqa: A002
+        return
+
+
+@pytest.fixture
+def gemini_stub() -> Iterator[ThreadingHTTPServer]:
+    server = ThreadingHTTPServer(("127.0.0.1", 0), _GeminiStub)
+    server.status = 200  # type: ignore[attr-defined]
+    server.seen = []  # type: ignore[attr-defined]
+    thread = threading.Thread(target=server.serve_forever, daemon=True)
+    thread.start()
+    yield server
+    server.shutdown()
+    server.server_close()
+
+
+def _stub_url(server: ThreadingHTTPServer) -> str:
+    host, port = server.server_address[:2]
+    return f"http://{host}:{port}/v1beta"
+
+
+def _gemini_settings(monkeypatch: pytest.MonkeyPatch, key: str):
+    return _settings(monkeypatch, LLM_MODE="gemini", GOOGLE_API_KEY=key)
+
+
+def test_key_check_accepts_and_sends_key_in_header(
+    monkeypatch: pytest.MonkeyPatch, gemini_stub: ThreadingHTTPServer, sentinel_key: str
+) -> None:
+    settings = _gemini_settings(monkeypatch, sentinel_key)
+    validate_gemini_key(settings, timeout=2, base_url=_stub_url(gemini_stub))
+    ((path, header_key),) = gemini_stub.seen  # type: ignore[attr-defined]
+    assert path == "/v1beta/models/gemini-2.5-flash"
+    assert header_key == sentinel_key
+    assert sentinel_key not in path
+
+
+@pytest.mark.parametrize("status", [400, 401, 403])
+def test_key_check_rejected(
+    monkeypatch: pytest.MonkeyPatch,
+    gemini_stub: ThreadingHTTPServer,
+    sentinel_key: str,
+    status: int,
+) -> None:
+    gemini_stub.status = status  # type: ignore[attr-defined]
+    with pytest.raises(GeminiKeyRejectedError) as info:
+        validate_gemini_key(
+            _gemini_settings(monkeypatch, sentinel_key),
+            timeout=2,
+            base_url=_stub_url(gemini_stub),
+        )
+    assert not leaks_secret(sentinel_key, str(info.value), repr(info.value))
+
+
+def test_key_check_unknown_model(
+    monkeypatch: pytest.MonkeyPatch, gemini_stub: ThreadingHTTPServer, sentinel_key: str
+) -> None:
+    gemini_stub.status = 404  # type: ignore[attr-defined]
+    with pytest.raises(GeminiModelNotFoundError):
+        validate_gemini_key(
+            _gemini_settings(monkeypatch, sentinel_key),
+            timeout=2,
+            base_url=_stub_url(gemini_stub),
+        )
+
+
+@pytest.mark.parametrize("status", [429, 500, 503])
+def test_key_check_server_trouble_is_unavailable(
+    monkeypatch: pytest.MonkeyPatch,
+    gemini_stub: ThreadingHTTPServer,
+    sentinel_key: str,
+    status: int,
+) -> None:
+    gemini_stub.status = status  # type: ignore[attr-defined]
+    with pytest.raises(GeminiUnavailableError):
+        validate_gemini_key(
+            _gemini_settings(monkeypatch, sentinel_key),
+            timeout=2,
+            base_url=_stub_url(gemini_stub),
+        )
+
+
+def test_key_check_without_network_is_unavailable(
+    monkeypatch: pytest.MonkeyPatch,
+    network_attempts: list[tuple[object, ...]],
+    sentinel_key: str,
+) -> None:
+    with pytest.raises(GeminiUnavailableError) as info:
+        validate_gemini_key(_gemini_settings(monkeypatch, sentinel_key), timeout=1)
+    assert network_attempts
+    assert not leaks_secret(sentinel_key, str(info.value), repr(info.value))
+
+
+def test_key_check_timeout_is_unavailable(
+    monkeypatch: pytest.MonkeyPatch, sentinel_key: str
+) -> None:
+    # Accepts the connection (backlog) but never answers: the read times out.
+    silent = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+    silent.bind(("127.0.0.1", 0))
+    silent.listen(1)
+    host, port = silent.getsockname()
+    try:
+        with pytest.raises(GeminiUnavailableError):
+            validate_gemini_key(
+                _gemini_settings(monkeypatch, sentinel_key),
+                timeout=0.3,
+                base_url=f"http://{host}:{port}/v1beta",
+            )
+    finally:
+        silent.close()
