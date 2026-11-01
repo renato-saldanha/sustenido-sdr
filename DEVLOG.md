@@ -118,6 +118,12 @@ Formato de cada entrada:
 - **Resultado / ajuste:** `render --dry-run`, `render` (10 arquivos escritos, com backup) e `verify` com 0 erros e 7 avisos, todos de caminhos que ainda não existem (`.history/`, `examples/`, `eval/reports/`, `tests/eval/` e nomes relativos como `cli/`). O hook de lembrete se calou sozinho, porque `arquitetura.md` já não tem o glob provisório. Escolhi o glob do pacote inteiro, e não um por módulo, para uma regra não deixar de carregar quando nascer um módulo novo (F02 a F13); estreitar fica para quando os módulos existirem. Ficam para o dono, por exigirem a sua permissão ou uma decisão: o `CLAUDE.md` (a frase sobre globs provisórios, a do `settings.json`, a lista de skills e o vocabulário das intenções) e os `# type: ignore` sem checador de tipos no projeto.
 - **Commit:** sem commit das regras, porque `.claude/` está no `.gitignore`; este registro é o que fica no git.
 
+### 1.17 F01 marcado como concluído
+- **O que fiz:** com a PR #10 mergeada (01-11-2026, `06d5f20`), troquei o F01 de `implemented` para `done` no `docs/prd_progress.json`, à mão, com `completed_at`.
+- **Por quê:** o avaliador só grava `done` com veredito `clean`, e o `REPO-IDENTIFIERS-01` (idioma dos identificadores) é manual por contrato, então o veredito nunca chega a `clean` sozinho. O `/implement-and-evaluate-wt` exige dependências em `done` para despachar a onda 2. Eu conferi o item na etapa 1.13 e achei os nomes corretos.
+- **Resultado / ajuste:** relatório de referência: `eval-report-2026-11-01T20-11-05Z.md` (36 PASS, 0 FAIL, 0 BLOCKED, 1 MANUAL aceito pelo dono). Os relatórios avaliam o orçamento antigo de 5 s e não houve nova rodada depois da #10; a ressalva do DNS parado está na spec (item Tempo).
+- **Commit:** ver a PR desta etapa.
+
 ---
 
 ## Decisões técnicas
