@@ -42,13 +42,13 @@ Formato de cada entrada:
 - **O que fiz:** rodei o `/prd-writer` lendo o repositório inteiro (enunciado, manual de políticas, CSVs, README, DEVLOG, CHECKLIST e CLAUDE.md) e respondi a entrevista. Gerei `docs/PRD.md` e `docs/prd_progress.json`: 15 funcionalidades em 7 ondas.
 - **Por quê:** o PRD alimenta o `spec-writer`, o `/init-claude-rules` e o `/implement-and-evaluate`, e antes de qualquer código precisava ter as decisões e as ambiguidades dos materiais resolvidas.
 - **Resultado / ajuste:** o recorte ficou em agente, conversas de exemplo e avaliação automatizada. README, DEVLOG, repositório e envio ficam no CHECKLIST, porque o pipeline não consegue verificá-los e eles têm texto meu (a decisão está na tabela abaixo). Também conferi os números do PRD (preços, PIX, parcelas, promoções, pedidos) contra os CSVs. Uma revisão independente com um agente Opus, só de leitura, apontou 36 achados (3 altos, 16 médios e 17 baixos). Conferi os pontos factuais contra os CSVs e o manual e reescrevi o PRD: 22 linhas de itens (e não 21), horários de teste que caíam no feriado de Finados (02/11/2026), dependências de F01 que faltavam na tabela, alternativas que olham o tipo de corda além do preço, filtro de privacidade que bloquearia "Campo Grande" e "7 dias", telefone mascarado antes de ir ao modelo e ao disco, contador de tentativas também por pedido, só IDs de sessão emitidos pelo servidor e identificadores de código em inglês, como manda o CLAUDE.md. Ver também "Onde a IA errou".
-- **Commit:** _a registrar (alterações ainda fora de commit; vão para uma branch e PR)_
+- **Commit:** `adeebab`
 
 ### 1.6 Modelo por papel nas skills de documentação
 - **O que fiz:** percebi que o PRD tinha sido escrito em Sonnet, porque o `prd-writer` não fixava modelo, e pedi o balanceamento. Fixei `model: opus` no `prd-writer`, no `spec-writer` e no `init-claude-rules`, e o batch do `spec-writer` agora despacha os subagentes com `model: opus`. Implementação, avaliação, correção e conflitos de merge continuam em Sonnet, como no `implement-and-evaluate`.
 - **Por quê:** PRD, spec, plano, contrato e regras são o único material que os subagentes Sonnet leem. Uma lacuna ali se propaga para a implementação e a avaliação, e o volume de tokens dessas etapas é pequeno perto do da implementação.
 - **Resultado / ajuste:** o `model:` do frontmatter vale a partir da próxima sessão. Os revisores (`revisor-de-pr` e outros) continuam `inherit` nos templates, e a decisão sobre usá-los em Opus fica para o `/init-claude-rules`. Um revisor independente antes do push foi considerado como hook em `settings.json` e fica para depois que o agente existir.
-- **Commit:** _a registrar_
+- **Commit:** `e20dfe9`
 
 ---
 
