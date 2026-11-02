@@ -7,11 +7,12 @@ The expected strings are written by hand from the manual v2.1 (§1.2, §3, §4.1
 from __future__ import annotations
 
 import re
+from datetime import time
 from decimal import Decimal
 
-from sustenido_sdr.facts import FactKind, format_brl
+from sustenido_sdr.facts import FactKind, format_brl, format_time
 from sustenido_sdr.policies import PolicyManual
-from sustenido_sdr.store_info import content, shipping
+from sustenido_sdr.store_info import content, shipping, status
 
 ADDRESS = "Rua 14 de Maio, 3200, Centro, Campo Grande/MS, CEP 79202-333"
 WHATSAPP = "(67) 3321-4500"
@@ -25,6 +26,31 @@ PAYMENT_ROWS = (
 )
 # "7 (sete) dias corridos" in the manual is "7 dias corridos" in the facts.
 _SPELLED_NUMBER = re.compile(r" \((?:sete|trinta|noventa)\)")
+HOURS_ROWS = {
+    "Segunda a Sexta-feira": "09:00 às 18:00",
+    "Sábado": "09:00 às 13:00",
+    "Domingo e Feriados": "Fechado",
+}
+MONDAY, SATURDAY, SUNDAY = 0, 5, 6
+
+
+def _as_written(hours: tuple[time, time] | None) -> str:
+    """A day of the weekly rule written like the table of §2."""
+    if hours is None:
+        return "Fechado"
+    return f"{format_time(hours[0])} às {format_time(hours[1])}"
+
+
+def test_weekly_hours_match_manual_rows(manual: PolicyManual) -> None:
+    rows = {row.days: row.hours for row in manual.business_hours}
+    assert rows == HOURS_ROWS
+    weekdays = {_as_written(status.WEEKLY_HOURS[day]) for day in range(MONDAY, SATURDAY)}
+    assert weekdays == {rows["Segunda a Sexta-feira"]}
+    assert _as_written(status.WEEKLY_HOURS[SATURDAY]) == rows["Sábado"]
+    assert _as_written(status.WEEKLY_HOURS[SUNDAY]) == rows["Domingo e Feriados"]
+    text = manual.chunk("2").text
+    for days, hours in rows.items():
+        assert f"{days}: {hours}" in text
 
 
 def test_shipping_constants_match_section_5_1(manual: PolicyManual) -> None:

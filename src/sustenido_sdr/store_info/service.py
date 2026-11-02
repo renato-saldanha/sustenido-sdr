@@ -23,8 +23,10 @@ from sustenido_sdr.store_info.models import (
     ShippingInfo,
     StoreInfoAnswer,
     StoreInfoTopic,
+    StoreStatus,
     UnknownSubject,
 )
+from sustenido_sdr.store_info.status import HOURS_SECTION, store_status
 
 logger = logging.getLogger(__name__)
 
@@ -54,6 +56,10 @@ class StoreInfo:
         self._manual = manual
         self._index = index
         self._clock = clock
+
+    def status(self) -> StoreStatus:
+        """The store status at the instant of the injected clock; neither manual nor index."""
+        return store_status(self._clock.now())
 
     def answer(
         self,
@@ -109,6 +115,7 @@ class StoreInfo:
         facts: list[Fact] = []
         sections: list[str] = []
         info: ShippingInfo | None = None
+        current: StoreStatus | None = None
         for section in self._selected_sections(question, topic):
             if section in shipping.SHIPPING_SECTIONS:
                 if info is None:
@@ -121,6 +128,10 @@ class StoreInfo:
                 continue
             sections.append(section)
             facts.extend(found)
+            if section == HOURS_SECTION:
+                # The status facts come right after the facts of §2 (spec §5, step 5).
+                current = self.status()
+                facts.extend(current.facts)
         no_information = not facts
         return StoreInfoAnswer(
             topic=topic,
@@ -130,7 +141,7 @@ class StoreInfo:
             # The hand-off offer goes with "no information" and only with it.
             offer_handoff=no_information,
             unknown_subject=None,
-            store_status=None,
+            store_status=current,
             shipping=info if any(s in shipping.SHIPPING_SECTIONS for s in sections) else None,
             see_active_promotions=any(s in CAMPAIGN_SECTIONS for s in sections),
         )
