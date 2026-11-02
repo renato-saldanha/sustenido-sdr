@@ -39,6 +39,7 @@ APP_ENV_VARS = (
     "RATE_LIMIT_SESSION_PER_MINUTE",
     "RATE_LIMIT_IP_PER_MINUTE",
     "LOG_LEVEL",
+    "POLICY_MIN_SIMILARITY",
 )
 
 # Read once, before the isolation fixture removes it; only the `live` tests use it.

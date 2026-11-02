@@ -44,6 +44,8 @@ MAX_TCP_PORT = 65535
 DEFAULT_MESSAGE_MAX_CHARS = 1000
 DEFAULT_RATE_LIMIT_SESSION_PER_MINUTE = 20
 DEFAULT_RATE_LIMIT_IP_PER_MINUTE = 60
+# Provisional until the live calibration of F03 (spec §3) fixes the value.
+DEFAULT_POLICY_MIN_SIMILARITY = 0.6
 
 CSV_TABLES = ("products", "categories", "promotions", "customers", "orders", "order_items")
 CSV_FILE_TEMPLATE = "desafio_tecnico_ai_eng - {table}.csv"
@@ -119,6 +121,9 @@ class Settings(BaseSettings):
     rate_limit_session_per_minute: int = Field(default=DEFAULT_RATE_LIMIT_SESSION_PER_MINUTE, ge=1)
     rate_limit_ip_per_minute: int = Field(default=DEFAULT_RATE_LIMIT_IP_PER_MINUTE, ge=1)
     log_level: LogLevel = LogLevel.INFO
+    policy_min_similarity: float = Field(
+        default=DEFAULT_POLICY_MIN_SIMILARITY, ge=0.0, le=1.0, allow_inf_nan=False
+    )
 
     @field_validator("data_dir", "history_dir", mode="before")
     @classmethod
