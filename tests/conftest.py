@@ -92,17 +92,20 @@ def run_cli(
     block_network: bool = True,
     allow_loopback: bool = False,
     command: list[str] | None = None,
+    stdin: bytes | None = None,
     **env: str,
 ) -> CliResult:
     """Run the CLI in a clean environment; stdout and stderr are decoded strictly as UTF-8.
 
     `allow_loopback` keeps the network blocked except for 127.0.0.1, for tests that stand in for a
-    remote service with a local socket."""
+    remote service with a local socket. `stdin` is the standard input as bytes (the chat reads it);
+    without it the process inherits the one of the test run."""
     started = time.monotonic()
     completed = subprocess.run(
         command if command is not None else cli_command(*args),
         cwd=cwd,
         env=_cli_env(block_network, allow_loopback, env),
+        input=stdin,
         capture_output=True,
         timeout=CLI_TIMEOUT_SECONDS,
         check=False,

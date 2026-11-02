@@ -16,6 +16,8 @@ import sys
 from collections.abc import Callable
 from typing import TYPE_CHECKING, Any
 
+from sustenido_sdr.cli.transcript import Transcript, TranscriptWriteError
+from sustenido_sdr.clock import SystemClock
 from sustenido_sdr.config import ConfigError, Settings, load_settings
 from sustenido_sdr.logging import configure_logging
 from sustenido_sdr.startup import StartupError
@@ -35,6 +37,7 @@ HELP_HINT = "Digite /ajuda para ver os comandos."
 FAREWELL = "Até mais! 🎶"
 SESSION_NOT_FOUND_MESSAGE = "Não encontrei essa conversa."
 UNKNOWN_COMMAND_MESSAGE = "Comando desconhecido. Digite /ajuda para ver os comandos."
+TRANSCRIPT_WRITE_MESSAGE = "Não consegui gravar a transcrição em {path}."
 HELP_TITLE = "Comandos:"
 
 COMMAND_NEW = "/novo"
@@ -93,7 +96,19 @@ def _ask_agent(agent: Agent, session_id: str, message: str) -> AgentReply:
         sys.stdout.flush()
 
 
-def _converse(agent: Agent, session_id: str) -> None:
+def _save(transcript: Transcript | None, write: Callable[..., None], *texts: str) -> bool:
+    """Update the transcript, if there is one; a failure is shown and the chat goes on."""
+    if transcript is None:
+        return True
+    try:
+        write(transcript, *texts)
+    except TranscriptWriteError as error:
+        print(TRANSCRIPT_WRITE_MESSAGE.format(path=error.path), file=sys.stderr, flush=True)
+        return False
+    return True
+
+
+def _converse(agent: Agent, session_id: str, transcript: Transcript | None) -> None:
     """The loop: read a line, run a command or answer a message, until the customer leaves."""
     # A terminal echoes the Enter of the customer, so the next output starts a new line; a pipe
     # does not, and the output would continue the prompt line.
@@ -118,6 +133,7 @@ def _converse(agent: Agent, session_id: str) -> None:
             elif text == COMMAND_NEW:
                 session_id = agent.open_session().session_id
                 _say(SESSION_LINE.format(id=session_id))
+                _save(transcript, Transcript.start_session, session_id)
             else:
                 _say(UNKNOWN_COMMAND_MESSAGE)
             continue
@@ -126,6 +142,8 @@ def _converse(agent: Agent, session_id: str) -> None:
         except KeyboardInterrupt:
             return
         _say(f"{REPLY_PREFIX}{reply.text}")
+        # The masked message the agent returns, never the typed line (Regra 10).
+        _save(transcript, Transcript.add_turn, reply.customer_text, reply.text)
 
 
 def _fail(message: str, code: int = EXIT_FAILURE) -> int:
@@ -154,8 +172,15 @@ def run(args: argparse.Namespace, *, agent_factory: AgentFactory | None = None) 
     except (InvalidSessionIdError, SessionNotFoundError):
         # One message for both: for the person typing, malformed and unknown are the same problem.
         return _fail(SESSION_NOT_FOUND_MESSAGE, EXIT_SESSION_NOT_FOUND)
+    transcript = None
+    if args.save is not None:
+        transcript = Transcript(
+            args.save, reference_date=settings.reference_date, clock=SystemClock()
+        )
+        if not _save(transcript, Transcript.start_session, start.session_id):
+            return EXIT_FAILURE
     _say(SESSION_LINE.format(id=start.session_id))
     _say(HELP_HINT)
-    _converse(agent, start.session_id)
+    _converse(agent, start.session_id, transcript)
     _say(FAREWELL)
     return EXIT_OK

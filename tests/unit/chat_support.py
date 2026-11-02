@@ -10,6 +10,7 @@ builds it is swapped, which is the seam the subcommand offers.
 from __future__ import annotations
 
 import io
+import re
 import sys
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
@@ -34,6 +35,26 @@ class ChatResult:
     code: int
     stdout: str
     stderr: str
+
+
+def session_lines(stdout: str) -> list[re.Match[str]]:
+    """The `Sessão: <id> (use --session <id> para retomar)` lines of the output, as matches."""
+    matches = (re.match(SESSION_LINE_PATTERN, line) for line in stdout.splitlines())
+    return [match for match in matches if match]
+
+
+def stored_texts(chat: ChatRunner, session_id: str) -> list[str]:
+    """The text of each message recorded in the history of the session, oldest first."""
+    return [message["text"] for message in chat.harness.messages(session_id)["messages"]]
+
+
+def sessions_on_disk(chat: ChatRunner) -> list[str]:
+    """The IDs of the sessions that have a messages file in the history directory."""
+    return sorted(
+        name.removeprefix("sessions/").removesuffix(".json")
+        for name in chat.harness.files()
+        if not name.endswith(".state.json")
+    )
 
 
 class ScriptedStdin:

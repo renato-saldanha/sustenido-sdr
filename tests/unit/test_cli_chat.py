@@ -19,11 +19,13 @@ from sustenido_sdr.startup import StartupError
 from tests.conftest import DATA_DIR
 from tests.unit.agent.doubles import RaisingChatModel
 from tests.unit.chat_support import (
-    SESSION_LINE_PATTERN,
     ChatRunner,
     InterruptedAgent,
     ScriptedStdin,
     seed_session,
+    session_lines,
+    sessions_on_disk,
+    stored_texts,
 )
 
 HELP_HINT = "Digite /ajuda para ver os comandos."
@@ -35,11 +37,6 @@ DATA_MISSING = (
     "Confira se o arquivo está na pasta de dados."
 )
 SESSION_ID = r"[a-z0-9]{10}"
-
-
-def session_lines(stdout: str) -> list[re.Match[str]]:
-    matches = (re.match(SESSION_LINE_PATTERN, line) for line in stdout.splitlines())
-    return [match for match in matches if match]
 
 
 def test_chat_is_a_subcommand_with_the_session_and_save_options(
@@ -166,18 +163,6 @@ INSTABILITY = (
 )
 INTRODUCTION_START = "Oi! Eu sou a Morgana, assistente virtual da Empório da Música."
 GD20_INSTALLMENTS = "Dá pra parcelar em até 12x de R$ 183,25 sem juros."
-
-
-def stored_texts(chat: ChatRunner, session_id: str) -> list[str]:
-    return [message["text"] for message in chat.harness.messages(session_id)["messages"]]
-
-
-def sessions_on_disk(chat: ChatRunner) -> list[str]:
-    return sorted(
-        name.removeprefix("sessions/").removesuffix(".json")
-        for name in chat.harness.files()
-        if not name.endswith(".state.json")
-    )
 
 
 def agent_not_called(chat: ChatRunner) -> bool:
