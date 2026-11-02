@@ -115,7 +115,9 @@ def test_an_id_with_the_shape_of_an_issued_one_that_was_never_issued_is_not_foun
     assert chat.harness.files() == []
 
 
-def test_start_without_the_key_in_gemini_mode_exits_1(chat: ChatRunner) -> None:
+def test_start_without_the_key_in_gemini_mode_exits_1(
+    chat: ChatRunner, isolated_startup: None
+) -> None:
     result = chat.run_real(LLM_MODE="gemini")
 
     assert result.code == 1
