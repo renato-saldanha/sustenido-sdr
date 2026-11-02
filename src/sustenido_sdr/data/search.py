@@ -47,7 +47,8 @@ STOPWORDS = frozenset(
 )
 
 # Hyphens and apostrophes disappear without leaving a space (`D-28` -> `d28`, `'50s` -> `50s`).
-_GLUED_CHARACTERS = re.compile(r"[-‐-―−'’]")
+_DASHES = f"{chr(0x2010)}-{chr(0x2015)}{chr(0x2212)}"  # U+2010..U+2015 and the minus sign
+_GLUED_CHARACTERS = re.compile(f"[-{_DASHES}'{chr(0x2019)}]")
 _NOT_ALPHANUMERIC = re.compile(r"[^0-9a-z]+")
 
 # Normalized forms (F02 spec §6, Sinônimos de categoria). `cordas` is deliberately absent: it is

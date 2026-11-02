@@ -20,7 +20,7 @@ from tests.unit.data.helpers import (
     set_cell,
 )
 
-REPLACEMENT_CHARACTER = "�"
+REPLACEMENT_CHARACTER = chr(0xFFFD)
 UNREADABLE = (
     "Arquivo de dados não encontrado ou ilegível: {name}. "
     "Confira se o arquivo está na pasta de dados."

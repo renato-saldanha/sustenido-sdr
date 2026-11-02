@@ -10,7 +10,7 @@ from sustenido_sdr.data.models import Availability
 from sustenido_sdr.data.store import DataStore
 from tests.unit.data.helpers import iter_strings, raw_rows
 
-REPLACEMENT_CHARACTER = "�"
+REPLACEMENT_CHARACTER = chr(0xFFFD)
 
 
 def ids(products) -> list[int]:
