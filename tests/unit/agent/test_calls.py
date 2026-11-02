@@ -14,21 +14,7 @@ import pytest
 from sustenido_sdr.agent import calls
 from sustenido_sdr.agent.calls import ModelCallPolicy, ModelUnavailableError
 from sustenido_sdr.router import RouterUnavailableError
-
-
-class FakeTime:
-    """A monotonic clock that only moves when the policy waits."""
-
-    def __init__(self) -> None:
-        self.now = 1000.0
-        self.waits: list[float] = []
-
-    def monotonic(self) -> float:
-        return self.now
-
-    def sleep(self, seconds: float) -> None:
-        self.waits.append(seconds)
-        self.now += seconds
+from tests.unit.agent.doubles import FakeTime
 
 
 def policy_with(fake: FakeTime, **options: float | tuple[float, ...]) -> ModelCallPolicy:
