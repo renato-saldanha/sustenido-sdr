@@ -209,7 +209,7 @@ def test_environment_wins_over_dotenv(monkeypatch: pytest.MonkeyPatch, tmp_path:
 
 
 # Oracle: the calibrated default recorded in the F03 spec (section 3) and in `.env.example`.
-EXPECTED_POLICY_MIN_SIMILARITY = 0.6
+EXPECTED_POLICY_MIN_SIMILARITY = 0.69
 INVALID_POLICY_MIN_SIMILARITY = "Configuração inválida em POLICY_MIN_SIMILARITY. Veja .env.example."
 
 

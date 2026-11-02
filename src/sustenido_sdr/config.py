@@ -44,8 +44,9 @@ MAX_TCP_PORT = 65535
 DEFAULT_MESSAGE_MAX_CHARS = 1000
 DEFAULT_RATE_LIMIT_SESSION_PER_MINUTE = 20
 DEFAULT_RATE_LIMIT_IP_PER_MINUTE = 60
-# Provisional until the live calibration of F03 (spec §3) fixes the value.
-DEFAULT_POLICY_MIN_SIMILARITY = 0.6
+# Midpoint between the best unrelated query (0.6443) and the worst policy query (0.7354) with
+# gemini-embedding-001 on 2026-11-02 (F03 spec §3; measurements in the README).
+DEFAULT_POLICY_MIN_SIMILARITY = 0.69
 
 CSV_TABLES = ("products", "categories", "promotions", "customers", "orders", "order_items")
 CSV_FILE_TEMPLATE = "desafio_tecnico_ai_eng - {table}.csv"
