@@ -159,8 +159,12 @@ def test_a_busy_session_gives_the_busy_error_not_instability(harness: Harness) -
     session_id = harness.introduced()
     agent = harness.with_components(calls=ModelCallPolicy(message_deadline=0.05))
 
+    started = time.monotonic()
     with harness.components.locks.hold(session_id), pytest.raises(SessionBusyError):
         agent.reply(session_id, "oi")
+
+    # The wait for the lock counts in the deadline of the message: it never waits for more.
+    assert time.monotonic() - started < 2.0
 
 
 def test_the_lock_is_released_after_every_turn(harness: Harness) -> None:
