@@ -46,6 +46,20 @@ def test_env_is_gitignored() -> None:
     assert _git("check-ignore", "-q", ".history/x").returncode == 0
 
 
+def test_history_files_are_gitignored() -> None:
+    """SVC/REPO-HISTORY-FILES-01: sessions, state, quarantine and the counter stay out of git."""
+    for path in (
+        ".history/sessions/k3f9a2x7qm.json",
+        ".history/sessions/k3f9a2x7qm.state.json",
+        ".history/sessions/k3f9a2x7qm.json.broken-20261031T100000",
+        ".history/order_attempts.json",
+    ):
+        assert _git("check-ignore", "-q", path).returncode == 0, path
+    tracked = _git("ls-files", ".history")
+    assert tracked.returncode == 0, tracked.stderr
+    assert tracked.stdout.strip() == ""
+
+
 def test_env_example_is_not_ignored() -> None:
     assert _git("check-ignore", "-q", ".env.example").returncode == 1
 
