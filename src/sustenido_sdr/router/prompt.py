@@ -71,6 +71,17 @@ FEW_SHOTS: tuple[FewShot, ...] = (
         _output(["policy"], 0.97, policy_topic="payment"),
     ),
     FewShot(
+        "e dá pra dividir em quantas vezes?",
+        _output(["product"], 0.92, product="Yamaha FG800"),
+        history=(
+            HistoryMessage(role=Role.CUSTOMER, text="quanto custa a Yamaha FG800?"),
+            HistoryMessage(
+                role=Role.ASSISTANT,
+                text="A Yamaha FG800 sai por R$ 1.299,00. No PIX fica R$ 1.234,05.",
+            ),
+        ),
+    ),
+    FewShot(
         "quero saber como está meu pedido",
         _output(["order"], 0.96),
     ),

@@ -67,6 +67,26 @@ def test_few_shots_cover_each_intent_two_intents_reference_and_manipulation() ->
     assert any(shot.output["confidence"] < 0.6 for shot in FEW_SHOTS)
 
 
+def test_few_shots_route_installment_follow_up_after_a_price_to_product() -> None:
+    # A bare "parcelam em quantas vezes?" is policy, but the same question right after a price
+    # quote is about that product's price (Regra 4); the prompt must teach both.
+    follow_ups = [
+        shot
+        for shot in FEW_SHOTS
+        if shot.history
+        and shot.history[-1].role is Role.ASSISTANT
+        and "R$" in shot.history[-1].text
+        and "vezes" in shot.message.casefold()
+    ]
+    assert follow_ups
+    assert all(shot.output["intents"] == ["product"] for shot in follow_ups)
+    assert all(shot.output["product"] for shot in follow_ups)
+    assert any(
+        shot.output["intents"] == ["policy"] and "parcel" in shot.message.casefold()
+        for shot in FEW_SHOTS
+    )
+
+
 def test_few_shot_outputs_are_valid_model_outputs() -> None:
     for shot in FEW_SHOTS:
         parsed = RouterModelOutput.from_model_text(json.dumps(shot.output))
