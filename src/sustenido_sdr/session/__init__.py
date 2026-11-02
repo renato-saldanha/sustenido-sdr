@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from sustenido_sdr.session.chat_history import SessionChatHistory
 from sustenido_sdr.session.errors import (
     HistoryWriteError,
     InvalidSessionIdError,
@@ -9,11 +10,24 @@ from sustenido_sdr.session.errors import (
     SessionError,
     SessionNotFoundError,
 )
+from sustenido_sdr.session.models import (
+    MessageRole,
+    OrderAttempts,
+    SessionState,
+    StoredMessage,
+)
+from sustenido_sdr.session.store import SessionStore
 
 __all__ = [
     "HistoryWriteError",
     "InvalidSessionIdError",
+    "MessageRole",
+    "OrderAttempts",
     "SessionBusyError",
+    "SessionChatHistory",
     "SessionError",
     "SessionNotFoundError",
+    "SessionState",
+    "SessionStore",
+    "StoredMessage",
 ]

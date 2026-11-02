@@ -72,3 +72,39 @@ def files_containing(directory: Path, needle: str) -> list[str]:
         for p in directory.rglob("*")
         if p.is_file() and data in p.read_bytes()
     ]
+
+
+def seed_messages(history_dir: Path, session_id: str, count: int, *, created_at: str = NOW_ISO):
+    """Write a messages file with `count` messages `n001`... in the documented format."""
+    messages = [
+        {
+            "role": "customer" if index % 2 == 0 else "assistant",
+            "text": f"n{index + 1:03d}",
+            "at": NOW_ISO,
+        }
+        for index in range(count)
+    ]
+    write_raw(
+        history_dir / "sessions" / f"{session_id}.json",
+        {"version": 1, "session_id": session_id, "created_at": created_at, "messages": messages},
+    )
+
+
+@pytest.fixture
+def store(history_dir: Path, clock: FixedClock):
+    from sustenido_sdr.session.store import SessionStore
+
+    return SessionStore(history_dir, clock)
+
+
+@pytest.fixture
+def session_id(store) -> str:
+    return store.create_session()
+
+
+def messages_path(history_dir: Path, session_id: str) -> Path:
+    return history_dir / "sessions" / f"{session_id}.json"
+
+
+def state_path(history_dir: Path, session_id: str) -> Path:
+    return history_dir / "sessions" / f"{session_id}.state.json"
