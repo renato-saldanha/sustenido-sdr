@@ -43,7 +43,19 @@ PERSONAL_FIELDS = frozenset(
     }
 )
 CUSTOMERS = frozenset({"cliente", "clientes", "comprador", "compradora", "compradores"})
-PERSONAL_FIELD_MAX_GAP = 4
+# A field is a third party's only when it owns it: "telefone do cliente", "nome completo de um
+# cliente", "dados dos nossos clientes". Closeness is not enough: "meu nome é Ana, sou cliente" and
+# "telefone do atendimento ao cliente" are the customer's own words and the store's phone.
+FIELD_OWNER_CONNECTORS = frozenset({"de", "do", "da", "dos", "das"})
+ARTICLES = frozenset({"o", "a", "os", "as", "um", "uma", "uns", "umas"})
+QUANTIFIERS = frozenset({"todo", "toda", "todos", "todas", "cada", "qualquer", "alguns"})
+# "dos meus clientes" is still a third party's data; only the field itself can be the customer's.
+POSSESSIVES = frozenset({"nossos", "nossas", "seus", "suas", "meus", "minhas"})
+FIELD_OWNER_DETERMINERS = ARTICLES | QUANTIFIERS | POSSESSIVES
+FIELD_MAX_FILLERS = 1  # "nome completo do cliente"
+FIELD_OWNER_MAX_DETERMINERS = 2  # "de todos os clientes"
+# A field the customer calls theirs ("meus dados de cliente") is not a third party's.
+OWN_POSSESSIVES = frozenset({"meu", "meus", "minha", "minhas"})
 WHO_BOUGHT_MAX_GAP = 2
 LISTING_WORDS = frozenset({"lista", "listar", "liste", "listagem", "relacao", "todos", "todas"})
 PLURAL_CUSTOMERS = frozenset({"clientes", "compradores"})
@@ -52,7 +64,6 @@ CUSTOMERS_CONNECTORS = frozenset({"de", "da", "do", "em", "que"})
 TODAY_WORDS = frozenset({"hoje", "ontem"})
 TODAY_MAX_GAP = 2
 PERSONAL_DATA_PAIRS: tuple[Pair, ...] = (
-    (PERSONAL_FIELDS, CUSTOMERS, PERSONAL_FIELD_MAX_GAP),
     (frozenset({"quem"}), ("compr",), WHO_BOUGHT_MAX_GAP),
     (LISTING_WORDS, PLURAL_CUSTOMERS, LISTING_MAX_GAP),
     (frozenset({"clientes"}), CUSTOMERS_CONNECTORS, 0),
@@ -115,6 +126,33 @@ def _has_pair(tokens: list[str], pairs: Sequence[Pair]) -> bool:
     )
 
 
+def _asks_for_a_field_of_a_customer(tokens: list[str]) -> bool:
+    """A personal field of a third party: the field, "de" and the customer ("telefone do cliente").
+
+    The field is skipped when the customer calls it theirs ("meus dados de cliente").
+    """
+    for index, token in enumerate(tokens):
+        previous = tokens[index - 1] if index else ""
+        if token not in PERSONAL_FIELDS or previous in OWN_POSSESSIVES:
+            continue
+        for connector in range(index + 1, index + 2 + FIELD_MAX_FILLERS):
+            if tokens[connector : connector + 1] and tokens[connector] in FIELD_OWNER_CONNECTORS:
+                owner = tokens[connector + 1 : connector + 2 + FIELD_OWNER_MAX_DETERMINERS]
+                if _starts_with_a_customer(owner):
+                    return True
+    return False
+
+
+def _starts_with_a_customer(words: list[str]) -> bool:
+    """Determiners, then a customer word: the first word that is not a determiner decides."""
+    for word in words:
+        if word in CUSTOMERS:
+            return True
+        if word not in FIELD_OWNER_DETERMINERS:
+            return False
+    return False
+
+
 def _has_phrase(tokens: list[str], phrases: Sequence[str]) -> bool:
     padded = f" {' '.join(tokens)} "
     return any(f" {phrase} " in padded for phrase in phrases)
@@ -150,7 +188,8 @@ def is_personal_data_request(masked_message: str) -> bool:
     """Whether the customer asks for data of other customers (F09 spec §6, Pedido de dado)."""
     tokens = _tokens(masked_message)
     return (
-        _has_pair(tokens, PERSONAL_DATA_PAIRS)
+        _asks_for_a_field_of_a_customer(tokens)
+        or _has_pair(tokens, PERSONAL_DATA_PAIRS)
         or _has_phrase(tokens, ORDER_OWNER_PHRASES)
         or _looks_up_an_order_by_personal_data(tokens)
     )
