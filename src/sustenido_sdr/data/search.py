@@ -20,11 +20,34 @@ SEARCH_MAX_CANDIDATES = 5
 
 # Closed list (F02 spec §3, Suposição 5). `e` stays out: it appears glued to models (`110e`).
 STOPWORDS = frozenset(
-    "o a os as um uma uns umas de do da dos das no na nos nas em com pra para por".split()
+    {
+        "o",
+        "a",
+        "os",
+        "as",
+        "um",
+        "uma",
+        "uns",
+        "umas",
+        "de",
+        "do",
+        "da",
+        "dos",
+        "das",
+        "no",
+        "na",
+        "nos",
+        "nas",
+        "em",
+        "com",
+        "pra",
+        "para",
+        "por",
+    }
 )
 
 # Hyphens and apostrophes disappear without leaving a space (`D-28` -> `d28`, `'50s` -> `50s`).
-_GLUED_CHARACTERS = re.compile("[-‐-―−'’]")
+_GLUED_CHARACTERS = re.compile(r"[-‐-―−'’]")
 _NOT_ALPHANUMERIC = re.compile(r"[^0-9a-z]+")
 
 # Normalized forms (F02 spec §6, Sinônimos de categoria). `cordas` is deliberately absent: it is
