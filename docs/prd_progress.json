@@ -123,13 +123,13 @@
         "F01",
         "F03"
       ],
-      "status": "pending",
+      "status": "done",
       "cycles": 0,
       "failure_reason": null,
-      "report_path": null,
-      "started_at": null,
-      "updated_at": "2026-11-01T03:10:00Z",
-      "completed_at": null
+      "report_path": "docs/F08-politicas-e-informacoes-da-loja/eval-report-2026-11-02T13-10-45Z.md",
+      "started_at": "2026-11-02T07:44:50Z",
+      "updated_at": "2026-11-02T13:26:41Z",
+      "completed_at": "2026-11-02T13:26:41Z"
     },
     "F09": {
       "name": "Guardrails de Escopo, Privacidade e Anti-Alucinação",
