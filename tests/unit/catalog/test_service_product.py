@@ -24,9 +24,9 @@ from sustenido_sdr.data.models import Availability
 from sustenido_sdr.data.store import load_data_store
 from sustenido_sdr.facts import FactKind
 from tests.unit.catalog.helpers import (
-    UnusedIndex,
     canonical,
     carries_count,
+    keyword_service,
     labels,
     percent_facts,
     raw_product,
@@ -151,7 +151,7 @@ def test_active_promotions_replace_the_pix(
 def test_promotion_dropped_when_product_is_unavailable(data_copy: Path) -> None:
     # Promotion 12 (product 127) stays active in the copy; only the stock goes to 0.
     set_cell(data_copy, "products", "product_id", 127, "stock_quantity", "0")
-    service = CatalogService(load_data_store(data_copy), UnusedIndex())  # type: ignore[arg-type]
+    service, _ = keyword_service(load_data_store(data_copy))
     _, item = _ask(service, "quanto custa o Kalani KAL-700T?", "Kalani KAL-700T")
     values = canonical(item.facts)
     assert (item.product_id, item.availability) == (127, Availability.OUT_OF_STOCK)

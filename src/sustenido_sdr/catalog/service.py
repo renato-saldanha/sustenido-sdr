@@ -3,13 +3,15 @@
 Decision order: a product named with a single match gets its detailed facts; several candidates
 are `ambiguous`; no candidate is `empty_category` or `not_found`; without a product, a mention of
 a promotion lists the active ones; a category that exists without products is `empty_category`,
-an unknown one without a type qualifier is `not_found`; the rest is a listing.
+an unknown one without a type qualifier is `not_found`; a recommendation cue, or no category,
+price cap or type qualifier at all, is an open question answered through the product index; the
+rest is a listing.
 
-Every value comes from the exact query of F02 (Regra 1); the handler never writes text to the
-customer. The availability is F02's (`Product.availability`), and the stock is only compared with
-the quantity asked, never shown (Regra 3). Zona vermelha: the product path decides the promotion
-cited and the quantity not guaranteed, and the promotions list keeps only available products
-(Regras 3, 5 e 6).
+Every value comes from the exact query of F02 (Regra 1), also in the open question, where the
+index only orders the ids; the handler never writes text to the customer. The availability is
+F02's (`Product.availability`), and the stock is only compared with the quantity asked, never
+shown (Regra 3). Zona vermelha: the product path decides the promotion cited and the quantity not
+guaranteed, and the promotions list keeps only available products (Regras 3, 5 e 6).
 """
 
 from __future__ import annotations
@@ -47,6 +49,7 @@ logger = logging.getLogger(__name__)
 
 LISTING_MAX_ITEMS = 5
 PROMOTIONS_MAX_ITEMS = 5
+OPEN_QUESTION_MAX_ITEMS = 3
 _ELECTRONICS_YES = "yes"
 
 
@@ -111,6 +114,11 @@ class CatalogService:
                 return self._empty(categories)
             if not categories and not cues.has_type_qualifier:
                 return _answer(CatalogOutcome.NOT_FOUND)
+        has_filter = (
+            request.category is not None or request.max_price is not None or cues.has_type_qualifier
+        )
+        if cues.asks_recommendation or not has_filter:
+            return self._open_question(request, categories, cues)
         return self._listing(request, categories, cues)
 
     def _by_name(self, text: str, cues: MessageCues) -> CatalogAnswer:
@@ -129,6 +137,11 @@ class CatalogService:
     def _summary(self, product: Product, role: ItemRole) -> CatalogItem:
         promotion = self._store.active_promotion(product.product_id)
         facts = summary_facts(product, promotion)
+        return CatalogItem(product.product_id, role, product.availability, facts)
+
+    def _detail(self, product: Product, role: ItemRole) -> CatalogItem:
+        promotion = self._store.active_promotion(product.product_id)
+        facts = detail_facts(product, promotion)
         return CatalogItem(product.product_id, role, product.availability, facts)
 
     def _empty(self, categories: tuple[Category, ...]) -> CatalogAnswer:
@@ -153,6 +166,24 @@ class CatalogService:
         products = self._filtered(request, categories, cues)
         items = [self._summary(p, ItemRole.LISTED) for p in products[:LISTING_MAX_ITEMS]]
         return _answer(CatalogOutcome.LISTING, items, total=len(products))
+
+    def _open_question(
+        self, request: CatalogRequest, categories: tuple[Category, ...], cues: MessageCues
+    ) -> CatalogAnswer:
+        """Up to 3 available products, in order of similarity to the message, that also pass the
+        exact filters. The index only orders the ids; every fact comes from the store (Regra 1).
+        There is no similarity threshold: the router already decided this is a product question."""
+        eligible = {p.product_id: p for p in self._filtered(request, categories, cues)}
+        suggested = []
+        for product_id in self._index.ranked_ids(request.message):
+            product = eligible.get(product_id)
+            if product is None:
+                continue
+            suggested.append(product)
+            if len(suggested) == OPEN_QUESTION_MAX_ITEMS:
+                break
+        items = [self._detail(p, ItemRole.SUGGESTED) for p in suggested]
+        return _answer(CatalogOutcome.OPEN_QUESTION, items)
 
     def _promotions(self) -> CatalogAnswer:
         """The active promotions of available products, never the manual's campaigns (Regra 6)."""

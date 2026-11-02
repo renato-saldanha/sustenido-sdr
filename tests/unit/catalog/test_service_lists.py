@@ -14,7 +14,7 @@ from sustenido_sdr.catalog.models import CatalogAnswer, CatalogOutcome, CatalogR
 from sustenido_sdr.catalog.service import CatalogService
 from sustenido_sdr.data.models import Availability
 from sustenido_sdr.data.store import load_data_store
-from tests.unit.catalog.helpers import UnusedIndex, canonical, labels, percent_facts
+from tests.unit.catalog.helpers import canonical, keyword_service, labels, percent_facts
 from tests.unit.data.helpers import raw_rows, set_cell
 
 CAMPAIGNS = (
@@ -193,7 +193,7 @@ def test_promotions_list_has_no_campaign_percent(service: CatalogService) -> Non
 
 def test_promotions_list_skips_unavailable_products(data_copy: Path) -> None:
     set_cell(data_copy, "products", "product_id", 127, "stock_quantity", "0")
-    service = CatalogService(load_data_store(data_copy), UnusedIndex())  # type: ignore[arg-type]
+    service, _ = keyword_service(load_data_store(data_copy))
     answer = service.answer(CatalogRequest("tem desconto?"))
     assert [item.product_id for item in answer.items] == [121, 90, 94]
     assert (answer.total, answer.remaining) == (3, 0)
