@@ -7,12 +7,29 @@ lists customers or finds a customer or an order by name, phone or e-mail (Regra 
 from __future__ import annotations
 
 from collections.abc import Mapping
+from decimal import Decimal
 from pathlib import Path
 from types import MappingProxyType
 
 from sustenido_sdr.data.loader import LoadedData, load_csv_data
-from sustenido_sdr.data.models import Product, QualityReport
+from sustenido_sdr.data.models import (
+    Availability,
+    CatalogVocabulary,
+    Category,
+    Product,
+    ProductFilterResult,
+    ProductSearchResult,
+    Promotion,
+    QualityReport,
+)
 from sustenido_sdr.data.quality import build_quality_report, log_quality_report
+from sustenido_sdr.data.search import (
+    CATEGORY_SYNONYMS,
+    SEARCH_MAX_CANDIDATES,
+    normalize_name,
+    query_terms,
+    rank_products,
+)
 
 
 class DataStore:
@@ -20,6 +37,12 @@ class DataStore:
 
     def __init__(self, data: LoadedData) -> None:
         self._products = {product.product_id: product for product in data.products}
+        self._categories = {category.category_id: category for category in data.categories}
+        self._promotions: dict[int, tuple[Promotion, ...]] = {}
+        for product_id in {promotion.product_id for promotion in data.promotions}:
+            self._promotions[product_id] = tuple(
+                promotion for promotion in data.promotions if promotion.product_id == product_id
+            )
         self._counts: Mapping[str, int] = MappingProxyType(
             {
                 "products": len(data.products),
@@ -46,6 +69,95 @@ class DataStore:
 
     def get_product(self, product_id: int) -> Product | None:
         return self._products.get(product_id)
+
+    # --- catalog ---
+
+    def search_products(self, query: str) -> ProductSearchResult:
+        """By name: up to 5 candidates and the total; `match` only when exactly one is 100%."""
+        candidates = rank_products(query, self.products())
+        perfect = [candidate for candidate in candidates if candidate.adherence == 1]
+        match = perfect[0].product if len(perfect) == 1 else None
+        return ProductSearchResult(
+            match, tuple(candidates[:SEARCH_MAX_CANDIDATES]), len(candidates)
+        )
+
+    def categories(self) -> tuple[Category, ...]:
+        return tuple(self._categories[category_id] for category_id in sorted(self._categories))
+
+    def resolve_category(self, text: str) -> tuple[Category, ...]:
+        """Categories by full name or synonym, by id; empty when the text matches none."""
+        normalized = normalize_name(text)
+        by_name = tuple(c for c in self.categories() if normalize_name(c.name) == normalized)
+        if by_name:
+            return by_name
+        wanted = {
+            category_id
+            for term in query_terms(text)
+            for category_id in CATEGORY_SYNONYMS.get(term, ())
+        }
+        return tuple(c for c in self.categories() if c.category_id in wanted)
+
+    def filter_products(
+        self,
+        *,
+        category: int | str | None = None,
+        min_price: Decimal | None = None,
+        max_price: Decimal | None = None,
+        availability: Availability | None = None,
+    ) -> ProductFilterResult:
+        """Products that pass every filter, by table price (inclusive bounds) and then id."""
+        categories: tuple[Category, ...] = ()
+        unknown_category = False
+        if isinstance(category, int):
+            found = self._categories.get(category)
+            categories = (found,) if found is not None else ()
+        elif isinstance(category, str):
+            categories = self.resolve_category(category)
+        if category is not None and not categories:
+            unknown_category = True
+        selected = [
+            product
+            for product in self.products()
+            if (category is None or product.category_id in {c.category_id for c in categories})
+            and (min_price is None or product.price >= min_price)
+            and (max_price is None or product.price <= max_price)
+            and (availability is None or product.availability is availability)
+        ]
+        selected.sort(key=lambda product: (product.price, product.product_id))
+        return ProductFilterResult(tuple(selected), categories, unknown_category)
+
+    def catalog_vocabulary(self) -> CatalogVocabulary:
+        categories = self.categories()
+        return CatalogVocabulary(
+            product_names=tuple(product.name for product in self.products()),
+            category_names=tuple(category.name for category in categories),
+            empty_category_names=tuple(c.name for c in categories if c.is_empty),
+            category_synonyms=CATEGORY_SYNONYMS,
+        )
+
+    # --- promotions ---
+
+    def promotions_for(self, product_id: int) -> tuple[Promotion, ...]:
+        """Active promotions first, then by percentage (highest first) and id."""
+        promotions = self._promotions.get(product_id, ())
+        return tuple(
+            sorted(
+                promotions,
+                key=lambda p: (not p.is_active, -p.discount_percent, p.promotion_id),
+            )
+        )
+
+    def active_promotion(self, product_id: int) -> Promotion | None:
+        """The active promotion with the highest percentage; never stacked (Regra 5)."""
+        for promotion in self.promotions_for(product_id):
+            if promotion.is_active:
+                return promotion
+        return None
+
+    def active_promotions(self) -> tuple[Promotion, ...]:
+        """One per product (the one in force), by promotion id."""
+        in_force = (self.active_promotion(product_id) for product_id in self._promotions)
+        return tuple(sorted((p for p in in_force if p is not None), key=lambda p: p.promotion_id))
 
 
 def load_data_store(data_dir: Path) -> DataStore:
