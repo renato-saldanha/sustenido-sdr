@@ -117,6 +117,14 @@ def leaks_secret(secret: str, *texts: str) -> bool:
     return any(window in text for text in texts for window in secret_windows(secret))
 
 
+@pytest.fixture(scope="session")
+def policy_pages() -> tuple[str, ...]:
+    """The text of each page of the versioned manual, extracted once (read-only)."""
+    from sustenido_sdr.policies import extract_pdf_pages
+
+    return extract_pdf_pages(DATA_DIR / "políticas_da_loja.pdf")
+
+
 @pytest.fixture(autouse=True)
 def isolated_env(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> Path:
     """No application variable from the shell and no project .env: work from a temp dir."""
