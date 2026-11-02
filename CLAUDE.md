@@ -74,7 +74,7 @@ Pontos que exigem tratamento ou cuidado (verificados nos dados):
 
 ## Workflow de IA em `.claude/`
 
-O diretório `.claude/skills/` traz skills reaproveitáveis do dono (PRD → spec → implementação → avaliação), em pt-BR: `prd-writer`, `init-claude-rules`, `spec-writer`, `implement-feature`, `evaluator`, `fix-eval-failures`, `implement-and-evaluate`, `implement-and-evaluate-wt` (ondas paralelas em worktrees, só Windows com Windows Terminal + Git Bash) e `resolve-merge-conflicts`. Modelo fixo por papel: Sonnet como base, Opus só no planejamento. O PRD está em `docs/PRD.md` (15 funcionalidades em 7 ondas, progresso em `docs/prd_progress.json`). O `settings.json` só libera os scripts de `implement-and-evaluate-wt`.
+O diretório `.claude/skills/` traz skills reaproveitáveis do dono (PRD → spec → implementação → avaliação), em pt-BR: `prd-writer`, `init-claude-rules`, `spec-writer`, `implement-feature`, `evaluator`, `fix-eval-failures`, `implement-and-evaluate`, `implement-and-evaluate-wt` (ondas paralelas em worktrees, só Windows com Windows Terminal + Git Bash) e `resolve-merge-conflicts`. Modelo fixo por papel: Sonnet como base, Opus só no planejamento. O PRD está em `docs/PRD.md` (14 funcionalidades em 6 ondas, progresso em `docs/prd_progress.json`). O `settings.json` só libera os scripts de `implement-and-evaluate-wt`.
 
 ### Regras e agentes (`.claude/rules/` e `.claude/agents/`)
 

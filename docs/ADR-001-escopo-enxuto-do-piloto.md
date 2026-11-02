@@ -64,7 +64,7 @@ Entregar o piloto como **uma fatia vertical completa e enxuta**: o agente funcio
 
 **Positivas**
 - O agente fica utilizável pela CLI na onda 4 (F05), e não na 6.
-- Reduz o caminho crítico de 7 ondas para 5, mais a API opcional.
+- Reduz o caminho crítico de 7 ondas para 6 (o F14 depende do F13), com a API opcional na onda 5 (contagem corrigida na regeneração do PRD, 02-11-2026).
 - Cada corte vira justificativa do README ("o que eu faria com mais tempo"), o que o desafio pede.
 
 **Negativas e riscos**
@@ -103,8 +103,8 @@ As Regras 22 e 23 pedem uma PR e uma revisão independente por funcionalidade. �
 
 | Documento | Situação | Ação |
 |---|---|---|
-| `docs/PRD.md` (§4, §6 F10/F12/F13/F14/F15, §7, §8) e `docs/prd_progress.json` | Pendente | Regenerar pelo `prd-writer` (a regra `documentacao.md` proíbe editar IDs, dependências e ondas à mão), depois os specs das funcionalidades afetadas. |
-| `.claude/rules/limites-criticos.md` | Pendente | Marcar as metas adiadas, pelo rascunho e `render`. |
+| `docs/PRD.md` (§4, §6 F10/F12/F13/F14/F15, §7, §8) e `docs/prd_progress.json` | **Feito em 02-11-2026** pelo `prd-writer` (F10 `removed`, 6 ondas) | Regenerar pelo `prd-writer` (a regra `documentacao.md` proíbe editar IDs, dependências e ondas à mão), depois os specs das funcionalidades afetadas. |
+| `.claude/rules/limites-criticos.md` | **Feito em 02-11-2026**, pelo rascunho e `render` (seção "Metas adiadas (ADR-001)") | Marcar as metas adiadas, pelo rascunho e `render`. |
 | `CLAUDE.md` | **Feito em 02-11-2026**, com a permissão do dono | Interface "CLI no mesmo processo, com API opcional", idioma da entrega, processo por onda, roteador de 6 intenções e a seção "Guardrails de escopo". |
 | `.claude/rules/documentacao.md` e `.claude/agents/revisor-de-documentacao.md` | **Feito em 02-11-2026**, pelo rascunho e `render` | Exceção de idioma: a entrega ao avaliador é em inglês. |
 | `README.md` | Pendente | Escrever em inglês, com as decisões desta ADR em "Known limitations". |
