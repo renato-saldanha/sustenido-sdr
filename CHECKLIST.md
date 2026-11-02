@@ -41,7 +41,7 @@ Padrão de cada item:
   - **Origem:** desafio, "Entregáveis" item 1
 
 - [ ] **8. Envio por e-mail dentro do prazo**
-  - **Critério:** link do repositório respondendo o e-mail do processo, sem alterações no repositório após a data e hora de entrega. Prazo: fim do segundo dia útil depois de 31-10-2026, às 23:59, ou seja, **terça 03-11-2026** (se Finados, 02-11, conta como dia útil) ou **quarta 04-11-2026** (se não conta); fuso não informado; **confirmar com a recrutadora** (tatielle.rodrigues@artefact.com). O planejamento usa terça como meta e quarta como folga ([ADR-001](docs/ADR-001-escopo-enxuto-do-piloto.md))
+  - **Critério:** link do repositório respondendo o e-mail do processo, sem alterações no repositório após a data e hora de entrega. Prazo: fim do segundo dia útil depois de 31-10-2026, às 23:59, ou seja, **terça 03-11-2026** (se Finados, 02-11, conta como dia útil) ou **quarta 04-11-2026** (se não conta); fuso não informado; **confirmar com a recrutadora** (contato no e-mail do processo, fora do git). O planejamento usa terça como meta e quarta como folga ([ADR-001](docs/ADR-001-escopo-enxuto-do-piloto.md))
   - **Origem:** desafio, "Como Entregar"; e-mail do processo seletivo
 
 - [ ] **9. PDF em inglês enviado pelo Google Forms**
