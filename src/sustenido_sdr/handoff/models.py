@@ -29,7 +29,6 @@ ORDER_ID_MIN = 1
 ORDER_ID_MAX = 999999
 SUMMARY_MIN_CHARS = 1
 RECORD_SUMMARY_MAX_CHARS = 300
-RECORD_STATUS_OPEN = "open"
 
 SessionId = Annotated[str, StringConstraints(pattern=SESSION_ID_PATTERN)]
 OrderId = Annotated[int, Field(strict=True, ge=ORDER_ID_MIN, le=ORDER_ID_MAX)]
@@ -86,10 +85,13 @@ class HandoffRecord(BaseModel):
 
     @field_validator("created_at", mode="before")
     @classmethod
-    def _created_at_is_an_offset_iso_string(cls, value: object) -> datetime:
-        if not isinstance(value, str):
-            raise ValueError("created_at must be an ISO 8601 string")
-        parsed = datetime.fromisoformat(value)
+    def _created_at_is_an_instant_with_offset(cls, value: object) -> datetime:
+        if isinstance(value, datetime):
+            parsed = value
+        elif isinstance(value, str):
+            parsed = datetime.fromisoformat(value)
+        else:
+            raise ValueError("created_at must be a datetime or an ISO 8601 string")
         if parsed.utcoffset() is None:
             raise ValueError("created_at needs a UTC offset")
         return parsed
