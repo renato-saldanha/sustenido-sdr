@@ -23,7 +23,7 @@ from sustenido_sdr.catalog.pricing import (
     pix_price,
     promotional_price,
 )
-from sustenido_sdr.data.models import Availability, Product, Promotion
+from sustenido_sdr.data.models import Availability, Category, Product, Promotion
 from sustenido_sdr.data.store import record_source
 from sustenido_sdr.facts import Fact, FactKind
 
@@ -41,6 +41,8 @@ AVAILABILITY_PHRASES: Mapping[Availability, str] = MappingProxyType(
 # Never "já passou" nor a promise of return: an inactive promotion may be a future one (Regra 5).
 INACTIVE_PROMOTION_PHRASE = "não está ativa no momento"
 QUANTITY_NOT_GUARANTEED_PHRASE = "quantidade não garantida"
+# Never a promise of restocking (PRD §6 F06).
+EMPTY_CATEGORY_PHRASE = "categoria sem produtos"
 
 # Spec keys of the data and their labels; any other key keeps its own name.
 SPEC_LABELS: Mapping[str, str] = MappingProxyType(
@@ -181,4 +183,13 @@ def quantity_not_guaranteed_fact(product: Product) -> Fact:
         "quantidade pedida",
         QUANTITY_NOT_GUARANTEED_PHRASE,
         _product_source(product),
+    )
+
+
+def empty_category_facts(category: Category) -> tuple[Fact, Fact]:
+    """A category that exists without products: its name and `categoria sem produtos`."""
+    source = record_source("categories", category.category_id)
+    return (
+        _fact(FactKind.NAME, "categoria", category.name, source),
+        _fact(FactKind.STOCK, "situação da categoria", EMPTY_CATEGORY_PHRASE, source),
     )
