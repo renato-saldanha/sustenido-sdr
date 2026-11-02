@@ -1,7 +1,7 @@
 # ADR-001: Escopo enxuto do piloto para o prazo do desafio
 
 - **Data:** 02-11-2026
-- **Status:** Aceita pelo dono em 02-11-2026, como está (seção 8). Só o prazo segue a confirmar com a recrutadora.
+- **Status:** Aceita pelo dono em 02-11-2026, como está (seção 8). Só o prazo e o campo de upload do Forms seguem a confirmar com a recrutadora.
 - **Responsável pela decisão:** dono do projeto.
 - **Fontes:** e-mail do processo seletivo (`.claude/email.md`, fora do git), `docs/desafio_tecnico_ai_eng_artefact.pdf`, `docs/PRD.md`, `docs/prd_progress.json`, `DEVLOG.md` e o histórico do Git.
 
@@ -21,7 +21,7 @@
 ### 1.2 Onde o projeto está
 
 - Só o F01 está implementado (`status: done`). O `src/` tem cerca de 1.230 linhas. F02, F03, F04, F10 e F11 têm spec, plano e contrato, sem código. F05 a F09 e F12 a F15 não têm nem spec.
-- O F01 levou cerca de 16 h corridas entre o início (01-11, 03:15) e o merge final (01-11, 19:05): 4 PRs, 87 commits na história do repositório, e a maior parte do tempo foi em ciclos de avaliação e revisão independente (DEVLOG 1.9 a 1.17). O gargalo é o ritual de processo (Regras 22 e 23), não a escrita do código.
+- O F01 levou cerca de 16 h corridas entre o início (01-11, 03:15) e o merge final (01-11, 19:05): 4 PRs e 79 commits até o merge da PR #11, e a maior parte do tempo foi em ciclos de avaliação e revisão independente (DEVLOG 1.9 a 1.17). O gargalo é o ritual de processo (Regras 22 e 23), não a escrita do código.
 - Restam 14 funcionalidades em 6 ondas. Com o mesmo ritual por funcionalidade, elas não cabem em 1 a 2 dias.
 
 ### 1.3 Onde o PRD está acima do que o desafio avalia
@@ -55,22 +55,22 @@ Entregar o piloto como **uma fatia vertical completa e enxuta**: o agente funcio
 
 ## 4. O que não muda
 
-- As **zonas vermelhas** (`.claude/rules/zonas-vermelhas.md`) mantêm o comportamento: consulta de pedido em dois níveis, dados pessoais, preço e promoção, disponibilidade, validador e prompts. O corte tira funcionalidades inteiras, não afrouxa a proteção das que ficam.
-- As 16 regras invioláveis continuam valendo. Nenhuma é violada pelo corte: a Regra 16 e a exceção da Regra 10 ficam sem uso, porque não há registro de encaminhamento.
+- As **zonas vermelhas** (`.claude/rules/zonas-vermelhas.md`) mantêm o comportamento: consulta de pedido em dois níveis, dados pessoais, preço e promoção, disponibilidade, validador e prompts. O corte tira funcionalidades inteiras e não afrouxa a proteção das que ficam, com uma exceção: o validador do F09 deixa de conferir URL, rastreio e nome de produto no piloto (§3, F09), o que afrouxa a zona do validador nesses três tipos de valor. A Regra 2 foi alinhada a isso, e o desvio aguarda a confirmação explícita do dono.
+- As 16 regras invioláveis continuam valendo, com três ajustes de texto pelo rascunho e `render` em 02-11-2026: a Regra 2 sem URL, rastreio e nome de produto (desvio a confirmar pelo dono); a Regra 10 sem a exceção do contato em `handoffs.jsonl`; e a Regra 16 descrevendo a mensagem fixa do F05, sem registro.
 - TDD (Regra 21) e a evidência de pronto (Regra 17).
 - Branch e PR para tudo, sem push direto na `main` (Regra 22).
 
 ## 5. Consequências
 
 **Positivas**
-- O agente fica utilizável pela CLI na onda 4 (F05), e não na 6.
+- O agente fica utilizável pela CLI na onda 5 (F13, logo depois do F05), e não na 6.
 - Reduz o caminho crítico de 7 ondas para 6 (o F14 depende do F13), com a API opcional na onda 5 (contagem corrigida na regeneração do PRD, 02-11-2026).
 - Cada corte vira justificativa do README ("o que eu faria com mais tempo"), o que o desafio pede.
 
 **Negativas e riscos**
 - A CLI no mesmo processo muda o PRD (F13 consumia F12). O contrato de F13 e o de F12 ainda não existem, então não há retrabalho em spec.
 - Os limites de `limites-criticos.md` dos itens cortados (taxa, concorrência, encaminhamento, avaliação) ficam como metas adiadas.
-- O critério "mais de 40 casos" do PRD §4 não será cumprido; precisa sair do PRD ou ser marcado como adiado.
+- O critério "mais de 40 casos" do PRD §4 não será cumprido; precisa sair do PRD ou ser marcado como adiado. Resolvido na regeneração do PRD (02-11-2026): cerca de 12 casos golden e 6 adversariais.
 - Risco de prazo continua: mesmo enxuto, são 9 funcionalidades a implementar. Gatilho de corte adicional: se na terça às 12:00 o F05 não estiver integrado, o F06 perde as alternativas e o F08 perde o "aberto agora".
 
 ## 6. Processo (desvio proposto das Regras 22 e 23)
@@ -109,3 +109,7 @@ As Regras 22 e 23 pedem uma PR e uma revisão independente por funcionalidade. �
 | `.claude/rules/documentacao.md` e `.claude/agents/revisor-de-documentacao.md` | **Feito em 02-11-2026**, pelo rascunho e `render` | Exceção de idioma: a entrega ao avaliador é em inglês. |
 | `README.md` | Pendente | Escrever em inglês, com as decisões desta ADR em "Known limitations". |
 | `DEVLOG.md` e `CHECKLIST.md` | **Atualizados** na entrega desta ADR e na aprovação | Etapas 1.19 e 1.20, prazo e itens 9 e 10. |
+| `.claude/rules/` e `.claude/agents/` (8 arquivos e mais 3 na segunda rodada) | **Feito em 02-11-2026**, em duas rodadas do `render`, com conferência de fontes por agente novo | Regras 2, 10, 16 e 19, zonas vermelhas, `core`, `arquitetura`, `integracoes`, `dados`, `ia-e-prompts` e dois agentes revisores alinhados ao PRD novo. |
+| Specs de F01, F04 e F11 (citam o F10 entre os consumidores) | **Feito em 02-11-2026**, na PR da onda 2 (#26) | Tirar o F10 das listas de consumidores. |
+| `README.md` (limitações) | Pendente; gatilho: reescrita em inglês (§7) | Registrar também: comparação entre produtos sem resposta definida (o F04 ainda roteia para `product`) e o limite de 1 a 1000 caracteres só na API opcional. |
+| `DEVLOG.md` (tabela de decisões) | **Feito em 02-11-2026** | Linhas substituídas pela ADR marcadas como tal. |

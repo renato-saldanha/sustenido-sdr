@@ -29,7 +29,7 @@
 - Regras da verificação de pedido: conferência do telefone, bloqueio após 3 tentativas, bloqueio de 30 minutos por pedido, expiração da verificação (30 minutos) e do `pending_order_id` (10 minutos). O F11 guarda os contadores e as datas-horas sem interpretá-los (F07).
 - Extração e máscara do telefone antes do modelo (F04); o F11 reaplica a máscara só como defesa na gravação.
 - Montagem do turno, decisão do que gravar, entrega da resposta quando a gravação falha e uso das 6 mensagens mais recentes pelo roteador (F05, F04).
-- Comandos `/novo` e `--session` da CLI (F13); `handoffs.jsonl` (F10).
+- Comandos `/novo` e `--session` da CLI (F13).
 - Expiração e anonimização do histórico em disco (PRD §7).
 - Trava entre processos: o piloto roda a API em um único processo (ver §3).
 
