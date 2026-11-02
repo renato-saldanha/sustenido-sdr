@@ -38,8 +38,8 @@ pytestmark = pytest.mark.live
 
 MIN_LABELED_CASES = 40
 # Spacing between calls for a per-minute quota; `ROUTER_LIVE_MIN_INTERVAL_SECONDS=0` turns it off.
-# Test-only setting. The whole module needs about 85 calls: the free tier of gemini-2.5-flash
-# allows 20 requests per day (checked on 2026-11-01), so a full run needs a paid key.
+# Test-only setting. The whole module needs about 85 calls: the free tier of gemini-2.5-flash, the
+# default chat model until 2026-11-02, allowed 20 requests per day (checked on 2026-11-01).
 INTERVAL_VARIABLE = "ROUTER_LIVE_MIN_INTERVAL_SECONDS"
 DEFAULT_MIN_INTERVAL_SECONDS = 6.5
 

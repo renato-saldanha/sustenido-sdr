@@ -89,7 +89,7 @@ def test_gemini_mode_builds_with_configured_models(
     chat = build_chat_model(settings, temperature=0.2)
     embeddings = build_embeddings(settings)
     assert isinstance(chat, ChatGoogleGenerativeAI)
-    assert chat.model == "gemini-2.5-flash"
+    assert chat.model == "gemini-3.1-flash-lite"
     assert chat.temperature == pytest.approx(0.2)
     assert isinstance(embeddings, GoogleGenerativeAIEmbeddings)
     assert embeddings.model == "gemini-embedding-001"
@@ -163,7 +163,7 @@ def test_key_check_goes_through_the_sdk_not_hand_written_http(
     settings = _gemini_settings(monkeypatch, sentinel_key)
     validate_gemini_key(settings, timeout=2, base_url=_stub_url(gemini_stub))
     ((path, _),) = gemini_stub.seen  # type: ignore[attr-defined]
-    assert path == "/v1beta/models/gemini-2.5-flash"
+    assert path == "/v1beta/models/gemini-3.1-flash-lite"
     assert sentinel_key not in path
 
 
