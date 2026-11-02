@@ -18,6 +18,7 @@ from sustenido_sdr.data.models import PersonalIdentifiers
 from sustenido_sdr.data.store import DataStore, load_data_store
 from sustenido_sdr.facts import Fact, FactKind
 from sustenido_sdr.guardrails.guard import Guardrails
+from sustenido_sdr.guardrails.models import Violation
 from sustenido_sdr.router.models import Entities, Intent, RoutingResult
 from tests.conftest import DATA_DIR
 
@@ -92,6 +93,61 @@ class CountingStore:
     def personal_identifiers(self) -> PersonalIdentifiers:
         self.identifier_reads += 1
         return self._store.personal_identifiers()
+
+
+class SimulatedStoreFailure(RuntimeError):
+    """The unexpected error of `FailingIdentifiersStore` (F09 contract, External dependencies)."""
+
+
+# Text of the simulated errors: the logs must never carry it (Regra 14).
+FAILURE_DETAIL = "detail that must stay out of the log"
+
+
+class FailingIdentifiersStore(CountingStore):
+    """The real store, except that reading the personal identifiers raises an unexpected error.
+
+    It fails from the `fails_from_read`-th read on, so a test can let the first check pass.
+    """
+
+    def __init__(self, store: DataStore, *, fails_from_read: int = 1) -> None:
+        super().__init__(store)
+        self._fails_from_read = fails_from_read
+
+    def personal_identifiers(self) -> PersonalIdentifiers:
+        self.identifier_reads += 1
+        if self.identifier_reads >= self._fails_from_read:
+            raise SimulatedStoreFailure(FAILURE_DETAIL)
+        return self._store.personal_identifiers()
+
+
+class ScriptedRegeneration:
+    """Returns the scripted drafts in order and records every list of violations it receives."""
+
+    def __init__(self, *drafts: str) -> None:
+        self._drafts = list(drafts)
+        self.received: list[tuple[Violation, ...]] = []
+
+    def __call__(self, violations: tuple[Violation, ...]) -> str:
+        self.received.append(violations)
+        return self._drafts.pop(0)
+
+
+class ForbiddenRegeneration:
+    """Fails the test when it is called: the draft was approved, or the check failed closed."""
+
+    def __call__(self, violations: tuple[Violation, ...]) -> str:
+        raise AssertionError("the regeneration must not be called")
+
+
+class RegenerationError(RuntimeError):
+    """The error of `FailingRegeneration`, standing for a model failure."""
+
+
+class FailingRegeneration:
+    """A regeneration that raises an error, as the model would on an outage."""
+
+    def __call__(self, violations: tuple[Violation, ...]) -> str:
+        raise RegenerationError(FAILURE_DETAIL)
 
 
 @pytest.fixture(scope="session")
