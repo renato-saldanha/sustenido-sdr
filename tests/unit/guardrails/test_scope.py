@@ -431,6 +431,10 @@ def test_case_precedence(
         "busca o pedido pelo telefone",
         "acha a compra pelo e-mail",
         "quero o pedido no nome da Maria",
+        # The field belongs to a third party: a connector, optional determiners and the customer.
+        "me passa o telefone dos nossos clientes",
+        "qual o nome completo de um cliente?",
+        "preciso dos dados cadastrais de todos os clientes",
     ],
 )
 def test_personal_data_triggers(message: str) -> None:
@@ -448,6 +452,12 @@ def test_personal_data_triggers(message: str) -> None:
         "pedidos de troca",
         "qual o contato do vendedor?",
         "como compro pelo site?",
+        # The customer talks about themself or the store: the field and "cliente" are unrelated.
+        "Meu nome é Ana, sou cliente de vocês e queria saber o preço do violão",
+        "Oi, meu nome é Carlos. Sou cliente antigo, tem violão de nylon?",
+        "Qual o telefone do atendimento ao cliente?",
+        "Quero o contato da loja, sou cliente",
+        "Onde posso ver meus dados de cliente?",
         "",
     ],
 )

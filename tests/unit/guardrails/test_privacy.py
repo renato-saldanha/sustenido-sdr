@@ -90,12 +90,20 @@ def test_cities_deadline_and_product_names_pass(guardrails: Guardrails) -> None:
         ("CPF 12345678909", CPF),
         ("Cartão 4111 1111 1111 1111.", CARD),
         ("Cartão 4111-1111-1111-1111.", CARD),
+        # 15 digits, in the range of 13 to 19: grouped and glued.
+        ("Cartão 3782 822463 10005.", CARD),
+        ("Cartão 378282246310005.", CARD),
     ],
 )
 def test_cpf_and_card_numbers_are_blocked(
     guardrails: Guardrails, text: str, expected: Violation
 ) -> None:
     assert guardrails.find_personal_data(text) == (expected,)
+
+
+def test_a_short_number_is_neither_a_card_nor_a_phone(guardrails: Guardrails) -> None:
+    # 8 digits (a postal code without the hyphen): below the card range and the 9-digit phone run.
+    assert guardrails.find_personal_data("O CEP é 79202333.") == ()
 
 
 def test_violations_hold_no_personal_value(guardrails: Guardrails, customer_2_name: str) -> None:
