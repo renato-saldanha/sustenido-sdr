@@ -194,7 +194,15 @@ class DataStore:
         return phones_match(customer.phone, normalize_phone(phone))
 
     def personal_identifiers(self) -> PersonalIdentifiers:
-        """Three unlinked sets, for the output filter to recognize a leak (F09)."""
+        """Three unlinked sets, for the output filter to recognize a leak (F09).
+
+        Red zone (Regras 8, 10, 11 and 14). Only the F09 output filter may call this: it
+        matches the sets against the reply and discards them at once. The values returned are
+        customer personal data (full names, e-mails, phones) and must never reach a log, the
+        model (prompt or fact block), a reply, a file, the history or the session state. The
+        `repr` and `str` of the result show counts only, so an accidental print or log line
+        does not leak, but that is a safety net, not permission to pass the object around.
+        """
         customers = self._customers.values()
         return PersonalIdentifiers(
             full_names=frozenset(customer.name for customer in customers),
