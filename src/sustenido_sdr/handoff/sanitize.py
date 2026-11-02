@@ -29,35 +29,140 @@ WITH_COUNTRY_CODE_LENGTHS = (12, 13)
 
 # A protocol must survive untouched: its 8 date digits plus the sequence read as a card or phone.
 _PROTOCOL_RE = re.compile(r"(?<!\w)ENC-[0-9]{8}-[0-9]{4}(?![0-9])")
-# Keyword, optional `:`, `=`, `é` or `eh`, then the next chunk without spaces. Trailing
-# punctuation stays outside the removed value.
-_PASSWORD_RE = re.compile(
-    r"(?<!\w)(?P<keyword>senha|password|pin|cvv|cvc|código de segurança)(?!\w)"
-    r"(?P<separator>\s*[:=]\s*|\s+(?:é|eh)\s+|\s+)"
-    r"(?P<value>[^\s.,;:!?]\S*)",
+# A password keyword is a trigger: everything after it up to the end of the sentence is the value
+# (the customer may write "minha senha foi abc12345 ok" or a quoted phrase with spaces).
+_PASSWORD_KEYWORD_RE = re.compile(
+    r"(?<!\w)(?:senha|password|pin|cvv|cvc|c[óo]digo\s+de\s+seguran[çc]a)(?!\w)",
     re.IGNORECASE,
 )
-_TRAILING_PUNCTUATION_RE = re.compile(r"[.,;:!?]+$")
-# 13 to 19 digits, at most one space, hyphen or dot between two digits, no digit glued around.
-_CARD_RE = re.compile(r"(?<![0-9])[0-9](?:[ .-]?[0-9]){12,18}(?![0-9])")
-_CPF_RE = re.compile(r"(?<![0-9])(?:[0-9]{3}\.[0-9]{3}\.[0-9]{3}-[0-9]{2}|[0-9]{11})(?![0-9])")
+# End of sentence: a newline, or . ! ? followed by a space or the end of the text.
+_SENTENCE_END_RE = re.compile(r"\n|[.!?]+(?=\s|$)")
+# Kept in front of the mark so the summary still reads "senha: [removido]" or "pin é [removido]".
+_PASSWORD_LEAD_RE = re.compile(r"\s*(?:[:=]\s*|(?:é|eh)\s+)?", re.IGNORECASE)
+# Connectors between two keywords ("senha abc123 e o cvv 987") stay outside the first value.
+_CONNECTORS_TAIL_RE = re.compile(
+    r"(?:\s+(?:e|ou|o|a|meu|minha|também|tambem|do|da|de))*\s*$", re.IGNORECASE
+)
+_TRAILING_CHARS = " \t\r\n.,;:!?"
+_CLAUSE_PUNCTUATION = ",;:.!?"
+_DIGIT_RUN_RE = re.compile(r"[0-9]+")
+# Digit runs split only by this are one number written with odd separators ("4111 - 1111").
+_NUMBER_SEPARATOR_RE = re.compile(r"[ .-]{1,3}")
+CARD_MIN_DIGITS = 13
+CARD_MAX_DIGITS = 19
+# A CPF written in groups has at most this many groups, none with a single digit.
+CPF_MAX_GROUPS = 4
+CPF_MIN_GROUP_DIGITS = 2
+CPF_FIRST_GROUP_DIGITS = 3
 _EMAIL_CONTACT_RE = re.compile(
     r"[\w.%+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}",
 )
 _PHONE_CHARS_RE = re.compile(r"[0-9\s()\-.+]+")
 
 
-def _remove_password(match: re.Match[str]) -> str:
-    value = match["value"]
-    trailing = _TRAILING_PUNCTUATION_RE.search(value)
-    tail = trailing.group(0) if trailing else ""
-    return f"{match['keyword']}{match['separator']}{REMOVED_MARK}{tail}"
+def _remove_passwords(segment: str) -> str:
+    """Replace what follows each password keyword, up to the end of its sentence."""
+    pieces: list[str] = []
+    position = 0
+    while True:
+        keyword = _PASSWORD_KEYWORD_RE.search(segment, position)
+        if keyword is None:
+            break
+        pieces.append(segment[position : keyword.end()])
+        start = keyword.end()
+        sentence_end = _SENTENCE_END_RE.search(segment, start)
+        end = sentence_end.start() if sentence_end else len(segment)
+        following = _PASSWORD_KEYWORD_RE.search(segment, start, end)
+        if following is not None:
+            end = following.start()
+        region = segment[start:end]
+        pieces.append(_replace_password_value(region, has_following_keyword=following is not None))
+        position = end
+    pieces.append(segment[position:])
+    return "".join(pieces)
+
+
+def _replace_password_value(region: str, *, has_following_keyword: bool) -> str:
+    # Trailing spaces and punctuation (and, before another keyword, connectors such as " e o ")
+    # are not part of the value and stay where they are.
+    value_end = len(region.rstrip(_TRAILING_CHARS))
+    if has_following_keyword:
+        connectors = _CONNECTORS_TAIL_RE.search(region, 0, value_end)
+        if connectors is not None:
+            value_end = connectors.start()
+    lead = _PASSWORD_LEAD_RE.match(region, 0, value_end)
+    value_start = lead.end() if lead else 0
+    if value_start >= value_end or region[value_start] in _CLAUSE_PUNCTUATION:
+        # The keyword ended its clause ("esqueci minha senha, preciso trocar"): no value.
+        return region
+    return region[:value_start] + REMOVED_MARK + region[value_end:]
+
+
+def _is_cpf_written_in_groups(groups: list[str]) -> bool:
+    """Eleven digits split by separators: a CPF, unless they have the shape of a phone number."""
+    if len(groups) == 1:
+        return True
+    if len(groups) > CPF_MAX_GROUPS or min(len(group) for group in groups) < CPF_MIN_GROUP_DIGITS:
+        return False
+    # A first group of 2 digits is an area code: a phone, unless the check digits say CPF.
+    return len(groups[0]) >= CPF_FIRST_GROUP_DIGITS or _is_valid_cpf("".join(groups))
+
+
+def _remove_card_and_cpf_numbers(segment: str) -> str:
+    """Remove card (13 to 19 digits) and CPF (11 digits) numbers, whatever the separators.
+
+    Digit runs split only by 1 to 3 spaces, hyphens or dots are read as one number, and the
+    longest sequence of groups that fits a card wins. A lone run of 12 or of 20+ digits is neither.
+    """
+    runs = list(_DIGIT_RUN_RE.finditer(segment))
+    pieces: list[str] = []
+    position = 0
+    index = 0
+    while index < len(runs):
+        last = _last_run_of_sensitive_number(segment, runs, index)
+        if last is None:
+            index += 1
+            continue
+        pieces.append(segment[position : runs[index].start()])
+        pieces.append(REMOVED_MARK)
+        position = runs[last].end()
+        index = last + 1
+    pieces.append(segment[position:])
+    return "".join(pieces)
+
+
+def _last_run_of_sensitive_number(
+    segment: str, runs: list[re.Match[str]], first: int
+) -> int | None:
+    """The index of the last digit run of a card or CPF that starts at `first`, or None."""
+    total = len(runs[first].group(0))
+    card_last: int | None = None
+    cpf_last: int | None = None
+    current = first
+    while True:
+        if CARD_MIN_DIGITS <= total <= CARD_MAX_DIGITS:
+            card_last = current
+        if total == CPF_DIGITS:
+            cpf_last = current
+        if current + 1 >= len(runs) or total >= CARD_MAX_DIGITS:
+            break
+        gap = segment[runs[current].end() : runs[current + 1].start()]
+        if not _NUMBER_SEPARATOR_RE.fullmatch(gap):
+            break
+        current += 1
+        total += len(runs[current].group(0))
+    if card_last is not None:
+        return card_last
+    if cpf_last is not None:
+        groups = [match.group(0) for match in runs[first : cpf_last + 1]]
+        if _is_cpf_written_in_groups(groups):
+            return cpf_last
+    return None
 
 
 def _sanitize_segment(segment: str) -> str:
-    segment = _PASSWORD_RE.sub(_remove_password, segment)
-    segment = _CARD_RE.sub(REMOVED_MARK, segment)
-    segment = _CPF_RE.sub(REMOVED_MARK, segment)
+    segment = _remove_passwords(segment)
+    segment = _remove_card_and_cpf_numbers(segment)
     return mask_email(mask_phone(segment))
 
 

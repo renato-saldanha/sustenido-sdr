@@ -45,6 +45,53 @@ def test_card_numbers_13_to_19_digits_are_removed(card: str) -> None:
     assert sanitize_summary(f"Cartão {card} no site.") == "Cartão [removido] no site."
 
 
+@pytest.mark.parametrize(
+    ("text", "expected"),
+    [
+        ("cpf 123 456 789 09", "cpf [removido]"),
+        ("cpf 123.456.789 09", "cpf [removido]"),
+        ("meu cpf: 123 456 789-09", "meu cpf: [removido]"),
+        ("cpf 123456.78909", "cpf [removido]"),
+        ("cpf 123456789 09 ok", "cpf [removido] ok"),
+        ("cpf 123  456  789  09", "cpf [removido]"),
+        ("CPF 12345678909. 2 violões", "CPF [removido]. 2 violões"),
+    ],
+)
+def test_cpf_with_irregular_separators_is_removed(text: str, expected: str) -> None:
+    assert sanitize_summary(text) == expected
+
+
+@pytest.mark.parametrize(
+    ("text", "expected"),
+    [
+        ("cartão 4111  1111  1111  1111 ok", "cartão [removido] ok"),
+        ("cartão 4111 - 1111 - 1111 - 1111 ok", "cartão [removido] ok"),
+        ("cartão 4111-1111 1111.1111 ok", "cartão [removido] ok"),
+        ("cartão 3782 822463 10005 ok", "cartão [removido] ok"),
+    ],
+)
+def test_card_with_irregular_separators_is_removed(text: str, expected: str) -> None:
+    assert sanitize_summary(text) == expected
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "Pedido 8, protocolo ENC-20260219-0007, total R$ 3.450,00 em 12x.",
+        "Pedidos 1 2 3 4 e itens 5 6 7 8 9 10.",
+        "Previsão 2026-02-28 e CEP 79202-333.",
+        "Pedido 12 34 56 chegou.",
+        "Total R$ 1.234.567,89 no pedido 20.",
+    ],
+)
+def test_irregular_separator_rules_do_not_touch_ordinary_numbers(text: str) -> None:
+    assert sanitize_summary(text) == text
+
+
+def test_phone_with_spaces_is_masked_not_taken_for_a_cpf() -> None:
+    assert sanitize_summary("Me liga no 67 99789-0123 ok") == "Me liga no (67) *****-0123 ok"
+
+
 def test_twelve_digits_are_neither_card_nor_cpf() -> None:
     assert sanitize_summary("Código 123456789012 do lote.") == "Código 123456789012 do lote."
 
@@ -55,13 +102,48 @@ def test_twelve_digits_are_neither_card_nor_cpf() -> None:
         ("senha: abc123", "senha: [removido]"),
         ("Minha senha: abc123 e o cvv 987.", "Minha senha: [removido] e o cvv [removido]."),
         ("Password=xyz", "Password=[removido]"),
-        ("o pin é 4321, ok", "o pin é [removido], ok"),
+        ("o pin é 4321, ok", "o pin é [removido]"),
         ("código de segurança 123!", "código de segurança [removido]!"),
         ("CVC eh 555;", "CVC eh [removido];"),
     ],
 )
 def test_password_value_after_keyword_is_removed(text: str, expected: str) -> None:
     assert sanitize_summary(text) == expected
+
+
+@pytest.mark.parametrize(
+    ("text", "expected"),
+    [
+        ("minha senha foi abc12345 ok", "minha senha [removido]"),
+        ("minha senha era 123456", "minha senha [removido]"),
+        ("senha do site: Zz9!x", "senha [removido]"),
+        ("a minha password is hunter2", "a minha password [removido]"),
+        ('senha "abc def"', "senha [removido]"),
+        ("o codigo de seguranca 123", "o codigo de seguranca [removido]"),
+        ("Código de Segurança é 123 4", "Código de Segurança é [removido]"),
+        ("senha: abc def ghi. Depois eu ligo.", "senha: [removido]. Depois eu ligo."),
+        ("senha: abc123\nPedido 8 atrasou", "senha: [removido] Pedido 8 atrasou"),
+        ("senha foi abc123 e o pin 4321", "senha [removido] e o pin [removido]"),
+        ("o pin do cartão é 1234 e a senha é abc", "o pin [removido] e a senha é [removido]"),
+    ],
+)
+def test_password_keyword_removes_the_value_up_to_the_end_of_the_sentence(
+    text: str, expected: str
+) -> None:
+    assert sanitize_summary(text) == expected
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "Esqueci minha senha.",
+        "Esqueci minha senha, preciso trocar.",
+        "Não lembro da senha!",
+        "O pino do violão quebrou.",
+    ],
+)
+def test_password_keyword_without_a_value_keeps_the_text(text: str) -> None:
+    assert sanitize_summary(text) == text
 
 
 def test_password_keyword_needs_word_boundary() -> None:
