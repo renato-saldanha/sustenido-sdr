@@ -133,7 +133,7 @@ Escolhas que o PRD não responde, tomadas pela Política de Aceite Automático d
 10. Coluna obrigatória ausente e CSV estruturalmente malformado impedem a partida, com mensagem que cita o arquivo (falhar fechado, `.claude/rules/integracoes.md`). Coluna a mais é ignorada. *(Partial PRD specifications)*
 11. Telefone normalizado aceita 11 dígitos (DDD e celular) ou 9 dígitos (celular sem DDD); remove `55` na frente de 13 dígitos e um `0` de tronco na frente de 12. Outro tamanho não confere com ninguém. Os 50 telefones dos dados têm 11 dígitos, DDD 67, e os 9 finais também são únicos. *(Partial PRD specifications)*
 12. Empate de percentual entre promoções ativas do mesmo produto: vale a de menor `promotion_id`. A lista das promoções ativas segue a ordem de `promotion_id` (127, 121, 90, 94). `promotions_for` devolve as ativas primeiro, depois por percentual decrescente e por id. *(Partial PRD specifications)*
-13. O F02 não esconde promoção ativa de produto indisponível: a regra "promoção só em produto `available`" é do F06 (Regra 5), que recebe a disponibilidade junto. *(Technical decisions with a clear recommendation)*
+13. O F02 não esconde promoção ativa de produto indisponível: a regra "promoção só em produto `available`" é do F06 (Regra 5), que recebe a disponibilidade junto. O mesmo vale para `stock_quantity`, que o F02 devolve também de produto que não é `available` e que o F06 e o F09 nunca revelam (Regra 3); ver §5 Lembretes para os consumidores. *(Technical decisions with a clear recommendation)*
 14. O primeiro nome é o primeiro token do campo `name`, como está no CSV ("Ana Carolina Ferreira" → "Ana"). E-mails são comparados sem diferenciar maiúsculas. *(Partial PRD specifications)*
 15. A linha nova do `check` fica depois de `Relógio` e antes de `Inicialização concluída.`, porque o registro é feito depois das verificações do F01. As contagens da linha são as de registros aproveitados (depois dos descartes). *(Technical decisions with a clear recommendation)*
 16. O relatório de qualidade sai no log (stderr) em toda partida com os dados reais, então o comando `check` deixa de ter stderr vazio. O item `CLI-CHECK-01` do contrato do F01 ("stderr está vazio") fica desatualizado, e o teste `test_check_succeeds_in_fake_mode` do F01 passa a esperar a linha nova e a aceitar só as linhas WARNING do relatório. Proposta (responsável: dono): regenerar o contrato do F01 com o spec-writer depois do merge do F02, ou registrar a divergência no DEVLOG. *(Technical decisions with a clear recommendation; divergência documentada)*
@@ -296,6 +296,14 @@ Todas as colunas são lidas como texto, com as pontas aparadas. Regra geral: vio
 | `order_items` | `quantity` | `int` | ≥ 1 | descarta |
 
 Colunas obrigatórias: `products` (`product_id`, `price_brl`, `name`, `category_id`, `description`, `stock_quantity`, `status`, `specs`), `categories` (`category_id`, `name`, `description`), `promotions` (`promotion_id`, `product_id`, `discount_percent`, `description`, `is_active`), `customers` (`customer_id`, `name`, `phone`, `email`), `orders` (`order_id`, `customer_id`, `order_date`, `status`, `total_brl`, `payment_method`, `tracking_code`, `estimated_delivery`, `notes`), `order_items` (`order_id`, `quantity`, `product_id`). Ignoradas: `products.created_at` e `customers.city`.
+
+### Lembretes para os consumidores (F06 e F09)
+
+A camada de dados devolve o que está nos CSVs e não esconde nada por conta da disponibilidade. Quem redige a resposta precisa fazer isso:
+
+- **Estoque (Regra 3):** `Product.stock_quantity` vem preenchido também para produto que não é `available` (o 136 é `discontinued` com estoque 13, o 130 é `coming_soon` com estoque 2). O F06 e o F09 nunca levam a quantidade ao bloco de fatos nem à resposta; só a `availability` vai adiante.
+- **Promoção (Regra 5):** `active_promotion` e `active_promotions` devolvem a promoção ativa mesmo de produto que não é `available`. Com os dados atuais as 4 ativas (127, 121, 90 e 94) são de produtos `available`, mas isso é coincidência dos dados, não garantia. O F06 só aplica promoção a produto `available` e, quando aplica, mostra preço original, percentual e preço promocional, sem somar o PIX.
+- **Identificadores pessoais:** `personal_identifiers()` é exclusivo do filtro de saída do F09 (ver a docstring).
 
 Contagens esperadas (`EXPECTED_ROW_COUNTS`, linhas lidas antes dos descartes): `products` 65, `categories` 9, `promotions` 25, `customers` 50, `orders` 20, `order_items` 22.
 

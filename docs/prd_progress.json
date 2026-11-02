@@ -23,13 +23,13 @@
       "dependencies": [
         "F01"
       ],
-      "status": "pending",
+      "status": "done",
       "cycles": 0,
       "failure_reason": null,
-      "report_path": null,
-      "started_at": null,
-      "updated_at": "2026-11-01T02:22:53Z",
-      "completed_at": null
+      "report_path": "docs/F02-tratamento-e-consulta-de-dados/eval-report-2026-11-02T01-25-20Z.md",
+      "started_at": "2026-11-02T01:24:00Z",
+      "updated_at": "2026-11-02T01:30:52Z",
+      "completed_at": "2026-11-02T01:30:52Z"
     },
     "F03": {
       "name": "Índice Vetorial de Políticas",
