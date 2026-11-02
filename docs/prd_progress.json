@@ -140,13 +140,13 @@
         "F02",
         "F04"
       ],
-      "status": "pending",
+      "status": "done",
       "cycles": 0,
       "failure_reason": null,
-      "report_path": null,
-      "started_at": null,
-      "updated_at": "2026-11-01T03:10:00Z",
-      "completed_at": null
+      "report_path": "docs/F09-guardrails-de-escopo-privacidade-e-anti-alucinacao/eval-report-2026-11-02T13-33-39Z.md",
+      "started_at": "2026-11-02T07:59:48Z",
+      "updated_at": "2026-11-02T13:53:56Z",
+      "completed_at": "2026-11-02T13:53:56Z"
     },
     "F10": {
       "name": "Encaminhamento para a Equipe",
