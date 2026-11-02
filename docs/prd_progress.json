@@ -156,13 +156,13 @@
       "dependencies": [
         "F01"
       ],
-      "status": "pending",
+      "status": "done",
       "cycles": 0,
       "failure_reason": null,
-      "report_path": null,
-      "started_at": null,
-      "updated_at": "2026-11-01T03:10:00Z",
-      "completed_at": null
+      "report_path": "docs/F10-encaminhamento-para-a-equipe/eval-report-2026-11-02T01-26-45Z.md",
+      "started_at": "2026-11-02T01:12:44Z",
+      "updated_at": "2026-11-02T01:27:31Z",
+      "completed_at": "2026-11-02T01:27:31Z"
     },
     "F11": {
       "name": "Histórico e Estado de Sessão",
