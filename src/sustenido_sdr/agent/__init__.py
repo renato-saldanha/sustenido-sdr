@@ -4,6 +4,7 @@ Nothing is read or written at import time. The session errors of F11 are re-expo
 reach the caller of `Agent` unchanged (the CLI shows "Não encontrei essa conversa." for them).
 """
 
+from sustenido_sdr.agent.assembly import start_agent
 from sustenido_sdr.agent.models import AgentReply, ReplyStatus, SessionStart, Source
 from sustenido_sdr.agent.pipeline import Agent, AgentComponents
 from sustenido_sdr.agent.texts import INSTABILITY_MESSAGE
@@ -26,4 +27,5 @@ __all__ = [
     "SessionNotFoundError",
     "SessionStart",
     "Source",
+    "start_agent",
 ]
