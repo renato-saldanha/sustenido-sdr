@@ -10,9 +10,9 @@ from __future__ import annotations
 
 import re
 
+from sustenido_sdr.handoff.models import SUMMARY_MAX_CHARS
 from sustenido_sdr.logging import mask_email, mask_phone
 
-SUMMARY_MAX_CHARS = 300
 REMOVED_MARK = "[removido]"
 EMPTY_SUMMARY_TEXT = "Resumo não informado."
 ELLIPSIS = "…"

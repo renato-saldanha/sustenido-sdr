@@ -136,7 +136,7 @@ Este spec foi gerado sem entrevista, pela Política de Aceite Automático do `sp
 |-----------|--------------|---------|---------------------|
 | `src/sustenido_sdr/handoff/__init__.py` | New | API pública do encaminhamento | Reexporta `HandoffService`, `build_handoff_service`, `HandoffRequest`, `HandoffOutcome`, `HandoffOutcomeStatus`, `HandoffReason` e os textos fixos |
 | `src/sustenido_sdr/handoff/models.py` | New | Tipos | Enums `HandoffReason` e `HandoffOutcomeStatus`; `HandoffRequest` (entrada imutável, validada na criação); `HandoffRecord` (esquema da linha do arquivo); `HandoffOutcome` (resultado imutável, com a propriedade `registered`) |
-| `src/sustenido_sdr/handoff/sanitize.py` | New | Higienização | `sanitize_summary(text)` e `normalize_contact(text)` com as regras da §6; constantes `SUMMARY_MAX_CHARS`, `REMOVED_MARK` e `EMPTY_SUMMARY_TEXT` |
+| `src/sustenido_sdr/handoff/sanitize.py` | New | Higienização | `sanitize_summary(text)` e `normalize_contact(text)` com as regras da §6; constantes `REMOVED_MARK` e `EMPTY_SUMMARY_TEXT`; usa `SUMMARY_MAX_CHARS`, definida em `models.py` |
 | `src/sustenido_sdr/handoff/store.py` | New | Arquivo de encaminhamentos | `HandoffStore`: cria o diretório, obtém a trava com espera máxima, lê e valida as linhas, renomeia o arquivo corrompido, grava em temporário e troca; função de troca injetável na construção (mecanismo de teste); `HandoffStoreError` para falhas de E/S e de trava |
 | `src/sustenido_sdr/handoff/service.py` | New | Regras do encaminhamento | `HandoffService.request(request)`: confirmação, deduplicação com anexo de contato, sequência do dia, fatos, resultado de falha e logs sem dado pessoal; `build_handoff_service(settings, clock)`; textos fixos e limites nomeados no topo do módulo |
 
@@ -272,7 +272,7 @@ O F10 não expõe HTTP nem CLI. O contrato público é a interface Python consum
 | `CONTACT_QUESTION` | `Quer deixar um telefone ou e-mail pra gente te chamar?` | PRD §6 F10, Experience |
 | `FAILURE_MESSAGE` | `Não consegui registrar agora. Chama a equipe no WhatsApp (67) 3321-4500 que eles resolvem.` | PRD §6 F10, Error Handling |
 | `STORE_WHATSAPP` | `(67) 3321-4500` | CLAUDE.md; manual §7 |
-| `SUMMARY_MAX_CHARS` | `300` | PRD §6 F10; `limites-criticos.md` |
+| `SUMMARY_MAX_CHARS` (em `models.py`, usada por `sanitize.py` e pelo esquema do registro) | `300` | PRD §6 F10; `limites-criticos.md` |
 | `DEDUP_WINDOW` | 10 minutos | PRD §6 F10; `limites-criticos.md` |
 | `LOCK_TIMEOUT_SECONDS` | `5` | decisão 14 |
 | `MAX_DAILY_SEQUENCE` | `9999` | decisão 12 |

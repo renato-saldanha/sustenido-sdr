@@ -28,7 +28,7 @@ PROTOCOL_SEQUENCE_LENGTH = 4
 ORDER_ID_MIN = 1
 ORDER_ID_MAX = 999999
 SUMMARY_MIN_CHARS = 1
-RECORD_SUMMARY_MAX_CHARS = 300
+SUMMARY_MAX_CHARS = 300
 
 SessionId = Annotated[str, StringConstraints(pattern=SESSION_ID_PATTERN)]
 OrderId = Annotated[int, Field(strict=True, ge=ORDER_ID_MIN, le=ORDER_ID_MAX)]
@@ -60,9 +60,10 @@ class HandoffRequest(BaseModel):
 
     session_id: SessionId
     reason: HandoffReason
-    summary: str
+    # Free text from the customer and a personal contact: never shown by repr or str.
+    summary: str = Field(repr=False)
     order_id: OrderId | None = None
-    contact: str | None = None
+    contact: str | None = Field(default=None, repr=False)
     confirmed: bool = Field(default=False, strict=True)
 
 
@@ -77,7 +78,7 @@ class HandoffRecord(BaseModel):
     reason: HandoffReason
     summary: Annotated[
         str,
-        StringConstraints(min_length=SUMMARY_MIN_CHARS, max_length=RECORD_SUMMARY_MAX_CHARS),
+        StringConstraints(min_length=SUMMARY_MIN_CHARS, max_length=SUMMARY_MAX_CHARS),
     ]
     order_id: OrderId | None = None
     contact: str | None = None

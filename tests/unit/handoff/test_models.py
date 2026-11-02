@@ -181,3 +181,18 @@ def test_outcome_defaults_and_immutability() -> None:
     assert outcome.contact_recorded is False
     with pytest.raises(ValidationError):
         outcome.protocol = "x"  # type: ignore[misc]
+
+
+def test_request_repr_does_not_show_summary_or_contact() -> None:
+    request = _request(summary="Cliente pediu retorno urgente", contact="(67) 99789-0123")
+    shown = repr(request) + str(request)
+    assert "retorno urgente" not in shown
+    assert "99789" not in shown
+
+
+def test_summary_limit_is_defined_once_and_shared_with_sanitize() -> None:
+    from sustenido_sdr.handoff import models, sanitize
+
+    assert models.SUMMARY_MAX_CHARS == 300
+    assert sanitize.SUMMARY_MAX_CHARS is models.SUMMARY_MAX_CHARS
+    assert not hasattr(models, "RECORD_SUMMARY_MAX_CHARS")
