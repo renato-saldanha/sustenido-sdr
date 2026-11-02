@@ -35,7 +35,7 @@
    Inicialização concluída.
    ```
 
-   O manual de políticas é lido e conferido na partida (se não for a versão 2.1, o `check` encerra com código 1 dizendo o que diverge), e o índice de políticas é montado com os embeddings do Gemini (ou do dublê, no modo `fake`). Essas duas verificações têm orçamento próprio de 3 s e 20 s, além dos 5 s da validação; com a chave real, o `check` inteiro leva cerca de 4 s.
+   O manual de políticas é lido e conferido na partida (se não for a versão 2.1, o `check` encerra com código 1 dizendo o que diverge), e o índice de políticas é montado com os embeddings do Gemini (ou do dublê, no modo `fake`). Essas duas verificações têm orçamento próprio de 3 s e 20 s, além dos 5 s da validação. O limite de 5 s vale para as verificações do F01 até a linha do relógio no caso feliz, não para o comando inteiro. O tempo do `check` completo com a chave real (índice incluído) não foi medido de forma independente: a medição da implementação (cerca de 4,2 s, com a linha do relógio em 1,9 a 2,0 s) é anterior à correção do prazo da PR #23 e não foi repetida, porque medir exige a chave e a rede.
 
    Qualquer problema encerra com código 1 e uma mensagem em português, como `Faltou definir GOOGLE_API_KEY no arquivo .env (veja .env.example).` ou `Arquivo de dados não encontrado ou ilegível: <arquivo>. Confira se o arquivo está na pasta de dados.`. A chave nunca aparece na saída nem no log. No modo `gemini`, a verificação da chave faz uma chamada leve ao Gemini e precisa de rede.
 
