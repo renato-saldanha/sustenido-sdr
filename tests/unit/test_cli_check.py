@@ -10,6 +10,7 @@ from pathlib import Path
 import pytest
 
 from tests.conftest import NO_NETWORK_SITE_DIR, leaks_secret, run_cli
+from tests.unit.data.helpers import drop_column, set_cell
 
 # Oracle: lines and messages copied from the F01 spec (section 5) and the contract.
 FAKE_LINES = [
@@ -17,8 +18,21 @@ FAKE_LINES = [
     "Chave do Gemini: não exigida no modo fake",
     "Dados: 6 arquivos CSV e o PDF de políticas encontrados",
     "Relógio: 31/10/2026 10:00 (REFERENCE_DATE)",
+    # F02: the data check runs after the F01 ones (F02 spec §5).
+    "Dados carregados: 65 produtos, 9 categorias, 25 promoções, 50 clientes, "
+    "20 pedidos e 22 itens de pedido (6 avisos de qualidade no log)",
     "Inicialização concluída.",
 ]
+QUALITY_CODES = [
+    "order_total_mismatch",
+    "status_stock_conflict",
+    "order_with_coming_soon_product",
+    "empty_category",
+    "active_promotions",
+    "duplicate_email",
+]
+# Oracle: the ids the PRD names for each anomaly (PRD §6 F02).
+QUALITY_IDS = ["3, 20", "96, 130, 136", "3, 14", "6, 7, 8", "127, 121, 90, 94", "11, 43"]
 DONE = "Inicialização concluída."
 MISSING_KEY = "Faltou definir GOOGLE_API_KEY no arquivo .env (veja .env.example)."
 UNREADABLE_ENV = "Arquivo .env ilegível. Salve-o em UTF-8."
@@ -37,8 +51,58 @@ def test_check_succeeds_in_fake_mode(tmp_path: Path, data_copy: Path) -> None:
     result = run_cli(tmp_path, "check", LLM_MODE="fake", REFERENCE_DATE="2026-10-31")
     assert result.returncode == 0, result.stderr
     assert result.stdout.splitlines() == FAKE_LINES
-    assert result.stderr == ""
+    # F02: the quality report of the data goes to the log, which is stderr; nothing else does.
+    stderr_lines = result.stderr.splitlines()
+    assert len(stderr_lines) == 6
+    assert all(" WARNING " in line and "Data quality [" in line for line in stderr_lines)
     assert result.elapsed <= MAX_SECONDS
+
+
+def test_check_reports_data_quality_on_stderr(tmp_path: Path, data_copy: Path) -> None:
+    result = run_cli(tmp_path, "check", LLM_MODE="fake", REFERENCE_DATE="2026-10-31")
+    lines = result.stderr.splitlines()
+    assert len(lines) == 6
+    for line, code, ids in zip(lines, QUALITY_CODES, QUALITY_IDS, strict=True):
+        assert "WARNING sustenido_sdr.data.quality" in line
+        assert f"Data quality [{code}]" in line
+        assert ids in line
+    assert "ERROR" not in result.stderr
+    assert "Traceback" not in result.stderr
+    # No personal data of any customer, not even masked: e-mail or phone in any format.
+    customers = (data_copy / "desafio_tecnico_ai_eng - customers.csv").read_text(encoding="utf-8")
+    assert "@" not in result.stderr
+    for row in customers.splitlines()[1:]:
+        _, name, phone, *_ = row.split(",")
+        digits = "".join(char for char in phone if char.isdigit())
+        assert name not in result.stderr
+        assert digits not in "".join(char for char in result.stderr if char.isdigit())
+
+
+def test_check_with_invalid_specs_still_succeeds(tmp_path: Path, data_copy: Path) -> None:
+    set_cell(data_copy, "products", "product_id", 95, "specs", '{"top": ')
+    result = run_cli(tmp_path, "check", LLM_MODE="fake", REFERENCE_DATE="2026-10-31")
+    assert result.returncode == 0, result.stderr
+    assert result.stdout.splitlines() == [
+        *FAKE_LINES[:4],
+        "Dados carregados: 65 produtos, 9 categorias, 25 promoções, 50 clientes, "
+        "20 pedidos e 22 itens de pedido (7 avisos de qualidade no log)",
+        DONE,
+    ]
+    (warning,) = [line for line in result.stderr.splitlines() if "invalid_specs_json" in line]
+    assert " WARNING " in warning
+    assert "95" in warning
+
+
+def test_check_with_missing_column_exits_1(tmp_path: Path, data_copy: Path) -> None:
+    drop_column(data_copy, "orders", "total_brl")
+    result = run_cli(tmp_path, "check", LLM_MODE="fake", REFERENCE_DATE="2026-10-31")
+    assert result.returncode == 1
+    assert (
+        "Arquivo de dados com formato inesperado: desafio_tecnico_ai_eng - orders.csv. "
+        "Confira o cabeçalho do arquivo." in result.stderr
+    )
+    assert "Dados carregados" not in result.stdout
+    assert DONE not in result.stdout
 
 
 def test_python_dash_m_entry_point(tmp_path: Path, data_copy: Path) -> None:

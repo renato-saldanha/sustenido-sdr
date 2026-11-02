@@ -7,6 +7,7 @@ import sys
 from typing import Any
 
 from sustenido_sdr.config import ConfigError, load_settings
+from sustenido_sdr.data.checks import register_data_checks
 from sustenido_sdr.logging import configure_logging
 from sustenido_sdr.startup import StartupError, run_startup_checks
 
@@ -33,6 +34,9 @@ def run(args: argparse.Namespace) -> int:
         print(error.message, file=sys.stderr)
         return EXIT_FAILURE
     configure_logging(settings)
+    # The composition root adds the F02 check after the F01 ones (the data layer cannot be
+    # imported by the base layer).
+    register_data_checks()
     try:
         run_startup_checks(settings, on_result=_print_line)
     except StartupError as error:

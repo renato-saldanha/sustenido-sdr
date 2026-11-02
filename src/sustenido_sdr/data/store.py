@@ -6,12 +6,13 @@ lists customers or finds a customer or an order by name, phone or e-mail (Regra 
 
 from __future__ import annotations
 
+import threading
 from collections.abc import Mapping
 from decimal import Decimal
 from pathlib import Path
 from types import MappingProxyType
 
-from sustenido_sdr.config import CSV_TABLES
+from sustenido_sdr.config import CSV_TABLES, Settings
 from sustenido_sdr.data.loader import LoadedData, load_csv_data
 from sustenido_sdr.data.models import (
     Availability,
@@ -217,3 +218,31 @@ def load_data_store(data_dir: Path) -> DataStore:
     store = DataStore(load_csv_data(Path(data_dir)))
     log_quality_report(store.quality_report)
     return store
+
+
+_STORES: dict[Path, DataStore] = {}
+_STORES_LOCK = threading.Lock()
+
+
+def get_data_store(settings: Settings) -> DataStore:
+    """The process-wide store: loaded on the first call, the same instance afterwards.
+
+    The key is the resolved `data_dir`, so the start-up check and the API `lifespan` (F12) share
+    one load and the CSVs are never read again while the process runs.
+    """
+    key = Path(settings.data_dir).resolve()
+    with _STORES_LOCK:
+        store = _STORES.get(key)
+        if store is None:
+            store = load_data_store(settings.data_dir)
+            _STORES[key] = store
+        return store
+
+
+def _clear_store_cache() -> None:
+    with _STORES_LOCK:
+        _STORES.clear()
+
+
+# Tests clear the cache when they switch folders; same name as `functools.lru_cache`.
+get_data_store.cache_clear = _clear_store_cache  # type: ignore[attr-defined]
