@@ -322,6 +322,20 @@ def test_history_phone_is_masked_before_the_model() -> None:
     assert LEAK_MARKER not in _requests_text(model)
 
 
+@pytest.mark.parametrize(
+    "phone", ["(67) 9 9789 - 0123", "67 99789-01234", "9978901230123", "67 99789_0123"]
+)
+def test_phone_in_unrecognized_format_is_masked_before_the_model(phone: str) -> None:
+    router, model = _router(_answer())
+    history = [HistoryMessage(role=Role.CUSTOMER, text=f"meu número é {phone}")]
+    result = router.route(f"o meu é {phone}", history)
+    payload = str(model.requests[0][1].content)  # the system prompt shows the mask example
+    for text in (payload, result.masked_message, result.model_dump_json()):
+        assert LEAK_MARKER not in text
+        assert "0123" not in text
+    assert LEAK_MARKER not in _requests_text(model)
+
+
 def test_no_full_phone_in_logs_or_files(
     caplog: pytest.LogCaptureFixture, isolated_env: Path
 ) -> None:

@@ -125,18 +125,63 @@ def test_phone_unicode_dashes_masked(dash: str) -> None:
         "12345678",
         "D-28",
         "pedido 123456",
-        "123456789012345",
-        "ABC99789-0123",
-        "99789-0123X",
-        "_99789-0123",
         "a data é 2026-11-06",
         "violões até R$ 1.000",
+        "a entrega é dia 06/11/2026 às 14",
+        "tracking BR123456BR e pedido 12345 e 4567",
     ],
 )
 def test_non_phones_left_alone(text: str) -> None:
     assert mask_phones(text) == text
     assert extract(text, None).phone is None
     assert extract(text, None).masked_message == text
+
+
+# Formats the phone expressions do not recognize: the safety net masks them all the same.
+UNRECOGNIZED_PHONES = [
+    "(67) 9 9789 - 0123",
+    "67 99789-01234",
+    "9978901230123",
+    "pedido 8 fone 99789/0123",
+    "67 99789_0123",
+    "6７99789-0123",
+    "ABC99789-0123",
+    "99789-0123X",
+    "_99789-0123",
+    "123456789012345",
+]
+
+
+@pytest.mark.parametrize("text", UNRECOGNIZED_PHONES)
+def test_long_digit_run_in_unrecognized_format_is_masked(text: str) -> None:
+    for masked in (mask_phones(text), extract(text, None).masked_message):
+        assert LEAK_MARKER not in masked
+        assert "0123" not in masked
+        assert not any(char.isdigit() for char in masked.replace("pedido 8", ""))
+
+
+@pytest.mark.parametrize("text", UNRECOGNIZED_PHONES)
+def test_safety_net_masks_but_does_not_extract_a_phone(text: str) -> None:
+    result = extract(text, Awaiting.PHONE)
+    assert result.phone is None
+    assert not result.answers_awaiting
+
+
+def test_safety_net_keeps_the_order_number_and_the_rest_of_the_text() -> None:
+    result = extract("pedido 8 fone 99789/0123 obrigado", None)
+    assert result.order_id == 8
+    assert result.masked_message.startswith("pedido 8 fone ")
+    assert result.masked_message.endswith(" obrigado")
+    assert LEAK_MARKER not in result.masked_message
+
+
+def test_safety_net_digits_are_never_an_order_id() -> None:
+    assert extract("pedido 99789/0123", None).order_id is None
+
+
+def test_safety_net_masking_is_idempotent() -> None:
+    once = mask_phones("fone 67 99789-01234 e 9978901230123")
+    assert mask_phones(once) == once
 
 
 def test_fixed_line_without_area_code_is_not_a_phone() -> None:

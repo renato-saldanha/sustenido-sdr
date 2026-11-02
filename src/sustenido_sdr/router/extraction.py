@@ -32,6 +32,18 @@ _PHONE_RE = re.compile(
     r")(?!\w)"
 )
 
+# Safety net (second pass, Regras 10 and 11): whatever the expressions above do not recognize,
+# a run of MIN_LONG_DIGIT_RUN or more digits is hidden. Separators between digits are counted
+# (space, hyphens and dashes, dot, slash, underscore, parentheses; up to MAX_NET_SEPARATORS in a
+# row, so " - " fits), and `\d` also matches full-width and other Unicode digits. It hides, it
+# never extracts: the value is not a phone entity. Nothing legitimate reaches 9 digits: an order
+# number has up to 6, a tracking code 7, a price a few thousand.
+MIN_LONG_DIGIT_RUN = 9
+MAX_NET_SEPARATORS = 3
+_NET_SEPARATOR = r"[\s.\-_/()‐-―−]"
+_DIGIT_RUN_RE = re.compile(rf"\d(?:{_NET_SEPARATOR}{{0,{MAX_NET_SEPARATORS}}}\d)*")
+_HIDDEN_DIGITS = "*********"
+
 # Order number cues and fillers (F04 spec §6, decision 9). Accents and case do not matter.
 _CUE = r"(?:(?<!\w)pedidos?(?![^\W\d_])|#|(?<!\w)n[º°]\.?|(?<!\w)n\.\s?º\.?)"
 _FILLER = r"(?:[:\-#]|n[º°]\.?|n\.\s?º\.?|n[uú]mero(?!\w)|[eé]\s+o(?!\w)|[eé]h?(?!\w))"
@@ -76,9 +88,22 @@ def _find_phones(text: str) -> list[_PhoneSpan]:
     return spans
 
 
+def _hide_long_digit_runs(text: str, replacement: str) -> str:
+    def replace(match: re.Match[str]) -> str:
+        digits = len(re.sub(r"\D", "", match[0]))
+        return replacement if digits >= MIN_LONG_DIGIT_RUN else match[0]
+
+    return _DIGIT_RUN_RE.sub(replace, text)
+
+
 def mask_phones(text: str) -> str:
-    """Replace each recognized phone with its masked form; text without a phone is unchanged."""
-    return _replace_spans(text, _find_phones(text), lambda span: span.phone.masked)
+    """Replace each recognized phone with its masked form; text without a phone is unchanged.
+
+    A second pass hides any other run of 9 or more digits (safety net for formats the phone
+    expressions do not know), so the full phone never goes on in an unusual format.
+    """
+    masked = _replace_spans(text, _find_phones(text), lambda span: span.phone.masked)
+    return _hide_long_digit_runs(masked, _HIDDEN_DIGITS)
 
 
 def _replace_spans(
@@ -117,7 +142,7 @@ def extract(message: str, awaiting: Awaiting | None) -> Extraction:
     (`awaiting`); a phone alone is masked in any case.
     """
     spans = _find_phones(message)
-    masked = _replace_spans(message, spans, lambda span: span.phone.masked)
+    masked = mask_phones(message)
 
     first_phone = spans[0].phone if spans else None
     without_phones = _replace_spans(message, spans, lambda _span: "")
@@ -127,7 +152,9 @@ def extract(message: str, awaiting: Awaiting | None) -> Extraction:
     if awaiting is Awaiting.ORDER_ID and (isolated := _isolated_order_id(message)) is not None:
         return Extraction(masked, isolated, phone, answers_awaiting=True)
 
-    order_text = _replace_spans(message, spans, lambda _span: _PHONE_PLACEHOLDER)
+    order_text = _hide_long_digit_runs(
+        _replace_spans(message, spans, lambda _span: _PHONE_PLACEHOLDER), _PHONE_PLACEHOLDER
+    )
     order_id = _order_id_by_cue(order_text)
     answers_phone = awaiting is Awaiting.PHONE and phone_alone
     return Extraction(masked, order_id, phone, answers_awaiting=answers_phone)
