@@ -1,7 +1,7 @@
 # ADR-001: Escopo enxuto do piloto para o prazo do desafio
 
 - **Data:** 02-11-2026
-- **Status:** Proposta. Aguarda a aprovação do dono nos pontos da seção 8. Nada do PRD, do `prd_progress.json`, do `CLAUDE.md` e do `.claude/` foi alterado por este documento.
+- **Status:** Aceita pelo dono em 02-11-2026, como está (seção 8). Só o prazo segue a confirmar com a recrutadora.
 - **Responsável pela decisão:** dono do projeto.
 - **Fontes:** e-mail do processo seletivo (`.claude/email.md`, fora do git), `docs/desafio_tecnico_ai_eng_artefact.pdf`, `docs/PRD.md`, `docs/prd_progress.json`, `DEVLOG.md` e o histórico do Git.
 
@@ -91,13 +91,13 @@ As Regras 22 e 23 pedem uma PR e uma revisão independente por funcionalidade. �
 | Terça, tarde | Conversas de exemplo, README em inglês e PDF. Se o prazo for terça, o envio fecha aqui. |
 | Quarta, 04/11 (só se o prazo for quarta) | Folga: F12 mínimo, Full Scope do F07, conferência final, envio pelo Forms e por e-mail. |
 
-## 8. Pontos que aguardam o dono
+## 8. Decisões do dono (02-11-2026)
 
-1. Aprovar o corte da seção 3, em especial F10 como mensagem fixa e a CLI no mesmo processo.
-2. Aprovar o desvio das Regras 22 e 23 da seção 6.
-3. Confirmar o prazo com a recrutadora (terça ou quarta) e se o upload do PDF existe na segunda página do Forms.
-4. Confirmar o idioma: README e PDF em inglês, com a ressalva de que o `CLAUDE.md` e a regra `documentacao.md` dizem pt-BR (só o dono altera o `CLAUDE.md`).
-5. Confirmar que o repositório `renato-saldanha/sustenido-sdr` está público.
+1. **Corte da seção 3: aprovado como está**, inclusive o F10 como mensagem fixa e a CLI no mesmo processo. A PR #19 (F10 completo) fica fora do piloto.
+2. **Desvio das Regras 22 e 23 da seção 6: aprovado.** Uma PR e uma revisão independente por onda; as PRs podem vir empilhadas, cada uma com base na anterior, e o dono as mergeia em ordem, com merge commit.
+3. **Prazo:** segue a confirmar com a recrutadora (terça ou quarta), junto com o campo de upload do Forms. O plano usa terça.
+4. **Idioma: decidido.** README, PDF e notas das conversas de exemplo em inglês. O DEVLOG fica em pt-BR, e o PDF em inglês é feito a partir dele. O `CLAUDE.md` e a regra `documentacao.md` foram ajustados.
+5. **Repositório público: conferido** (`gh repo view`: `PUBLIC`).
 
 ## 9. Documentos afetados depois da aprovação
 
@@ -105,6 +105,7 @@ As Regras 22 e 23 pedem uma PR e uma revisão independente por funcionalidade. �
 |---|---|---|
 | `docs/PRD.md` (§4, §6 F10/F12/F13/F14/F15, §7, §8) e `docs/prd_progress.json` | Pendente | Regenerar pelo `prd-writer` (a regra `documentacao.md` proíbe editar IDs, dependências e ondas à mão), depois os specs das funcionalidades afetadas. |
 | `.claude/rules/limites-criticos.md` | Pendente | Marcar as metas adiadas, pelo rascunho e `render`. |
-| `CLAUDE.md` | Pendente, só com permissão do dono | "Interface: CLI" passa a "CLI no mesmo processo, com API opcional". |
+| `CLAUDE.md` | **Feito em 02-11-2026**, com a permissão do dono | Interface "CLI no mesmo processo, com API opcional", idioma da entrega, processo por onda, roteador de 6 intenções e a seção "Guardrails de escopo". |
+| `.claude/rules/documentacao.md` e `.claude/agents/revisor-de-documentacao.md` | **Feito em 02-11-2026**, pelo rascunho e `render` | Exceção de idioma: a entrega ao avaliador é em inglês. |
 | `README.md` | Pendente | Escrever em inglês, com as decisões desta ADR em "Known limitations". |
-| `DEVLOG.md` e `CHECKLIST.md` | **Atualizados na entrega desta ADR** | Etapa 1.19 e prazo. |
+| `DEVLOG.md` e `CHECKLIST.md` | **Atualizados** na entrega desta ADR e na aprovação | Etapas 1.19 e 1.20, prazo e itens 9 e 10. |
