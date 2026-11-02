@@ -2,14 +2,18 @@
 
 from __future__ import annotations
 
+import json
 import os
 import shutil
 import socket
 import subprocess
 import sys
 import sysconfig
+import threading
 import time
-from dataclasses import dataclass
+from collections.abc import Iterator
+from dataclasses import dataclass, field
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 import pytest
@@ -66,18 +70,7 @@ def cli_command(*args: str) -> list[str]:
     return [script, *args]
 
 
-def run_cli(
-    cwd: Path,
-    *args: str,
-    block_network: bool = True,
-    allow_loopback: bool = False,
-    command: list[str] | None = None,
-    **env: str,
-) -> CliResult:
-    """Run the CLI in a clean environment; stdout and stderr are decoded strictly as UTF-8.
-
-    `allow_loopback` keeps the network blocked except for 127.0.0.1, for tests that stand in for a
-    remote service with a local socket."""
+def _cli_env(block_network: bool, allow_loopback: bool, env: dict[str, str]) -> dict[str, str]:
     full_env = {
         name: value
         for name, value in os.environ.items()
@@ -90,11 +83,26 @@ def run_cli(
             LOOPBACK_ONLY_SITE_DIR if allow_loopback else NO_NETWORK_SITE_DIR
         )
     full_env.update(env)
+    return full_env
+
+
+def run_cli(
+    cwd: Path,
+    *args: str,
+    block_network: bool = True,
+    allow_loopback: bool = False,
+    command: list[str] | None = None,
+    **env: str,
+) -> CliResult:
+    """Run the CLI in a clean environment; stdout and stderr are decoded strictly as UTF-8.
+
+    `allow_loopback` keeps the network blocked except for 127.0.0.1, for tests that stand in for a
+    remote service with a local socket."""
     started = time.monotonic()
     completed = subprocess.run(
         command if command is not None else cli_command(*args),
         cwd=cwd,
-        env=full_env,
+        env=_cli_env(block_network, allow_loopback, env),
         capture_output=True,
         timeout=CLI_TIMEOUT_SECONDS,
         check=False,
@@ -104,6 +112,46 @@ def run_cli(
         stdout=completed.stdout.decode("utf-8"),
         stderr=completed.stderr.decode("utf-8"),
         elapsed=time.monotonic() - started,
+    )
+
+
+@dataclass(frozen=True)
+class StreamedCliResult:
+    returncode: int
+    stderr: str
+    elapsed: float
+    # Each stdout line with the seconds since the process started, read as it was printed.
+    lines: list[tuple[str, float]] = field(default_factory=list)
+
+
+def run_cli_streaming(
+    cwd: Path, *args: str, block_network: bool = True, **env: str
+) -> StreamedCliResult:
+    """Like `run_cli`, but reads stdout line by line while the command runs, timing each line."""
+    started = time.monotonic()
+    process = subprocess.Popen(
+        cli_command(*args),
+        cwd=cwd,
+        env=_cli_env(block_network, False, env),
+        stdout=subprocess.PIPE,
+        stderr=subprocess.PIPE,
+    )
+    stderr_chunks: list[bytes] = []
+    reader = threading.Thread(
+        target=lambda: stderr_chunks.append(process.stderr.read()),  # type: ignore[union-attr]
+        daemon=True,
+    )
+    reader.start()
+    lines = []
+    for raw in process.stdout:  # type: ignore[union-attr]
+        lines.append((raw.decode("utf-8").rstrip(), time.monotonic() - started))
+    returncode = process.wait(timeout=CLI_TIMEOUT_SECONDS)
+    reader.join(timeout=CLI_TIMEOUT_SECONDS)
+    return StreamedCliResult(
+        returncode=returncode,
+        stderr=b"".join(stderr_chunks).decode("utf-8"),
+        elapsed=time.monotonic() - started,
+        lines=lines,
     )
 
 
@@ -161,3 +209,51 @@ def network_attempts(monkeypatch: pytest.MonkeyPatch) -> list[tuple[object, ...]
     monkeypatch.setattr(socket, "create_connection", refuse)
     monkeypatch.setattr(socket, "getaddrinfo", refuse)
     return attempts
+
+
+class _EmbeddingsStubHandler(BaseHTTPRequestHandler):
+    """Answers every embeddings request with the server's status and an error body that echoes the
+    sentinel key, so a test proves the echo never reaches a message or a log."""
+
+    def do_POST(self) -> None:  # noqa: N802 - http.server naming
+        server = self.server
+        server.requests += 1  # type: ignore[attr-defined]
+        self.rfile.read(int(self.headers.get("Content-Length", 0)))
+        error = {
+            "code": server.status,  # type: ignore[attr-defined]
+            "message": f"leaked {SENTINEL_KEY}",
+            "status": "STUB",
+            "details": [{"reason": server.reason}] if server.reason else [],  # type: ignore[attr-defined]
+        }
+        body = json.dumps({"error": error}).encode()
+        self.send_response(server.status)  # type: ignore[attr-defined]
+        self.send_header("Content-Type", "application/json")
+        self.send_header("Content-Length", str(len(body)))
+        self.end_headers()
+        self.wfile.write(body)
+
+    def log_message(self, format: str, *args: object) -> None:  # noqa: A002
+        return
+
+
+@pytest.fixture
+def embeddings_stub() -> Iterator[ThreadingHTTPServer]:
+    """A local stand-in for the Gemini embeddings endpoint: set `.status` and `.reason`; it
+    counts the requests in `.requests`; `base_url` is `http://host:port`."""
+    server = ThreadingHTTPServer(("127.0.0.1", 0), _EmbeddingsStubHandler)
+    server.status = 200  # type: ignore[attr-defined]
+    server.reason = None  # type: ignore[attr-defined]
+    server.requests = 0  # type: ignore[attr-defined]
+    # A short poll interval: `shutdown()` waits for one, and the default is 0.5 s per test.
+    thread = threading.Thread(
+        target=server.serve_forever, kwargs={"poll_interval": 0.01}, daemon=True
+    )
+    thread.start()
+    yield server
+    server.shutdown()
+    server.server_close()
+
+
+def stub_base_url(server: ThreadingHTTPServer) -> str:
+    host, port = server.server_address[:2]
+    return f"http://{host}:{port}"

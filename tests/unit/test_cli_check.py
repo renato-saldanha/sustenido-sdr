@@ -17,6 +17,8 @@ FAKE_LINES = [
     "Chave do Gemini: não exigida no modo fake",
     "Dados: 6 arquivos CSV e o PDF de políticas encontrados",
     "Relógio: 31/10/2026 10:00 (REFERENCE_DATE)",
+    "Manual de políticas: 25 trechos e 4 tabelas conferidas",
+    "Índice de políticas: pronto, em memória",
     "Inicialização concluída.",
 ]
 DONE = "Inicialização concluída."

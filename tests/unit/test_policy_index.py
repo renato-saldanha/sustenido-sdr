@@ -2,12 +2,9 @@
 
 from __future__ import annotations
 
-import json
 import logging
-import threading
 import time
-from collections.abc import Iterator
-from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from http.server import ThreadingHTTPServer
 from pathlib import Path
 
 import pytest
@@ -23,7 +20,7 @@ from sustenido_sdr.policies.index import (
     build_policy_index,
 )
 from sustenido_sdr.providers import build_embeddings
-from tests.conftest import DATA_DIR, SENTINEL_KEY, leaks_secret
+from tests.conftest import DATA_DIR, SENTINEL_KEY, leaks_secret, stub_base_url
 
 PDF_PATH = DATA_DIR / "políticas_da_loja.pdf"
 CHUNK_COUNT = 25
@@ -290,41 +287,6 @@ def test_build_failure_is_typed(manual: PolicyManual) -> None:
 # --- Real Gemini embeddings class against a local stand-in for the endpoint. ---
 
 
-class _EmbeddingsStub(BaseHTTPRequestHandler):
-    def do_POST(self) -> None:  # noqa: N802 - http.server naming
-        server = self.server
-        server.requests += 1  # type: ignore[attr-defined]
-        self.rfile.read(int(self.headers.get("Content-Length", 0)))
-        error = {
-            "code": server.status,  # type: ignore[attr-defined]
-            "message": f"leaked {SENTINEL_KEY}",
-            "status": "STUB",
-            "details": [{"reason": server.reason}] if server.reason else [],  # type: ignore[attr-defined]
-        }
-        body = json.dumps({"error": error}).encode()
-        self.send_response(server.status)  # type: ignore[attr-defined]
-        self.send_header("Content-Type", "application/json")
-        self.send_header("Content-Length", str(len(body)))
-        self.end_headers()
-        self.wfile.write(body)
-
-    def log_message(self, format: str, *args: object) -> None:  # noqa: A002
-        return
-
-
-@pytest.fixture
-def embeddings_stub() -> Iterator[ThreadingHTTPServer]:
-    server = ThreadingHTTPServer(("127.0.0.1", 0), _EmbeddingsStub)
-    server.status = 200  # type: ignore[attr-defined]
-    server.reason = None  # type: ignore[attr-defined]
-    server.requests = 0  # type: ignore[attr-defined]
-    thread = threading.Thread(target=server.serve_forever, daemon=True)
-    thread.start()
-    yield server
-    server.shutdown()
-    server.server_close()
-
-
 def _gemini_embeddings(base_url: str | None = None) -> Embeddings:
     from langchain_google_genai import GoogleGenerativeAIEmbeddings
 
@@ -355,8 +317,7 @@ def test_provider_errors_are_typed_without_cause(
 ) -> None:
     embeddings_stub.status = status  # type: ignore[attr-defined]
     embeddings_stub.reason = reason  # type: ignore[attr-defined]
-    host, port = embeddings_stub.server_address[:2]
-    embeddings = _gemini_embeddings(f"http://{host}:{port}")
+    embeddings = _gemini_embeddings(stub_base_url(embeddings_stub))
     with caplog.at_level(logging.DEBUG), pytest.raises(expected) as info:
         _index(manual, embeddings)
     _assert_clean(info.value)

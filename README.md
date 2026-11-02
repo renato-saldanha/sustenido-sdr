@@ -16,7 +16,7 @@
    cp .env.example .env     # PowerShell: Copy-Item .env.example .env
    ```
 
-   Só a `GOOGLE_API_KEY` é obrigatória, e só no modo `gemini`. As outras variáveis aparecem comentadas no `.env.example` com o valor padrão. As variáveis de ambiente têm precedência sobre o `.env`. Para rodar sem chave e sem rede, use `LLM_MODE=fake`: o chat e os embeddings viram dublês determinísticos. `REFERENCE_DATE` (`AAAA-MM-DD`, que vira 10:00, ou `AAAA-MM-DDTHH:MM`) congela o relógio da aplicação no fuso America/Campo_Grande, para testes e exemplos. O `.env` precisa estar em UTF-8: no PowerShell 5, `echo ... > .env` grava em UTF-16, e o `check` responde `Arquivo .env ilegível. Salve-o em UTF-8.` (salve pelo editor ou use `Set-Content -Encoding utf8`).
+   Só a `GOOGLE_API_KEY` é obrigatória, e só no modo `gemini`. As outras variáveis aparecem comentadas no `.env.example` com o valor padrão. As variáveis de ambiente têm precedência sobre o `.env`. Para rodar sem chave e sem rede, use `LLM_MODE=fake`: o chat e os embeddings viram dublês determinísticos. `REFERENCE_DATE` (`AAAA-MM-DD`, que vira 10:00, ou `AAAA-MM-DDTHH:MM`) congela o relógio da aplicação no fuso America/Campo_Grande, para testes e exemplos. `POLICY_MIN_SIMILARITY` (0 a 1, padrão `0.69`) é a similaridade mínima para um trecho do manual de políticas entrar na busca (veja as decisões técnicas). O `.env` precisa estar em UTF-8: no PowerShell 5, `echo ... > .env` grava em UTF-16, e o `check` responde `Arquivo .env ilegível. Salve-o em UTF-8.` (salve pelo editor ou use `Set-Content -Encoding utf8`).
 
 3. **Conferir a partida**, que valida a configuração, a chave e os arquivos de `data/` e imprime uma linha por verificação:
 
@@ -30,8 +30,12 @@
    Dados: 6 arquivos CSV e o PDF de políticas encontrados
    Chave do Gemini: aceita
    Relógio: 01/11/2026 14:32 (relógio do sistema, America/Campo_Grande)
+   Manual de políticas: 25 trechos e 4 tabelas conferidas
+   Índice de políticas: pronto, em memória
    Inicialização concluída.
    ```
+
+   O manual de políticas é lido e conferido na partida (se não for a versão 2.1, o `check` encerra com código 1 dizendo o que diverge), e o índice de políticas é montado com os embeddings do Gemini (ou do dublê, no modo `fake`). Essas duas verificações têm orçamento próprio de 3 s e 20 s, além dos 5 s da validação; com a chave real, o `check` inteiro leva cerca de 4 s.
 
    Qualquer problema encerra com código 1 e uma mensagem em português, como `Faltou definir GOOGLE_API_KEY no arquivo .env (veja .env.example).` ou `Arquivo de dados não encontrado ou ilegível: <arquivo>. Confira se o arquivo está na pasta de dados.`. A chave nunca aparece na saída nem no log. No modo `gemini`, a verificação da chave faz uma chamada leve ao Gemini e precisa de rede.
 
@@ -58,6 +62,9 @@ A API (`sustenido-sdr serve`) e a conversa pela CLI (`sustenido-sdr chat`) chega
 - **Abordagem do agente:** LangChain com um roteador de intenção antes do RAG: o LLM classifica a mensagem (dados, políticas, pedido ou fora de escopo) e só então busca o contexto. A decisão de qual fonte consultar fica com o modelo, o que é mais consistente do que regras fixas. O RAG usa os CSVs tratados e o PDF de políticas, exposto por FastAPI. Os arquivos são poucos e pequenos, então um RAG simples basta. Se a massa de dados fosse maior, o recomendado seria criar um banco vetorizado com os dados.
 - **Consulta de dados:** Depois que o roteador escolhe "dados", preço, estoque e status de pedido vêm de consulta exata com pandas, porque a busca por similaridade pode confundir modelos parecidos. Os vetores atendem às políticas e às perguntas abertas sobre produtos.
 - **Armazenamento vetorial:** em memória (RAM), porque são poucos documentos. Os embeddings são do próprio Gemini, chamados pelo LangChain (`GoogleGenerativeAIEmbeddings`), com a mesma chave do modelo de chat e sem modelo local para baixar. O índice usa o `InMemoryVectorStore` do LangChain. Com um volume maior de dados, o FAISS seria o indicado, por trabalhar melhor com altos volumes.
+- **Manual de políticas (F03):** o `pypdf` (Python puro, licença BSD) lê o PDF página a página. Foi escolhido porque devolve os acentos já compostos e as tabelas em ordem de linha, em cerca de 0,6 s para as 8 páginas, e não exige binário externo (o `pdftotext` do Poppler não vem no Windows e o PyMuPDF é AGPL). O texto é conferido (sem caractere quebrado e com "Empório", "políticas" e "Código de Defesa do Consumidor"), limpo de capa, cabeçalho, rodapé e colofão, e dividido em exatamente 25 trechos por uma lista fechada dos títulos da versão 2.1, cada um com seção, título e página. As quatro tabelas que a extração desalinha (dados da empresa, horário, pagamento e frete) são reconstruídas e conferidas linha a linha contra os valores esperados: uma divergência, como "Sábado 09:00 às 12:00", impede a partida e diz qual tabela e qual linha. O motivo é que o texto dos trechos vira a lista de valores permitidos do validador, e um horário ou um telefone errado ali viraria resposta errada com aval do validador.
+- **Índice e busca de políticas (F03):** os 25 trechos são embutidos numa única chamada em lote e ficam no `InMemoryVectorStore`, sem gravar nada em disco. A busca devolve até 4 trechos, ordenados por similaridade de cosseno (no empate, pela ordem do manual), e só os que atingem o limiar `POLICY_MIN_SIMILARITY`; se nenhum atinge, devolve lista vazia e a assistente diz que não tem a informação, em vez de usar o trecho "menos ruim". O índice em RAM basta para 25 trechos (a busca exaustiva é instantânea). Com um manual ou um catálogo maiores, o recomendado é um banco vetorial com os dados indexados e o FAISS no lugar do índice em RAM, que trabalha melhor com altos volumes.
+- **Limiar de similaridade (F03):** o padrão `0.69` foi calibrado em 01-11-2026 com o Gemini real (`gemini-embedding-001`) e 16 consultas: 10 de política e 6 sem relação com a loja. A maior similaridade de primeiro lugar entre as alheias foi 0,6443 ("receita de bolo") e a menor entre as de política foi 0,7354 ("aceitam pix?"); o padrão é o ponto médio, 0,69. As alheias: "previsão do tempo amanhã" 0,6344, "resultado do jogo" 0,6253, "me ensina a programar em Python" 0,6418, "qual a capital da França?" 0,5615 e "qual o melhor filme do ano?" 0,6044. As de política ficaram entre 0,7354 e 0,7916, e em 9 das 10 a seção esperada veio em primeiro (em "qual o endereço da loja?", a 1.2 veio em segundo, atrás do horário, 0,7370). A margem é de cerca de 0,05 de cada lado e a amostra é pequena: trocar o modelo de embeddings exige calibrar de novo (o teste `live` de calibração imprime a tabela).
 - **Modelo e provedor:** Gemini, via API do Google.
 - **Interface:** CLI, que conversa com o agente servido pelo FastAPI.
 - **Persistência do histórico:** histórico por ID de sessão, usando o LangChain, com armazenamento em disco, para a assistente responder com contexto quando o cliente perguntar sobre algo que já passou.
@@ -96,6 +103,9 @@ Detalhes e alternativas em [DEVLOG.md](DEVLOG.md).
 - **Telefone como segundo fator:** é um dado de contato, não um segredo forte. O bloqueio vale por sessão e por pedido, e o telefone é mascarado antes de ir ao modelo e ao disco, mas em produção o segundo fator deveria ser mais forte.
 - **Histórico em disco:** as conversas ficam sem expiração, e as respostas do nível 2 (primeiro nome, itens, total, rastreio) ficam gravadas. Os fatos consultados são enviados ao Gemini. Um MVP precisaria de retenção, anonimização e o aviso de privacidade correspondente.
 - **Feriados:** sem calendário, o horário de reabertura traz a ressalva "se não for feriado".
+- **Manual atrelado à versão 2.1:** a divisão em seções e a conferência das tabelas valem para o manual v2.1. Se a loja publicar outra versão, a partida falha dizendo o que mudou, de propósito, e a lista de títulos e os valores esperados precisam ser atualizados junto.
+- **Limiar de similaridade:** calibrado com 16 consultas e um só modelo de embeddings; consultas parecidas com o manual, mas fora do que ele diz, podem passar do limiar.
+- **Partida mais lenta:** montar o índice chama o Gemini na partida. Sem rede, a partida tenta 3 vezes (esperas de 1 s e 2 s) e falha.
 - _Demais itens: a preencher._
 
 ## Uso de assistentes de código
