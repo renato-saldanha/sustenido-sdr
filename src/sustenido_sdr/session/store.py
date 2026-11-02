@@ -25,6 +25,7 @@ from sustenido_sdr.logging import mask_phone
 from sustenido_sdr.session.chat_history import SessionChatHistory
 from sustenido_sdr.session.errors import (
     HistoryWriteError,
+    InvalidMessageError,
     InvalidSessionIdError,
     SessionNotFoundError,
 )
@@ -193,7 +194,16 @@ class SessionStore:
     ) -> StoredMessage:
         # The customer's phone is masked again here, in case F04's mask was bypassed (Regra 10).
         stored_text = mask_phone(text) if role is MessageRole.CUSTOMER else text
-        return StoredMessage(role=role, text=stored_text, at=at, intents=intents, sources=sources)
+        message: StoredMessage | None = None
+        with contextlib.suppress(ValidationError):
+            message = StoredMessage(
+                role=role, text=stored_text, at=at, intents=intents, sources=sources
+            )
+        if message is None:
+            # Raised outside the `except`, so the validation error (it may hold the text) is
+            # neither the cause nor the context (Regras 10, 14).
+            raise InvalidMessageError
+        return message
 
     def _messages(self, session_id: str) -> list[StoredMessage]:
         self.require_session(session_id)

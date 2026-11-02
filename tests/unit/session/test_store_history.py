@@ -159,12 +159,6 @@ def test_append_messages_rejects_unknown_role_without_writing(store, session_id)
     assert store.context(session_id) == []
 
 
-def test_empty_text_is_rejected_without_leaking_it(store, session_id) -> None:
-    with pytest.raises(ValueError):
-        store.append_turn(session_id, "", "olá")
-    assert store.context(session_id) == []
-
-
 def test_clear_messages_keeps_state_and_session(store, session_id, history_dir) -> None:
     _turns(store, session_id, 2)
     store.save_state(session_id, SessionState(introduced=True))
@@ -180,3 +174,32 @@ def test_each_read_goes_to_disk(store, session_id, history_dir: Path) -> None:
     assert [m.text for m in store.context(session_id)] == ["n001", "n002", "n003", "n004"]
     seed_messages(history_dir, session_id, 2)
     assert [m.text for m in store.context(session_id)] == ["n001", "n002"]
+
+
+@pytest.mark.parametrize(
+    ("customer_text", "assistant_text"),
+    [("oi", ""), ("", "olá"), ("", "")],
+)
+def test_append_turn_with_empty_text_raises_typed_error_and_writes_nothing(
+    store, session_id, history_dir, customer_text, assistant_text
+) -> None:
+    from sustenido_sdr.session.errors import InvalidMessageError, SessionError
+
+    before = read_raw(messages_path(history_dir, session_id))
+    with pytest.raises(InvalidMessageError) as raised:
+        store.append_turn(session_id, customer_text, assistant_text)
+    assert isinstance(raised.value, SessionError)
+    assert raised.value.code == "INVALID_MESSAGE"
+    # Regra 14: fixed message, no cause or context (the pydantic error could echo the input).
+    assert raised.value.__cause__ is None
+    assert raised.value.__context__ is None
+    assert raised.value.__suppress_context__ is False
+    assert read_raw(messages_path(history_dir, session_id)) == before
+
+
+def test_append_messages_with_empty_text_raises_typed_error(store, session_id) -> None:
+    from sustenido_sdr.session.errors import InvalidMessageError
+
+    with pytest.raises(InvalidMessageError):
+        store.append_messages(session_id, [("customer", "oi"), ("assistant", "")])
+    assert store.context(session_id) == []

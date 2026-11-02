@@ -8,6 +8,7 @@ from sustenido_sdr.session.attempts import OrderAttemptStore
 from sustenido_sdr.session.chat_history import SessionChatHistory
 from sustenido_sdr.session.errors import (
     HistoryWriteError,
+    InvalidMessageError,
     InvalidSessionIdError,
     SessionBusyError,
     SessionError,
@@ -45,6 +46,7 @@ def build_order_attempt_store(
 __all__ = [
     "SESSION_LOCK_TIMEOUT_SECONDS",
     "HistoryWriteError",
+    "InvalidMessageError",
     "InvalidSessionIdError",
     "MessageRole",
     "OrderAttemptStore",

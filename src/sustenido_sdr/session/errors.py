@@ -35,6 +35,15 @@ class SessionBusyError(SessionError):
         super().__init__("Session is busy with a previous message.")
 
 
+class InvalidMessageError(SessionError):
+    """A message the store refuses to keep (for example empty text); nothing is written."""
+
+    code = "INVALID_MESSAGE"
+
+    def __init__(self) -> None:
+        super().__init__("Message cannot be stored.")
+
+
 class HistoryWriteError(SessionError):
     code = "HISTORY_WRITE_FAILED"
 
