@@ -4,9 +4,11 @@ Red zone (Regras 8 to 11). Nothing is read or written at import time.
 """
 
 from sustenido_sdr.orders.models import BlockScope, OrderLookupResult, OrderOutcome
+from sustenido_sdr.orders.service import OrderLookup
 
 __all__ = [
     "BlockScope",
+    "OrderLookup",
     "OrderLookupResult",
     "OrderOutcome",
 ]
