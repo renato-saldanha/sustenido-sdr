@@ -18,6 +18,7 @@ from sustenido_sdr.data.models import PersonalIdentifiers
 from sustenido_sdr.data.store import DataStore, load_data_store
 from sustenido_sdr.facts import Fact, FactKind
 from sustenido_sdr.guardrails.guard import Guardrails
+from sustenido_sdr.router.models import Entities, Intent, RoutingResult
 from tests.conftest import DATA_DIR
 
 CUSTOMERS_FILE = "desafio_tecnico_ai_eng - customers.csv"
@@ -25,6 +26,17 @@ CUSTOMERS_FILE = "desafio_tecnico_ai_eng - customers.csv"
 
 def price_fact(value: str, label: str, source: str) -> Fact:
     return Fact(kind=FactKind.PRICE, value=Decimal(value), label=label, source=source)
+
+
+def routing(message: str, *intents: str, **entities: str | int | None) -> RoutingResult:
+    """The routing of the contract: confidence 0.9, one model call, the message as masked."""
+    return RoutingResult(
+        intents=tuple(Intent(name) for name in intents),
+        confidence=0.9,
+        entities=Entities(**entities),
+        model_calls=1,
+        masked_message=message,
+    )
 
 
 # The facts of the contract (F09 contract, Prerequisites), with the values of the PRD.
