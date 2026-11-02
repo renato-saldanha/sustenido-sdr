@@ -17,7 +17,7 @@ Padrão de cada item:
   - **Origem:** decisão do dono; desafio, "Entregáveis" item 2 (uso de assistentes de código no README)
 
 - [ ] **2. Tratamento dos dados**
-  - **Critério:** dados de `data/*.csv` e as políticas em `data/políticas_da_loja.pdf` limpos e prontos para consulta pelo agente
+  - **Critério:** dados de `data/*.csv` e as políticas em `data/políticas_da_loja.pdf` limpos e prontos para consulta pelo agente. Andamento: os 6 CSVs estão tratados e consultáveis com pandas (F02 implementado em 01-11-2026, aguardando revisão e merge: carga única, tipos, `specs`, disponibilidade, promoções, busca por nome e por filtro, pedido, telefone e relatório de qualidade; etapa 1.19 do DEVLOG); falta o PDF de políticas, que é do F03
   - **Origem:** desafio, "Tratamento dos dados" (e a loja fornecer os materiais em `data/` e as políticas)
 
 - [ ] **3. Agente de atendimento em Python**
