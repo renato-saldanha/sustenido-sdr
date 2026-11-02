@@ -11,17 +11,22 @@ from decimal import Decimal
 from pathlib import Path
 from types import MappingProxyType
 
+from sustenido_sdr.config import CSV_TABLES
 from sustenido_sdr.data.loader import LoadedData, load_csv_data
 from sustenido_sdr.data.models import (
     Availability,
     CatalogVocabulary,
     Category,
+    Order,
+    OrderOwner,
+    PersonalIdentifiers,
     Product,
     ProductFilterResult,
     ProductSearchResult,
     Promotion,
     QualityReport,
 )
+from sustenido_sdr.data.phones import normalize_phone, phones_match
 from sustenido_sdr.data.quality import build_quality_report, log_quality_report
 from sustenido_sdr.data.search import (
     CATEGORY_SYNONYMS,
@@ -43,6 +48,10 @@ class DataStore:
             self._promotions[product_id] = tuple(
                 promotion for promotion in data.promotions if promotion.product_id == product_id
             )
+        self._orders = {order.order_id: order for order in data.orders}
+        self._order_customer = dict(data.order_customer)
+        # Customer data stays private to the store: no public operation returns it (Regra 11).
+        self._customers = {customer.customer_id: customer for customer in data.customers}
         self._counts: Mapping[str, int] = MappingProxyType(
             {
                 "products": len(data.products),
@@ -158,6 +167,46 @@ class DataStore:
         """One per product (the one in force), by promotion id."""
         in_force = (self.active_promotion(product_id) for product_id in self._promotions)
         return tuple(sorted((p for p in in_force if p is not None), key=lambda p: p.promotion_id))
+
+    # --- orders and customers ---
+
+    def get_order(self, order_id: int) -> Order | None:
+        """The order with its items and no customer data; the total is `total_brl` (Regra 7)."""
+        return self._orders.get(order_id)
+
+    def order_owner(self, order_id: int) -> OrderOwner | None:
+        """Only the owner's id and first name (Regra 8)."""
+        customer_id = self._order_customer.get(order_id)
+        customer = None if customer_id is None else self._customers.get(customer_id)
+        if customer is None:
+            return None
+        return OrderOwner(customer.customer_id, customer.name.split()[0])
+
+    def phone_matches(self, customer_id: int, phone: str) -> bool:
+        """Whether the phone given is the registered one of this customer.
+
+        It never reveals whose phone it is: the answer is only yes or no (Regras 8 and 11).
+        """
+        customer = self._customers.get(customer_id)
+        if customer is None:
+            return False
+        return phones_match(customer.phone, normalize_phone(phone))
+
+    def personal_identifiers(self) -> PersonalIdentifiers:
+        """Three unlinked sets, for the output filter to recognize a leak (F09)."""
+        customers = self._customers.values()
+        return PersonalIdentifiers(
+            full_names=frozenset(customer.name for customer in customers),
+            emails=frozenset(c.email for c in customers if c.email is not None),
+            phones=frozenset(c.phone for c in customers if c.phone is not None),
+        )
+
+
+def record_source(table: str, key: int) -> str:
+    """Origin of a fact for the fact contract, e.g. `products.csv:95` (`order_items`: order id)."""
+    if table not in CSV_TABLES:
+        raise ValueError(f"unknown table: {table!r}")
+    return f"{table}.csv:{key}"
 
 
 def load_data_store(data_dir: Path) -> DataStore:

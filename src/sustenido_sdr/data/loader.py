@@ -124,7 +124,7 @@ LOAD_CODE_ORDER = (
 
 
 @dataclass(frozen=True)
-class CustomerRow:
+class _CustomerRow:
     """Internal only: never returned by the store. Values stay out of `repr` (Regra 14)."""
 
     customer_id: int
@@ -141,7 +141,7 @@ class LoadedData:
     categories: tuple[Category, ...]
     products: tuple[Product, ...]
     promotions: tuple[Promotion, ...]
-    customers: tuple[CustomerRow, ...]
+    customers: tuple[_CustomerRow, ...]
     orders: tuple[Order, ...]
     # order_id -> customer_id, or None when the customer does not exist (no owner).
     order_customer: Mapping[int, int | None]
@@ -400,8 +400,8 @@ def _load_promotions(rows: Rows, product_ids: set[int], events: list[_Event]) ->
     return promotions
 
 
-def _load_customers(rows: Rows, events: list[_Event]) -> list[CustomerRow]:
-    customers: list[CustomerRow] = []
+def _load_customers(rows: Rows, events: list[_Event]) -> list[_CustomerRow]:
+    customers: list[_CustomerRow] = []
     for key, row in _keyed_rows("customers", "customer_id", rows, events):
         if not row["name"]:
             _discard(events, "customers", key, "name")
@@ -411,7 +411,7 @@ def _load_customers(rows: Rows, events: list[_Event]) -> list[CustomerRow]:
             events.append(_Event("invalid_phone", "customers", key, "phone"))
             phone = None
         customers.append(
-            CustomerRow(
+            _CustomerRow(
                 customer_id=key,
                 name=row["name"],
                 phone=phone,
