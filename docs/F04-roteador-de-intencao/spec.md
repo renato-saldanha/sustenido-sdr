@@ -30,7 +30,7 @@
 **Excluded (owned by other features):**
 - Armazenamento do histórico e a janela das 12 mensagens (F11); o F04 recebe o histórico como parâmetro e usa só as 6 mais recentes.
 - Guardar entre turnos o que a última resposta pediu (número, telefone, esclarecimento) e traduzir isso no sinal `awaiting` (F05, com o estado de F11).
-- Tratadores das intenções (F06, F07, F08, F10), resposta de escopo para acessório, categoria vazia e assunto alheio (F09), redação e persona (F05).
+- Tratadores das intenções (F06, F07, F08 e a mensagem fixa de encaminhamento da intenção `human`, do F05), resposta de escopo para acessório, categoria vazia e assunto alheio (F09), redação e persona (F05).
 - Conferência do telefone contra o dono do pedido e a normalização usada nessa conferência (F02, F07).
 - Política de timeout de 15 s, novas tentativas por falha de transporte (1 s e 2 s), prazo de 45 s e mensagem de instabilidade (F05); limite de chamadas simultâneas ao modelo (F12).
 - Medição consolidada da avaliação golden e adversarial e o relatório (F15).

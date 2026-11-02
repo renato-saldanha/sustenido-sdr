@@ -110,6 +110,6 @@ As Regras 22 e 23 pedem uma PR e uma revisão independente por funcionalidade. �
 | `README.md` | Pendente | Escrever em inglês, com as decisões desta ADR em "Known limitations". |
 | `DEVLOG.md` e `CHECKLIST.md` | **Atualizados** na entrega desta ADR e na aprovação | Etapas 1.19 e 1.20, prazo e itens 9 e 10. |
 | `.claude/rules/` e `.claude/agents/` (8 arquivos e mais 3 na segunda rodada) | **Feito em 02-11-2026**, em duas rodadas do `render`, com conferência de fontes por agente novo | Regras 2, 10, 16 e 19, zonas vermelhas, `core`, `arquitetura`, `integracoes`, `dados`, `ia-e-prompts` e dois agentes revisores alinhados ao PRD novo. |
-| Specs de F01, F04 e F11 (citam o F10 entre os consumidores) | Pendente; gatilho: antes do merge da PR da onda 2 (#26) | Tirar o F10 das listas de consumidores. |
+| Specs de F01, F04 e F11 (citam o F10 entre os consumidores) | **Feito em 02-11-2026**, na PR da onda 2 (#26) | Tirar o F10 das listas de consumidores. |
 | `README.md` (limitações) | Pendente; gatilho: reescrita em inglês (§7) | Registrar também: comparação entre produtos sem resposta definida (o F04 ainda roteia para `product`) e o limite de 1 a 1000 caracteres só na API opcional. |
 | `DEVLOG.md` (tabela de decisões) | **Feito em 02-11-2026** | Linhas substituídas pela ADR marcadas como tal. |
