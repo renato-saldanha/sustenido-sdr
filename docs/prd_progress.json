@@ -53,13 +53,13 @@
       "dependencies": [
         "F01"
       ],
-      "status": "pending",
-      "cycles": 0,
+      "status": "done",
+      "cycles": 1,
       "failure_reason": null,
-      "report_path": null,
-      "started_at": null,
-      "updated_at": "2026-11-01T02:22:53Z",
-      "completed_at": null
+      "report_path": "docs/F04-roteador-de-intencao/eval-report-2026-11-02T03-13-28Z.md",
+      "started_at": "2026-11-02T01:12:21Z",
+      "updated_at": "2026-11-02T03:26:28Z",
+      "completed_at": "2026-11-02T03:26:28Z"
     },
     "F05": {
       "name": "Persona Morgana e Orquestração",
