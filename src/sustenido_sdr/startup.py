@@ -24,7 +24,9 @@ logger = logging.getLogger(__name__)
 # The clock below starts after the interpreter and the CLI imports (~0.5 s) and the process takes
 # ~0.5 s to exit after a failure, and the key check can overshoot its budget by ~0.15 s (measured
 # with an SDK that never gets an answer). So the F01 budgets add up to 3.4 s, not to the 5 s;
-# checks added later extend the total with their own budget.
+# checks added later extend the total with their own budget. Each check only sees the budgets
+# registered up to itself: the key check sees 3.3 s, and the clock check, registered after it,
+# completes the 3.4 s of the total.
 LIGHT_CHECK_BUDGET_SECONDS = 0.1
 KEY_CHECK_BUDGET_SECONDS = 3.0
 PDF_MAGIC = b"%PDF-"
@@ -110,8 +112,8 @@ def run_startup_checks(
     checks = registered_checks()
     budget = sum(check.budget_seconds for check in checks)
     started = timer()
-    context = StartupContext(settings, key_validator, deadline=started + budget, timer=timer)
     lines: list[str] = []
+    allowed = 0.0
 
     def report(line: str) -> None:
         lines.append(line)
@@ -119,6 +121,11 @@ def run_startup_checks(
             on_result(line)
 
     for check in checks:
+        # The deadline a check sees counts only the budgets up to and including it. With the sum of
+        # all of them, a check added later (data, policy index) would hand the key check its full
+        # timeout and push the `check` past the 5 s when the Gemini never answers.
+        allowed += check.budget_seconds
+        context = StartupContext(settings, key_validator, deadline=started + allowed, timer=timer)
         unexpected = False
         try:
             line = check.run(context)
