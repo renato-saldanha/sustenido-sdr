@@ -1,17 +1,19 @@
 """The `product` intent handler (F06 spec §5, §6): catalog facts for the F05 fact block.
 
-Decision order: a product named with a single match gets its detailed facts; several candidates
-are `ambiguous`; no candidate is `empty_category` or `not_found`; without a product, a mention of
-a promotion lists the active ones; a category that exists without products is `empty_category`,
-an unknown one without a type qualifier is `not_found`; a recommendation cue, or no category,
-price cap or type qualifier at all, is an open question answered through the product index; the
-rest is a listing.
+Decision order: a product named with a single match gets its detailed facts and, when it is not
+available, up to 3 alternatives of its category or the nearest available product; several
+candidates are `ambiguous`; no candidate is `empty_category` or `not_found`; without a product, a
+mention of a promotion lists the active ones; a category that exists without products is
+`empty_category`, an unknown one without a type qualifier is `not_found`; a recommendation cue, or
+no category, price cap or type qualifier at all, is an open question answered through the product
+index; the rest is a listing.
 
 Every value comes from the exact query of F02 (Regra 1), also in the open question, where the
 index only orders the ids; the handler never writes text to the customer. The availability is
 F02's (`Product.availability`), and the stock is only compared with the quantity asked, never
-shown (Regra 3). Zona vermelha: the product path decides the promotion cited and the quantity not
-guaranteed, and the promotions list keeps only available products (Regras 3, 5 e 6).
+shown (Regra 3). Zona vermelha: the product path decides the promotion cited, the quantity not
+guaranteed and the alternatives, and the promotions list keeps only available products (Regras 3,
+5 e 6).
 """
 
 from __future__ import annotations
@@ -20,6 +22,7 @@ import logging
 import time
 from typing import TYPE_CHECKING
 
+from sustenido_sdr.catalog.alternatives import select_alternatives
 from sustenido_sdr.catalog.cues import MessageCues, read_cues
 from sustenido_sdr.catalog.models import (
     CatalogAnswer,
@@ -206,7 +209,18 @@ class CatalogService:
         if available and cues.quantity is not None and cues.quantity > product.stock_quantity:
             facts.append(quantity_not_guaranteed_fact(product))
             offer_handoff = True
-        item = CatalogItem(
-            product.product_id, ItemRole.REQUESTED, product.availability, tuple(facts)
-        )
-        return _answer(CatalogOutcome.PRODUCT, (item,), offer_handoff=offer_handoff)
+        items = [
+            CatalogItem(product.product_id, ItemRole.REQUESTED, product.availability, tuple(facts))
+        ]
+        if not available:
+            # Equivalents are available products of the same category, from the exact query of
+            # F02 (Regra 3); with none in the price range, the team is offered.
+            pool = self._store.filter_products(
+                category=product.category_id, availability=Availability.AVAILABLE
+            ).products
+            selection = select_alternatives(product, pool)
+            items.extend(self._summary(p, ItemRole.ALTERNATIVE) for p in selection.alternatives)
+            if selection.nearest is not None:
+                items.append(self._summary(selection.nearest, ItemRole.NEAREST))
+            offer_handoff = selection.offer_handoff
+        return _answer(CatalogOutcome.PRODUCT, items, offer_handoff=offer_handoff)
