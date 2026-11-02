@@ -21,15 +21,32 @@ from sustenido_sdr.logging import configure_logging
 from sustenido_sdr.startup import StartupError
 
 if TYPE_CHECKING:
-    from sustenido_sdr.agent import Agent
+    from sustenido_sdr.agent import Agent, AgentReply
 
 EXIT_OK = 0
 EXIT_FAILURE = 1
 EXIT_SESSION_NOT_FOUND = 2
 
+CUSTOMER_PROMPT = "Você: "
+REPLY_PREFIX = "Morgana: "
+TYPING_TEXT = "Morgana está digitando..."
 SESSION_LINE = "Sessão: {id} (use --session {id} para retomar)"
 HELP_HINT = "Digite /ajuda para ver os comandos."
+FAREWELL = "Até mais! 🎶"
 SESSION_NOT_FOUND_MESSAGE = "Não encontrei essa conversa."
+UNKNOWN_COMMAND_MESSAGE = "Comando desconhecido. Digite /ajuda para ver os comandos."
+HELP_TITLE = "Comandos:"
+
+COMMAND_NEW = "/novo"
+COMMAND_EXIT = "/sair"
+COMMAND_HELP = "/ajuda"
+COMMANDS = (
+    (COMMAND_NEW, "começa uma conversa nova"),
+    (COMMAND_EXIT, "encerra a conversa (também Ctrl+C ou Ctrl+D)"),
+    (COMMAND_HELP, "mostra esta ajuda"),
+)
+# The erase of the typing line leaves room for the "^C" that a Unix terminal echoes on Ctrl+C.
+TYPING_ERASE = "\r" + " " * (len(TYPING_TEXT) + 2) + "\r"
 
 HELP = "conversa com a Morgana no terminal"
 SESSION_OPTION_HELP = "retoma a conversa da sessão ID (a que o chat mostrou ao abrir)"
@@ -56,6 +73,59 @@ def _use_utf8_input() -> None:
 
 def _say(text: str = "") -> None:
     print(text, flush=True)
+
+
+def _show_help() -> None:
+    _say(HELP_TITLE)
+    width = max(len(command) for command, _ in COMMANDS) + 1
+    for command, description in COMMANDS:
+        _say(f"{command:<{width}}{description}")
+
+
+def _ask_agent(agent: Agent, session_id: str, message: str) -> AgentReply:
+    """Wait for the reply under the typing indicator, which is erased however the wait ends."""
+    sys.stdout.write(TYPING_TEXT)
+    sys.stdout.flush()
+    try:
+        return agent.reply(session_id, message)
+    finally:
+        sys.stdout.write(TYPING_ERASE)
+        sys.stdout.flush()
+
+
+def _converse(agent: Agent, session_id: str) -> None:
+    """The loop: read a line, run a command or answer a message, until the customer leaves."""
+    # A terminal echoes the Enter of the customer, so the next output starts a new line; a pipe
+    # does not, and the output would continue the prompt line.
+    echoes_enter = sys.stdin.isatty()
+    while True:
+        try:
+            line = input(CUSTOMER_PROMPT)
+        except (EOFError, KeyboardInterrupt):
+            # Ctrl+D and Ctrl+C leave the cursor after the prompt.
+            _say()
+            return
+        if not echoes_enter:
+            _say()
+        text = line.strip()
+        if not text:
+            continue
+        if text.startswith("/"):
+            if text == COMMAND_EXIT:
+                return
+            if text == COMMAND_HELP:
+                _show_help()
+            elif text == COMMAND_NEW:
+                session_id = agent.open_session().session_id
+                _say(SESSION_LINE.format(id=session_id))
+            else:
+                _say(UNKNOWN_COMMAND_MESSAGE)
+            continue
+        try:
+            reply = _ask_agent(agent, session_id, line)
+        except KeyboardInterrupt:
+            return
+        _say(f"{REPLY_PREFIX}{reply.text}")
 
 
 def _fail(message: str, code: int = EXIT_FAILURE) -> int:
@@ -86,4 +156,6 @@ def run(args: argparse.Namespace, *, agent_factory: AgentFactory | None = None) 
         return _fail(SESSION_NOT_FOUND_MESSAGE, EXIT_SESSION_NOT_FOUND)
     _say(SESSION_LINE.format(id=start.session_id))
     _say(HELP_HINT)
+    _converse(agent, start.session_id)
+    _say(FAREWELL)
     return EXIT_OK
