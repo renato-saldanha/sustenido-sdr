@@ -231,3 +231,13 @@ class ValueExtractor:
 
     def extract(self, text: str) -> tuple[FoundValue, ...]:
         return extract_values(text, self._mask)
+
+
+def emails_in(text: str) -> tuple[str, ...]:
+    """The e-mail addresses of the text, in lowercase (for the privacy filter)."""
+    return tuple(_email(match)[0] for match in _EMAIL_RE.finditer(text))
+
+
+def phones_in(text: str) -> tuple[str, ...]:
+    """The digits of each phone in a Brazilian format, without the country code."""
+    return tuple(_phone(match)[0] for match in _PHONE_RE.finditer(text))
