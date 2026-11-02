@@ -312,6 +312,33 @@ def test_each_check_deadline_counts_only_the_budgets_up_to_it(
     assert deadlines == {"primeira": 1.0, "segunda": 3.0, "terceira": 23.0}
 
 
+def test_key_timeout_ignores_the_budget_of_checks_registered_after_it(
+    monkeypatch: pytest.MonkeyPatch, data_copy: Path, sentinel_key: str
+) -> None:
+    """The guarantee behind the deadlines: a later check with a big budget (the policy index)
+    must not widen the timeout the key validator receives."""
+    now = [0.0]
+
+    def spend_one_and_a_half_seconds(context: startup.StartupContext) -> None:
+        now[0] += 1.5  # stands for the SDK import, which comes off the time left for the call
+
+    registry = list(startup._REGISTRY)
+    key_position = [check.name for check in registry].index("Chave aceita")
+    registry.insert(key_position, StartupCheck("Import", spend_one_and_a_half_seconds, 0.0))
+    registry.append(StartupCheck("Índice", lambda context: None, 20.0))
+    monkeypatch.setattr(startup, "_REGISTRY", registry)
+    timeouts: list[float] = []
+
+    def validator(settings: Settings, timeout: float) -> None:
+        timeouts.append(timeout)
+
+    settings = _settings(monkeypatch, data_copy, LLM_MODE="gemini", GOOGLE_API_KEY=sentinel_key)
+    run_startup_checks(settings, key_validator=validator, timer=lambda: now[0])
+    # Oracle from the F01 budgets alone: three light checks (0.1 s each) plus the key (3 s) is
+    # 3.3 s, minus the 1.5 s already spent. With the sum of every budget it would be the full 3 s.
+    assert timeouts == [pytest.approx(3.3 - 1.5)]
+
+
 def test_budget_exceeded_fails_closed(monkeypatch: pytest.MonkeyPatch, data_copy: Path) -> None:
     ticks = iter(range(0, 1000, 2))  # each reading of the timer is 2 s later
 
