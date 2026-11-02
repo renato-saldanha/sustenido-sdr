@@ -13,10 +13,13 @@ from pathlib import Path
 import pytest
 
 from sustenido_sdr.clock import FixedClock
-from sustenido_sdr.orders import OrderLookupResult, OrderOutcome
+from sustenido_sdr.orders import OrderLookup, OrderLookupResult, OrderOutcome
+from sustenido_sdr.session.attempts import OrderAttemptStore
+from sustenido_sdr.session.store import SessionStore
 from tests.unit.orders.conftest import (
     CUSTOMER_2_PHONE,
     CUSTOMER_14_PHONE,
+    NOW,
     NOW_ISO,
     UNREGISTERED_PHONE,
     Owner,
@@ -27,6 +30,7 @@ from tests.unit.orders.conftest import (
     recorded_attempts,
 )
 
+ORDER_7_LEVEL_1 = [("order_status", "entregue"), ("date", "17/02/2026")]
 ORDER_8_LEVEL_1 = [("order_status", "enviado"), ("date", "28/02/2026")]
 ORDER_8_LEVEL_2 = [
     ("order_status", "enviado", "status do pedido", "orders.csv:8"),
@@ -68,6 +72,46 @@ def test_owner_phone_verifies_in_formatted_and_digits_forms(
     assert verification_of(history_dir, session_id) == (2, NOW_ISO)
     assert (state["pending_order_id"], state["pending_order_at"]) == (None, None)
     assert not [key for key in state if "phone" in key and key != "wrong_phone_attempts"]
+
+
+def test_other_customer_phone_is_a_wrong_attempt(
+    lookup, session_id: str, history_dir: Path
+) -> None:
+    # Order 7 belongs to customer 14; the phone is customer 2's.
+    lookup.lookup(session_id, order_id=7)
+    result = lookup.lookup(session_id, phone=CUSTOMER_2_PHONE)
+    assert (result.outcome, result.order_id, result.attempts_left) == (
+        OrderOutcome.WRONG_PHONE,
+        7,
+        2,
+    )
+    assert level_1_view(result) == ORDER_7_LEVEL_1
+    state = raw_state(history_dir, session_id)
+    assert (
+        state["wrong_phone_attempts"],
+        state["verified_customer_id"],
+        state["pending_order_id"],
+    ) == (1, None, 7)
+    assert recorded_attempts(history_dir) == {"7": {"wrong_attempts": 1, "last_wrong_at": NOW_ISO}}
+
+
+def test_wrong_phone_result_does_not_reveal_whose_phone_it_is(
+    lookup, data_store, session_id: str, tmp_path: Path
+) -> None:
+    lookup.lookup(session_id, order_id=7)
+    result = lookup.lookup(session_id, phone=CUSTOMER_2_PHONE)
+    # The same steps in another empty history, with a phone that belongs to no customer.
+    other_history = tmp_path / "reference-history"
+    other_history.mkdir()
+    other_clock = FixedClock(NOW)
+    other_sessions = SessionStore(other_history, other_clock)
+    reference_lookup = OrderLookup(
+        data_store, other_sessions, OrderAttemptStore(other_history, other_clock), other_clock
+    )
+    reference_session = other_sessions.create_session()
+    reference_lookup.lookup(reference_session, order_id=7)
+    reference = reference_lookup.lookup(reference_session, phone=UNREGISTERED_PHONE)
+    assert result == reference
 
 
 def test_verification_covers_the_customer_not_only_the_order(
@@ -177,6 +221,41 @@ def test_clock_moved_back_invalidates_verification_and_pending_order(
     state = raw_state(history_dir, session_id)
     assert (state["pending_order_id"], state["pending_order_at"]) == (None, None)
     assert lookup.lookup(session_id, order_id=8).outcome is OrderOutcome.LEVEL_1
+
+
+class StoreWithoutOwners:
+    """The F02 store for data where no order has an owner: there is nobody to compare a phone
+    with, so comparing one at all would be the bug."""
+
+    def __init__(self, inner) -> None:
+        self._inner = inner
+
+    def get_order(self, order_id: int):
+        return self._inner.get_order(order_id)
+
+    def order_owner(self, order_id: int) -> None:
+        return None
+
+    def phone_matches(self, customer_id: int, phone: str) -> bool:
+        raise AssertionError("there is no owner to compare the phone with")
+
+
+def test_order_without_owner_never_reaches_level_2_and_counts_wrong_phones(
+    data_store, sessions, attempts, clock: FixedClock, history_dir: Path
+) -> None:
+    lookup = OrderLookup(StoreWithoutOwners(data_store), sessions, attempts, clock)
+    session_id = sessions.create_session()
+    lookup.lookup(session_id, order_id=8)
+    result = lookup.lookup(session_id, phone=CUSTOMER_2_PHONE)
+    assert (result.outcome, result.order_id, result.attempts_left) == (
+        OrderOutcome.WRONG_PHONE,
+        8,
+        2,
+    )
+    assert level_1_view(result) == ORDER_8_LEVEL_1
+    assert raw_state(history_dir, session_id)["wrong_phone_attempts"] == 1
+    assert recorded_attempts(history_dir) == {"8": {"wrong_attempts": 1, "last_wrong_at": NOW_ISO}}
+    assert verification_of(history_dir, session_id) == (None, None)
 
 
 def test_new_verification_replaces_the_previous_customer(

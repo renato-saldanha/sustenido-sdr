@@ -1,4 +1,5 @@
-"""Privacy sweeps of the 20 orders and the state on disk (SVC-STATUS-04, SVC-DETAILS-04).
+"""Privacy sweeps of the 20 orders, and the phone kept only in memory (SVC-STATUS-04,
+SVC-DETAILS-04, SVC-VERIFY-03).
 
 Red zone (Regras 8, 10 and 11). The oracle is the raw CSVs of the data copy, read by the test;
 failure messages name only the order number and the kind of data found, never the value.
@@ -6,13 +7,17 @@ failure messages name only the order number and the kind of data found, never th
 
 from __future__ import annotations
 
+import logging
 from decimal import ROUND_HALF_UP, Decimal
 from pathlib import Path
+
+import pytest
 
 from sustenido_sdr.orders import OrderOutcome
 from tests.unit.data.helpers import Row, read_rows
 from tests.unit.orders.conftest import (
     CUSTOMER_2_PHONE,
+    CUSTOMER_14_PHONE,
     ORDER_IDS,
     Owner,
     contact_findings,
@@ -149,3 +154,29 @@ def test_state_keeps_only_the_customer_id(lookup, session_id: str, history_dir: 
     assert state["verified_customer_id"] == 2
     assert files_containing(history_dir, "99654") == []
     assert files_containing(history_dir, "Ana") == []
+
+
+def test_phone_never_reaches_history_files_logs_or_results(
+    lookup, session_id: str, history_dir: Path, caplog: pytest.LogCaptureFixture
+) -> None:
+    caplog.set_level(logging.DEBUG)
+    results = [
+        lookup.lookup(session_id, order_id=8, phone=CUSTOMER_2_PHONE),
+        lookup.lookup(session_id, order_id=7, phone=CUSTOMER_2_PHONE),
+        lookup.lookup(session_id, order_id=7, phone=CUSTOMER_14_PHONE),
+    ]
+    assert [result.outcome for result in results] == [
+        OrderOutcome.LEVEL_2,
+        OrderOutcome.WRONG_PHONE,
+        OrderOutcome.LEVEL_2,
+    ]
+    # The wrong attempt was recorded, so the counter file exists and is part of the sweep.
+    assert (history_dir / "order_attempts.json").exists()
+    texts = [text for result in results for text in result_texts(result)]
+    for digits in ("99654", "99789"):
+        assert files_containing(history_dir, digits) == []
+        assert digits not in caplog.text
+        assert not any(digits in text for text in texts)
+    state = raw_state(history_dir, session_id)
+    assert set(state) == STATE_KEYS
+    assert state["verified_customer_id"] == 14
