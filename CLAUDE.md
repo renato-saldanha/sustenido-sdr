@@ -24,10 +24,10 @@ Gerenciador de dependências: `uv` (Python 3.11 ou superior).
 
 Manda o que as fontes pedem, pelo caminho mais simples. Vale para código, testes e documentação, e também para as opções que o assistente recomenda.
 
-- **Hierarquia das fontes:** o e-mail do processo (`.claude/email.md`, fora do git) > o enunciado do desafio (`docs/desafio_tecnico_ai_eng_artefact.pdf`) > ADR aprovada em `docs/` > o PRD (`docs/PRD.md`) > spec e contrato da funcionalidade. Em conflito, vale a fonte de cima: registre a divergência e peça ao dono para alinhar a de baixo.
+- **Hierarquia das fontes:** o e-mail do processo (`.claude/email.md` do checkout principal, fora do git) > o enunciado do desafio (`docs/desafio_tecnico_ai_eng_artefact.pdf`) > ADR aprovada em `docs/` > o PRD (`docs/PRD.md`) > spec e contrato da funcionalidade. Em conflito, vale a fonte de cima: registre a divergência e peça ao dono para alinhar a de baixo.
 - **Toda proposta cita a fonte.** Requisito, correção ou recomendação que não está em nenhuma fonte é acréscimo e é apresentado como acréscimo.
 - **A opção recomendada é a mínima que cumpre a fonte.** O e-mail pede "you should solve it in the simplest way possible". Robustez além do critério escrito (formatos extras, casos de borda, testes a mais) não é recomendada por padrão.
-- **Achado de revisão além do critério de aceite vira limitação documentada** no README, não código, salvo decisão explícita do dono. O que viola regra inviolável ou critério de aceite continua sendo corrigido (Regra 19).
+- **Achado de revisão além do critério de aceite vira limitação documentada** no README, não código, salvo decisão explícita do dono (exceção explícita à Regra 19, que manda corrigir achado pequeno na mesma entrega). O que viola regra inviolável ou critério de aceite continua sendo corrigido (Regra 19).
 - **Sem fonte, pergunte** antes de decidir (Regra 20).
 
 ## Stack decidida (a implementar)
