@@ -286,6 +286,32 @@ def test_startup_within_five_seconds(monkeypatch: pytest.MonkeyPatch, data_copy:
     assert time.monotonic() - started < STARTUP_BUDGET_SECONDS
 
 
+def test_each_check_deadline_counts_only_the_budgets_up_to_it(
+    monkeypatch: pytest.MonkeyPatch, data_copy: Path
+) -> None:
+    """A check registered later must not give the earlier ones more time: the key check would
+    then wait its full timeout and the whole `check` would pass the 5 s of PRD §6 F01."""
+    deadlines: dict[str, float] = {}
+
+    def record(name: str) -> Callable[[startup.StartupContext], None]:
+        def run(context: startup.StartupContext) -> None:
+            deadlines[name] = context.deadline
+
+        return run
+
+    monkeypatch.setattr(
+        startup,
+        "_REGISTRY",
+        [
+            StartupCheck("primeira", record("primeira"), 1.0),
+            StartupCheck("segunda", record("segunda"), 2.0),
+            StartupCheck("terceira", record("terceira"), 20.0),
+        ],
+    )
+    run_startup_checks(_settings(monkeypatch, data_copy), timer=lambda: 0.0)
+    assert deadlines == {"primeira": 1.0, "segunda": 3.0, "terceira": 23.0}
+
+
 def test_budget_exceeded_fails_closed(monkeypatch: pytest.MonkeyPatch, data_copy: Path) -> None:
     ticks = iter(range(0, 1000, 2))  # each reading of the timer is 2 s later
 
