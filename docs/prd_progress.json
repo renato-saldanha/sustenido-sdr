@@ -90,13 +90,13 @@
         "F01",
         "F02"
       ],
-      "status": "pending",
+      "status": "done",
       "cycles": 0,
       "failure_reason": null,
-      "report_path": null,
-      "started_at": null,
-      "updated_at": "2026-11-01T03:10:00Z",
-      "completed_at": null
+      "report_path": "docs/F06-catalogo-preco-e-alternativas/eval-report-2026-11-02T13-28-44Z.md",
+      "started_at": "2026-11-02T07:41:56Z",
+      "updated_at": "2026-11-02T13:49:59Z",
+      "completed_at": "2026-11-02T13:49:59Z"
     },
     "F07": {
       "name": "Consulta de Pedido em Dois Níveis",
