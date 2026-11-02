@@ -53,12 +53,12 @@
       "dependencies": [
         "F01"
       ],
-      "status": "pending",
-      "cycles": 0,
-      "failure_reason": null,
-      "report_path": null,
-      "started_at": null,
-      "updated_at": "2026-11-01T02:22:53Z",
+      "status": "implemented",
+      "cycles": 1,
+      "failure_reason": "orchestrator aborted: 7 itens live BLOCKED pela cota diaria do Gemini (free tier, 429); sem correcao de codigo possivel",
+      "report_path": "docs/F04-roteador-de-intencao/eval-report-2026-11-02T01-36-39Z.md",
+      "started_at": "2026-11-02T01:12:21Z",
+      "updated_at": "2026-11-02T01:41:42Z",
       "completed_at": null
     },
     "F05": {
