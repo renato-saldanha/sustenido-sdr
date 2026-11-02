@@ -38,13 +38,13 @@
       "dependencies": [
         "F01"
       ],
-      "status": "pending",
+      "status": "done",
       "cycles": 0,
       "failure_reason": null,
-      "report_path": null,
-      "started_at": null,
-      "updated_at": "2026-11-01T02:22:53Z",
-      "completed_at": null
+      "report_path": "docs/F03-indice-vetorial-de-politicas/eval-report-2026-11-02T01-37-04Z.md",
+      "started_at": "2026-11-02T01:11:47Z",
+      "updated_at": "2026-11-02T01:44:37Z",
+      "completed_at": "2026-11-02T01:44:37Z"
     },
     "F04": {
       "name": "Roteador de Intenção",

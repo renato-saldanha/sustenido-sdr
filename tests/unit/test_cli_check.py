@@ -21,6 +21,9 @@ FAKE_LINES = [
     # F02: the data check runs after the F01 ones (F02 spec §5).
     "Dados carregados: 65 produtos, 9 categorias, 25 promoções, 50 clientes, "
     "20 pedidos e 22 itens de pedido (6 avisos de qualidade no log)",
+    # F03: the manual and index checks run after the data check (F03 spec §5).
+    "Manual de políticas: 25 trechos e 4 tabelas conferidas",
+    "Índice de políticas: pronto, em memória",
     "Inicialização concluída.",
 ]
 QUALITY_CODES = [
@@ -86,7 +89,7 @@ def test_check_with_invalid_specs_still_succeeds(tmp_path: Path, data_copy: Path
         *FAKE_LINES[:4],
         "Dados carregados: 65 produtos, 9 categorias, 25 promoções, 50 clientes, "
         "20 pedidos e 22 itens de pedido (7 avisos de qualidade no log)",
-        DONE,
+        *FAKE_LINES[5:],
     ]
     (warning,) = [line for line in result.stderr.splitlines() if "invalid_specs_json" in line]
     assert " WARNING " in warning

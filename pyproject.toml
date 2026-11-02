@@ -13,6 +13,7 @@ dependencies = [
     "pandas>=3.1",
     "pydantic>=2.14",
     "pydantic-settings>=2.16",
+    "pypdf>=6.21",
     "tzdata>=2026.6",
 ]
 

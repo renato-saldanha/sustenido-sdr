@@ -6,11 +6,15 @@ from pathlib import Path
 
 import pytest
 
-from tests.conftest import REAL_GOOGLE_API_KEY, leaks_secret, run_cli
+from tests.conftest import REAL_GOOGLE_API_KEY, leaks_secret, run_cli, run_cli_streaming
 
 pytestmark = pytest.mark.live
 
 MAX_SECONDS = 5
+# The 5 s of the F01 cover its own checks, up to the clock line; the checks after it have budgets
+# of their own: data 5 s (F02 spec §5), manual 3 s and index 20 s (F03 spec §3).
+DATA_BUDGET_SECONDS = 5
+POLICY_BUDGET_SECONDS = 3 + 20
 
 
 def _fail_without_showing(message: str) -> None:
@@ -21,21 +25,27 @@ def _fail_without_showing(message: str) -> None:
 def test_check_with_valid_key_succeeds(tmp_path: Path, data_copy: Path) -> None:
     if not REAL_GOOGLE_API_KEY:
         pytest.skip("GOOGLE_API_KEY is not set: live check with a valid key skipped")
-    result = run_cli(
+    # Read in real time: the 5 s limit counts up to the clock line, the last F01 check.
+    result = run_cli_streaming(
         tmp_path,
         "check",
         block_network=False,
         LLM_MODE="gemini",
         GOOGLE_API_KEY=REAL_GOOGLE_API_KEY,
     )
-    if leaks_secret(REAL_GOOGLE_API_KEY, result.stdout, result.stderr):
+    printed = " ".join([line for line, _ in result.lines] + [result.stderr])
+    if leaks_secret(REAL_GOOGLE_API_KEY, printed):
         _fail_without_showing("the real key (or part of it) appeared in the output")
     assert result.returncode == 0, result.stderr
-    lines = result.stdout.splitlines()
+    lines = [line for line, _ in result.lines]
     assert "Chave do Gemini: definida" in lines
     assert "Chave do Gemini: aceita" in lines
+    assert "Manual de políticas: 25 trechos e 4 tabelas conferidas" in lines
+    assert "Índice de políticas: pronto, em memória" in lines
     assert lines[-1] == "Inicialização concluída."
-    assert result.elapsed <= MAX_SECONDS
+    clock_seconds = next(seconds for line, seconds in result.lines if line.startswith("Relógio:"))
+    assert clock_seconds <= MAX_SECONDS
+    assert result.elapsed <= MAX_SECONDS + DATA_BUDGET_SECONDS + POLICY_BUDGET_SECONDS
 
 
 def test_check_with_rejected_key_exits_1(
