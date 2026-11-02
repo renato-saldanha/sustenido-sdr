@@ -107,12 +107,12 @@ FEW_SHOTS: tuple[FewShot, ...] = (
     ),
     FewShot(
         "e tem na cor preta?",
-        _output(["product"], 0.9, product="Giannini Start"),
+        _output(["product"], 0.9, product="Giannini GN-15"),
         history=(
-            HistoryMessage(role=Role.CUSTOMER, text="me fala do violão Giannini Start"),
+            HistoryMessage(role=Role.CUSTOMER, text="me fala do violão Giannini GN-15"),
             HistoryMessage(
                 role=Role.ASSISTANT,
-                text="O Giannini Start é um violão de nylon bem macio de tocar, ótimo pra começar.",
+                text="O Giannini GN-15 é um violão de nylon bem macio de tocar, ótimo pra começar.",
             ),
         ),
     ),
