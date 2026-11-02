@@ -16,6 +16,8 @@ ORDERED_LINES = [
     "20 pedidos e 22 itens de pedido (6 avisos de qualidade no log)",
     "Manual de políticas: 25 trechos e 4 tabelas conferidas",
     "Índice de políticas: pronto, em memória",
+    # F06: the composition root registers the product index check after the F03 ones.
+    "Índice de produtos: 65 produtos, em memória",
     "Inicialização concluída.",
 ]
 UNREADABLE_PDF = (

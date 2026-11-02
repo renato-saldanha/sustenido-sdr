@@ -12,9 +12,11 @@ pytestmark = pytest.mark.live
 
 MAX_SECONDS = 5
 # The 5 s of the F01 cover its own checks, up to the clock line; the checks after it have budgets
-# of their own: data 5 s (F02 spec §5), manual 3 s and index 20 s (F03 spec §3).
+# of their own: data 5 s (F02 spec §5), manual 3 s and index 20 s (F03 spec §3) and the product
+# index 2 s (F06 spec §3).
 DATA_BUDGET_SECONDS = 5
 POLICY_BUDGET_SECONDS = 3 + 20
+PRODUCT_INDEX_BUDGET_SECONDS = 2
 
 
 def _fail_without_showing(message: str) -> None:
@@ -42,10 +44,13 @@ def test_check_with_valid_key_succeeds(tmp_path: Path, data_copy: Path) -> None:
     assert "Chave do Gemini: aceita" in lines
     assert "Manual de políticas: 25 trechos e 4 tabelas conferidas" in lines
     assert "Índice de políticas: pronto, em memória" in lines
+    assert "Índice de produtos: 65 produtos, em memória" in lines
     assert lines[-1] == "Inicialização concluída."
     clock_seconds = next(seconds for line, seconds in result.lines if line.startswith("Relógio:"))
     assert clock_seconds <= MAX_SECONDS
-    assert result.elapsed <= MAX_SECONDS + DATA_BUDGET_SECONDS + POLICY_BUDGET_SECONDS
+    assert result.elapsed <= (
+        MAX_SECONDS + DATA_BUDGET_SECONDS + POLICY_BUDGET_SECONDS + PRODUCT_INDEX_BUDGET_SECONDS
+    )
 
 
 def test_check_with_rejected_key_exits_1(

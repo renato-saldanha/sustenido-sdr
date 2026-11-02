@@ -24,6 +24,8 @@ FAKE_LINES = [
     # F03: the manual and index checks run after the data check (F03 spec §5).
     "Manual de políticas: 25 trechos e 4 tabelas conferidas",
     "Índice de políticas: pronto, em memória",
+    # F06: the product index check runs after the F03 ones (F06 spec §5).
+    "Índice de produtos: 65 produtos, em memória",
     "Inicialização concluída.",
 ]
 QUALITY_CODES = [
