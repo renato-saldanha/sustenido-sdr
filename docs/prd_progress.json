@@ -53,13 +53,13 @@
       "dependencies": [
         "F01"
       ],
-      "status": "implemented",
+      "status": "done",
       "cycles": 1,
-      "failure_reason": "orchestrator aborted: 7 itens live BLOCKED pela cota diaria do Gemini (free tier, 429); sem correcao de codigo possivel",
-      "report_path": "docs/F04-roteador-de-intencao/eval-report-2026-11-02T01-36-39Z.md",
+      "failure_reason": null,
+      "report_path": "docs/F04-roteador-de-intencao/eval-report-2026-11-02T03-13-28Z.md",
       "started_at": "2026-11-02T01:12:21Z",
-      "updated_at": "2026-11-02T01:41:42Z",
-      "completed_at": null
+      "updated_at": "2026-11-02T03:26:28Z",
+      "completed_at": "2026-11-02T03:26:28Z"
     },
     "F05": {
       "name": "Persona Morgana e Orquestração",
