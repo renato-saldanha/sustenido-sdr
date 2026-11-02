@@ -5,6 +5,7 @@ reach the caller of `Agent` unchanged (the CLI shows "Não encontrei essa conver
 """
 
 from sustenido_sdr.agent.models import AgentReply, ReplyStatus, SessionStart, Source
+from sustenido_sdr.agent.pipeline import Agent, AgentComponents
 from sustenido_sdr.agent.texts import INSTABILITY_MESSAGE
 from sustenido_sdr.session import (
     HistoryWriteError,
@@ -15,6 +16,8 @@ from sustenido_sdr.session import (
 
 __all__ = [
     "INSTABILITY_MESSAGE",
+    "Agent",
+    "AgentComponents",
     "AgentReply",
     "HistoryWriteError",
     "InvalidSessionIdError",

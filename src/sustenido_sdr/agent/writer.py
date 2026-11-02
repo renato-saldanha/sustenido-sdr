@@ -10,13 +10,12 @@ type and the code frames.
 from __future__ import annotations
 
 import logging
-import traceback
 from collections.abc import Sequence
 
 from langchain_core.language_models import BaseChatModel
 from langchain_core.messages import BaseMessage
 
-from sustenido_sdr.agent.calls import ModelCallFailure
+from sustenido_sdr.agent.calls import ModelCallFailure, error_frames
 from sustenido_sdr.agent.prompt import WriterBrief, rewrite_messages, writer_messages
 from sustenido_sdr.guardrails import Violation
 from sustenido_sdr.logging import mask_sensitive
@@ -89,7 +88,7 @@ class MorganaWriter:
             logger.warning(
                 "Writer model call failed (%s)\n%s",
                 type(error).__name__,
-                mask_sensitive("".join(traceback.format_tb(error.__traceback__))),
+                mask_sensitive(error_frames(error)),
             )
         # Raised outside the `except`, so the provider error is neither cause nor context.
         if failed:

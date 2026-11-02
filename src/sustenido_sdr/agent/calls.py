@@ -18,8 +18,10 @@ import contextvars
 import logging
 import threading
 import time
+import traceback
 from collections.abc import Callable
 from dataclasses import dataclass
+from pathlib import Path
 from typing import TypeVar
 
 from sustenido_sdr.catalog.index import ProductIndexError
@@ -37,6 +39,16 @@ TIMEOUT_LABEL = "timeout"
 T = TypeVar("T")
 
 logger = logging.getLogger(__name__)
+
+
+def error_frames(error: BaseException) -> str:
+    """The code frames of an error (file, line and function), never its text or the source lines.
+
+    The text of an SDK error can carry the request, and a source line can carry the message of
+    the `raise`, so a log gets the frames in this form only (Regra 14).
+    """
+    frames = traceback.extract_tb(error.__traceback__)
+    return "\n".join(f"  {Path(f.filename).name}:{f.lineno} in {f.name}" for f in frames)
 
 
 class ModelCallFailure(Exception):
