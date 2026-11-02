@@ -133,6 +133,10 @@ def _text_of(content: str | list[str | dict[str, object]]) -> str:
     for block in content:
         if isinstance(block, str):
             parts.append(block)
+        elif not isinstance(block, dict):
+            # An odd shape from the provider is an invalid output (retry, then fallback), not a
+            # crash outside the router.
+            raise ValueError("unsupported content block")
         elif isinstance(block.get("text"), str):
             parts.append(str(block["text"]))
     return "".join(parts)

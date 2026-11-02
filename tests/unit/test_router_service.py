@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 import logging
 from pathlib import Path
+from types import SimpleNamespace
 from typing import Any
 
 import pytest
@@ -87,6 +88,22 @@ class BlockContentChatModel(BaseChatModel):
     ) -> ChatResult:
         message = AIMessage(content=[{"type": "text", "text": self.text}])
         return ChatResult(generations=[ChatGeneration(message=message)])
+
+
+class RawContentChatModel:
+    """Answers every call with the given raw `content`, whatever its shape.
+
+    Not a `BaseChatModel`: LangChain validates `content` when it builds a message, so a stand-in
+    for a provider that hands back an odd shape has to skip that validation.
+    """
+
+    def __init__(self, content: Any) -> None:
+        self.content = content
+        self.calls = 0
+
+    def invoke(self, request: list[BaseMessage]) -> Any:
+        self.calls += 1
+        return SimpleNamespace(content=self.content)
 
 
 def test_valid_output_becomes_routing_result() -> None:
@@ -398,6 +415,17 @@ def test_empty_message_rejected_without_model_call() -> None:
 def test_reply_in_content_blocks_is_read() -> None:
     router = IntentRouter(BlockContentChatModel(text=_answer(intents=["policy"])))
     assert router.route("qual o horário?").intents == (Intent.POLICY,)
+
+
+@pytest.mark.parametrize("content", [[7], [None], [["a"]], [{"text": "{}"}, 3]])
+def test_malformed_content_blocks_are_invalid_output(content: list[Any]) -> None:
+    model = RawContentChatModel(content=content)
+    result = IntentRouter(model).route("cadê meu pedido 8?")
+    assert model.calls == 2
+    assert result.fallback
+    assert result.intents == (Intent.CHAT,)
+    assert result.needs_clarification
+    assert result.entities.order_id == 8
 
 
 def test_build_router_fake_mode(monkeypatch: pytest.MonkeyPatch) -> None:

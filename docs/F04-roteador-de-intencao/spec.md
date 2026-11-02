@@ -259,7 +259,7 @@ O F04 não expõe HTTP nem CLI. O contrato público é a interface Python consum
 | Situação | Comportamento | Log |
 |---|---|---|
 | Mensagem vazia ou só com espaços | `ValueError`; o modelo não é chamado | — |
-| Saída do modelo inválida na 1ª chamada (não é JSON, esquema violado, valor fora das listas fechadas, confiança fora de 0 a 1, nenhuma intenção) | Nova chamada com a mesma requisição | DEBUG com o tipo do erro de validação, sem o texto devolvido |
+| Saída do modelo inválida na 1ª chamada (não é JSON, esquema violado, valor fora das listas fechadas, confiança fora de 0 a 1, nenhuma intenção, bloco de conteúdo que não é texto nem dicionário) | Nova chamada com a mesma requisição | DEBUG com o tipo do erro de validação, sem o texto devolvido |
 | Saída inválida de novo | Queda: `intents = (chat,)`, `needs_clarification = true`, pergunta fixa, `confidence = 0`, `fallback = true`; número do pedido e telefone extraídos por regra continuam no resultado | WARNING `Router output invalid twice; falling back to chat`, sem conteúdo |
 | Exceção do provedor em qualquer chamada (timeout, rede, cota, erro do SDK) | `RouterUnavailableError` com mensagem fixa, levantada fora do `except` (sem causa nem contexto); sem nova tentativa no F04; F05 aplica a política de tempo e a mensagem de instabilidade | ERROR com o tipo do erro e a stack, mascarados |
 | Confiança abaixo de 0,6 | Pergunta de esclarecimento, ou melhor palpite com `awaiting=clarification` | INFO normal |
