@@ -59,6 +59,79 @@ def seed_handoffs(history_dir: Path, lines: Sequence[dict[str, Any] | str]) -> b
     return content
 
 
+def seed_registro_k3f9_pedido_8(history_dir: Path) -> bytes:
+    """Contract state `registro-k3f9-pedido-8`: one open complaint of session k3f9a2x7qm."""
+    return seed_handoffs(
+        history_dir,
+        [
+            make_line(
+                protocol="ENC-20260220-0001",
+                created_at="2026-02-20T10:00:00-04:00",
+                session_id=SESSION,
+                reason="complaint",
+                summary="Pedido 8 atrasou e ninguém avisou.",
+                order_id=8,
+            )
+        ],
+    )
+
+
+def seed_historico_dois_dias(history_dir: Path) -> bytes:
+    """Contract state `historico-dois-dias`: three records without contact, over two days."""
+    return seed_handoffs(
+        history_dir,
+        [
+            make_line(
+                protocol="ENC-20260219-0007",
+                created_at="2026-02-19T16:00:00-04:00",
+                session_id=OTHER_SESSION,
+                reason="human_agent",
+                summary="Quer falar com um atendente.",
+                order_id=None,
+            ),
+            make_line(
+                protocol="ENC-20260220-0001",
+                created_at="2026-02-20T09:00:00-04:00",
+                session_id=OTHER_SESSION,
+                reason="complaint",
+                summary="Pedido 3 veio sem nota.",
+                order_id=3,
+            ),
+            make_line(
+                protocol="ENC-20260220-0002",
+                created_at="2026-02-20T09:30:00-04:00",
+                session_id=OTHER_SESSION,
+                reason="complaint",
+                summary="Pedido 20 não chegou.",
+                order_id=20,
+            ),
+        ],
+    )
+
+
+def seed_historico_linha_truncada(history_dir: Path) -> bytes:
+    """Contract state `historico-linha-truncada`: a valid record, then a cut-off JSON line."""
+    return seed_handoffs(
+        history_dir,
+        [
+            make_line(
+                protocol="ENC-20260220-0001",
+                created_at="2026-02-20T09:00:00-04:00",
+                session_id=OTHER_SESSION,
+                reason="complaint",
+                summary="Pedido 5 chegou riscado.",
+                order_id=5,
+            ),
+            '{"protocol": "ENC-2026',
+        ],
+    )
+
+
+def seed_historico_linha_fora_do_esquema(history_dir: Path) -> bytes:
+    """Contract state `historico-linha-fora-do-esquema`: valid JSON, reason off the list."""
+    return seed_handoffs(history_dir, ['{"protocol": "ENC-20260220-0001", "reason": "refund"}'])
+
+
 def read_handoffs(history_dir: Path) -> list[dict[str, Any]]:
     """The records of `handoffs.jsonl`, one JSON object per line."""
     text = (history_dir / "handoffs.jsonl").read_bytes().decode("utf-8")

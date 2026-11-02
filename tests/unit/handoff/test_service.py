@@ -29,6 +29,10 @@ from tests.unit.handoff.conftest import (
     make_line,
     read_handoffs,
     seed_handoffs,
+    seed_historico_dois_dias,
+    seed_historico_linha_fora_do_esquema,
+    seed_historico_linha_truncada,
+    seed_registro_k3f9_pedido_8,
 )
 
 MESSAGE = "Cliente chateado: o pedido 8 atrasou e ninguém avisou."
@@ -262,7 +266,7 @@ def test_duplicate_of_a_confirmed_reason_is_found_only_after_the_accept(
 def test_duplicate_attaches_missing_contact(
     service: ExportedService, history_dir: Path, clock: FixedClock
 ) -> None:
-    seed_handoffs(history_dir, [make_line(summary="Pedido 8 atrasou e ninguém avisou.")])
+    seed_registro_k3f9_pedido_8(history_dir)
     _at(clock, 10, 5)
     outcome = service.request(_request(contact="fulana.teste@exemplo.com"))
     assert outcome.status is HandoffOutcomeStatus.DUPLICATE
@@ -289,7 +293,7 @@ def test_duplicate_never_overwrites_existing_contact(
 def test_duplicate_with_invalid_contact_attaches_nothing(
     service: ExportedService, history_dir: Path, clock: FixedClock
 ) -> None:
-    seed_handoffs(history_dir, [make_line()])
+    seed_registro_k3f9_pedido_8(history_dir)
     _at(clock, 10, 5)
     outcome = service.request(_request(contact="123.456.789-09"))
     assert outcome.status is HandoffOutcomeStatus.DUPLICATE
@@ -301,7 +305,7 @@ def test_duplicate_with_invalid_contact_attaches_nothing(
 def test_duplicate_attach_failure_keeps_record_and_still_reports_duplicate(
     history_dir: Path, clock: FixedClock, log_output: io.StringIO
 ) -> None:
-    before = seed_handoffs(history_dir, [make_line()])
+    before = seed_registro_k3f9_pedido_8(history_dir)
 
     def failing_replace(source: Path, destination: Path) -> None:
         raise PermissionError("the file is open in another program")
@@ -319,24 +323,7 @@ def test_duplicate_attach_failure_keeps_record_and_still_reports_duplicate(
 def test_protocol_sequence_per_day(
     service: ExportedService, history_dir: Path, clock: FixedClock
 ) -> None:
-    seed_handoffs(
-        history_dir,
-        [
-            make_line(
-                protocol="ENC-20260219-0007",
-                created_at="2026-02-19T16:00:00-04:00",
-                session_id=OTHER_SESSION,
-                reason="human_agent",
-                order_id=None,
-            ),
-            make_line(protocol="ENC-20260220-0001", created_at="2026-02-20T09:00:00-04:00"),
-            make_line(
-                protocol="ENC-20260220-0002",
-                created_at="2026-02-20T09:30:00-04:00",
-                order_id=20,
-            ),
-        ],
-    )
+    seed_historico_dois_dias(history_dir)
     _at(clock, 15)
     outcome = service.request(_request(order_id=None))
     assert outcome.protocol == "ENC-20260220-0003"
@@ -350,7 +337,7 @@ def test_protocol_sequence_per_day(
 def test_protocol_sequence_restarts_on_new_day(
     service: ExportedService, history_dir: Path, clock: FixedClock
 ) -> None:
-    seed_handoffs(history_dir, [make_line(), make_line(protocol="ENC-20260220-0002", order_id=20)])
+    seed_historico_dois_dias(history_dir)
     clock.advance(timedelta(days=1) - timedelta(hours=1))  # 21/02 09:00
     outcome = service.request(_request(order_id=None))
     assert outcome.protocol == "ENC-20260221-0001"
@@ -369,7 +356,7 @@ def test_protocol_uses_campo_grande_date(
 def test_sequence_counts_protocols_cited_in_invalid_lines(
     service: ExportedService, history_dir: Path, clock: FixedClock
 ) -> None:
-    content = seed_handoffs(history_dir, ['{"protocol": "ENC-20260220-0001", "reason": "refund"}'])
+    content = seed_historico_linha_fora_do_esquema(history_dir)
     _at(clock, 11)
     outcome = service.request(_request())
     assert outcome.status is HandoffOutcomeStatus.REGISTERED
@@ -381,9 +368,7 @@ def test_sequence_counts_protocols_cited_in_invalid_lines(
 def test_broken_file_recovery_warns_without_the_content(
     service: ExportedService, history_dir: Path, clock: FixedClock, log_output: io.StringIO
 ) -> None:
-    seed_handoffs(
-        history_dir, [make_line(summary="Pedido 5 chegou riscado."), '{"protocol": "ENC-2026']
-    )
+    seed_historico_linha_truncada(history_dir)
     _at(clock, 11)
     outcome = service.request(_request())
     assert outcome.protocol == "ENC-20260220-0002"
