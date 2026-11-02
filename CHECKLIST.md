@@ -21,7 +21,7 @@ Padrão de cada item:
   - **Origem:** desafio, "Tratamento dos dados" (e a loja fornecer os materiais em `data/` e as políticas)
 
 - [ ] **3. Agente de atendimento em Python**
-  - **Critério:** assume a persona da loja, responde com base no contexto, sabe quando consultar dados (disponibilidade, preços, status de pedido) e quando consultar políticas (troca, horários, pagamento) e lida com perguntas fora do escopo
+  - **Critério:** assume a persona da loja, responde com base no contexto, sabe quando consultar dados (disponibilidade, preços, status de pedido) e quando consultar políticas (troca, horários, pagamento) e lida com perguntas fora do escopo (em andamento: roteador de intenção F04 implementado em 01-11-2026, etapa 1.19 do DEVLOG, com a medição `live` de acerto e de tempo pendente de uma chave paga; F02, F03 e F05 a F15 ainda não)
   - **Origem:** desafio, "O que você precisa construir"
 
 - [ ] **4. Decisões técnicas definidas e justificadas**
