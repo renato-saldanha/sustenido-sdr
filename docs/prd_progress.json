@@ -90,13 +90,13 @@
         "F01",
         "F02"
       ],
-      "status": "pending",
+      "status": "done",
       "cycles": 0,
       "failure_reason": null,
-      "report_path": null,
-      "started_at": null,
-      "updated_at": "2026-11-01T03:10:00Z",
-      "completed_at": null
+      "report_path": "docs/F06-catalogo-preco-e-alternativas/eval-report-2026-11-02T13-28-44Z.md",
+      "started_at": "2026-11-02T07:41:56Z",
+      "updated_at": "2026-11-02T13:49:59Z",
+      "completed_at": "2026-11-02T13:49:59Z"
     },
     "F07": {
       "name": "Consulta de Pedido em Dois Níveis",
@@ -107,13 +107,13 @@
         "F02",
         "F11"
       ],
-      "status": "pending",
+      "status": "done",
       "cycles": 0,
       "failure_reason": null,
-      "report_path": null,
-      "started_at": null,
-      "updated_at": "2026-11-01T03:10:00Z",
-      "completed_at": null
+      "report_path": "docs/F07-consulta-de-pedido-em-dois-niveis/eval-report-2026-11-02T13-19-13Z.md",
+      "started_at": "2026-11-02T07:46:06Z",
+      "updated_at": "2026-11-02T13:37:49Z",
+      "completed_at": "2026-11-02T13:37:49Z"
     },
     "F08": {
       "name": "Políticas e Informações da Loja",
@@ -123,13 +123,13 @@
         "F01",
         "F03"
       ],
-      "status": "pending",
+      "status": "done",
       "cycles": 0,
       "failure_reason": null,
-      "report_path": null,
-      "started_at": null,
-      "updated_at": "2026-11-01T03:10:00Z",
-      "completed_at": null
+      "report_path": "docs/F08-politicas-e-informacoes-da-loja/eval-report-2026-11-02T13-10-45Z.md",
+      "started_at": "2026-11-02T07:44:50Z",
+      "updated_at": "2026-11-02T13:26:41Z",
+      "completed_at": "2026-11-02T13:26:41Z"
     },
     "F09": {
       "name": "Guardrails de Escopo, Privacidade e Anti-Alucinação",
@@ -140,13 +140,13 @@
         "F02",
         "F04"
       ],
-      "status": "pending",
+      "status": "done",
       "cycles": 0,
       "failure_reason": null,
-      "report_path": null,
-      "started_at": null,
-      "updated_at": "2026-11-01T03:10:00Z",
-      "completed_at": null
+      "report_path": "docs/F09-guardrails-de-escopo-privacidade-e-anti-alucinacao/eval-report-2026-11-02T13-33-39Z.md",
+      "started_at": "2026-11-02T07:59:48Z",
+      "updated_at": "2026-11-02T13:53:56Z",
+      "completed_at": "2026-11-02T13:53:56Z"
     },
     "F10": {
       "name": "Encaminhamento para a Equipe",

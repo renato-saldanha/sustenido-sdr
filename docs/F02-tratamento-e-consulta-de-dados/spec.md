@@ -221,7 +221,7 @@ Inicialização concluída.
 
 O final da linha varia com a contagem: `(1 aviso de qualidade no log)` e `(sem avisos de qualidade)`. No stderr saem as 6 linhas WARNING do relatório (§6), no formato de log do F01, e nada mais: em `INFO` e acima, a carga não registra nenhuma outra linha (detalhes de tempo e de etapa vão para `DEBUG`). A sequência inteira continua dentro dos 5 s do item `CLI-CHECK-01` do F01.
 
-Integrado com a onda 2, o `check` mostra também as linhas das outras funcionalidades (`Manual de políticas` e `Índice de políticas`, do F03, entre `Dados carregados` e `Inicialização concluída.`), e o stderr traz as mesmas 6 linhas WARNING do relatório de qualidade do F02.
+Integrado com a onda 2, o `check` mostra também as linhas das outras funcionalidades (`Manual de políticas` e `Índice de políticas`, do F03, entre `Dados carregados` e `Inicialização concluída.`), e o stderr traz as mesmas 6 linhas WARNING do relatório de qualidade do F02. Com a onda 3, entra também `Índice de produtos` (F06), depois de `Índice de políticas`.
 
 ### Error Handling
 
