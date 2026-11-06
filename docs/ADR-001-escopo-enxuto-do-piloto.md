@@ -101,9 +101,9 @@ As Regras 22 e 23 pedem uma PR e uma revisão independente por funcionalidade. �
 | `.claude/rules/limites-criticos.md` | **Feito em 02-11-2026**, pelo rascunho e `render` (seção "Metas adiadas (ADR-001)") | Marcar as metas adiadas, pelo rascunho e `render`. |
 | `CLAUDE.md` | **Feito em 02-11-2026**, com a permissão do dono | Interface "CLI no mesmo processo, com API opcional", idioma da entrega, processo por onda, roteador de 6 intenções e a seção "Guardrails de escopo". |
 | `.claude/rules/documentacao.md` e `.claude/agents/revisor-de-documentacao.md` | **Feito em 02-11-2026**, pelo rascunho e `render` | Exceção de idioma: a entrega ao avaliador é em inglês. |
-| `README.md` | Pendente | Escrever em inglês, com as decisões desta ADR em "Known limitations". |
+| `README.md` | **Feito em 06-11-2026** (etapa 1.46 do DEVLOG), na branch `feat/entrega`; aguarda a revisão do dono e o merge | Escrever em inglês, com as decisões desta ADR em "Known limitations". |
 | `DEVLOG.md` e `CHECKLIST.md` | **Atualizados** na entrega desta ADR e na aprovação | Etapas 1.19 e 1.20 e item 8. |
 | `.claude/rules/` e `.claude/agents/` (8 arquivos e mais 3 na segunda rodada) | **Feito em 02-11-2026**, em duas rodadas do `render`, com conferência de fontes por agente novo | Regras 2, 10, 16 e 19, zonas vermelhas, `core`, `arquitetura`, `integracoes`, `dados`, `ia-e-prompts` e dois agentes revisores alinhados ao PRD novo. |
 | Specs de F01, F04 e F11 (citam o F10 entre os consumidores) | **Feito em 02-11-2026**, na PR da onda 2 (#26) | Tirar o F10 das listas de consumidores. |
-| `README.md` (limitações) | Pendente; gatilho: reescrita em inglês (§7) | Registrar também: comparação entre produtos sem resposta definida (o F04 ainda roteia para `product`) e o limite de 1 a 1000 caracteres só na API opcional. |
+| `README.md` (limitações) | **Feito em 06-11-2026** (etapa 1.46 do DEVLOG), junto com a reescrita em inglês (§7) | Registrar também: comparação entre produtos sem resposta definida (o F04 ainda roteia para `product`) e o limite de 1 a 1000 caracteres só na API opcional. |
 | `DEVLOG.md` (tabela de decisões) | **Feito em 02-11-2026** | Linhas substituídas pela ADR marcadas como tal. |
