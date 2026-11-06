@@ -12,7 +12,9 @@ from __future__ import annotations
 
 import csv
 import re
+import sys
 from dataclasses import dataclass
+from pathlib import Path
 
 import pytest
 
@@ -99,7 +101,8 @@ def personal_data_in(text: str, customers: list[Customer]) -> list[str]:
 
 
 def read_example(name: str) -> str:
-    return (EXAMPLES_DIR / name).read_bytes().decode("utf-8")
+    """The file as text with LF line endings, whatever a Windows checkout did to them."""
+    return (EXAMPLES_DIR / name).read_bytes().decode("utf-8").replace("\r\n", "\n")
 
 
 def framing_of(text: str) -> str:
@@ -132,6 +135,22 @@ def header_value(text: str, label: str) -> str:
 @pytest.fixture(scope="module")
 def customers() -> list[Customer]:
     return load_customers()
+
+
+def test_examples_read_the_same_with_windows_line_endings(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    """A Windows checkout may turn the LF of the repository into CRLF (`.gitattributes` has
+    `text=auto`); every check must give the same verdict on that copy."""
+    crlf = tmp_path / "examples"
+    crlf.mkdir()
+    for name in EXAMPLE_NAMES:
+        (crlf / name).write_bytes(read_example(name).replace("\n", "\r\n").encode("utf-8"))
+    originals = {name: read_example(name) for name in EXAMPLE_NAMES}
+
+    monkeypatch.setattr(sys.modules[__name__], "EXAMPLES_DIR", crlf)
+
+    assert {name: read_example(name) for name in EXAMPLE_NAMES} == originals
 
 
 def test_exactly_five_markdown_examples() -> None:
