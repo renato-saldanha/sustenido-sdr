@@ -59,7 +59,7 @@
    uv run pytest
    ```
 
-   Os testes com o Gemini real têm o marcador `live` e ficam fora do padrão. Para rodá-los (exigem `GOOGLE_API_KEY` e rede): `uv run pytest -m live`. Para formatar o código: `make format`.
+   A camada sem LLM roda em paralelo com o `pytest-xdist` (`-n 4` no `addopts` do `pyproject.toml`) e leva cerca de 35 s numa máquina de 16 núcleos, dentro dos 60 s do PRD; para rodar em série, por exemplo ao depurar um teste, use `uv run pytest -n 0`. Os testes com o Gemini real têm o marcador `live` e ficam fora do padrão. Para rodá-los (exigem `GOOGLE_API_KEY` e rede): `uv run pytest -m live`. Para formatar o código: `make format`.
 
 5. **Conversar com a Morgana** pela CLI (F13), que chama o agente no mesmo processo, sem API no ar. A partida é a mesma do `check`: uma falha mostra a mensagem da verificação e sai com código 1.
 

@@ -23,6 +23,7 @@ sustenido-sdr = "sustenido_sdr.cli:main"
 [dependency-groups]
 dev = [
     "pytest",
+    "pytest-xdist",
     "ruff",
 ]
 
@@ -35,7 +36,7 @@ packages = ["src/sustenido_sdr"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
-addopts = '-m "not live"'
+addopts = '-m "not live" -n 4'
 markers = [
     "live: uses the real Gemini API (needs GOOGLE_API_KEY and network); excluded by default",
     "golden: golden evaluation cases (F15)",
