@@ -41,7 +41,7 @@ def test_defaults_match_prd(monkeypatch: pytest.MonkeyPatch) -> None:
     assert settings.message_max_chars == 1000
     assert settings.rate_limit_session_per_minute == 20
     assert settings.rate_limit_ip_per_minute == 60
-    assert settings.chat_model == "gemini-3.1-flash-lite"
+    assert settings.chat_model == "gemini-3.5-flash-lite"
     assert settings.embedding_model == "gemini-embedding-001"
     assert settings.log_level is LogLevel.INFO
     assert settings.reference_date is None

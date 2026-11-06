@@ -17,7 +17,7 @@ ROOT = Path(__file__).resolve().parents[2]
 # Oracle written by hand from the F01 spec (section 6), not derived from the code.
 EXPECTED_DEFAULTS = {
     "LLM_MODE": "gemini",
-    "GEMINI_CHAT_MODEL": "gemini-3.1-flash-lite",
+    "GEMINI_CHAT_MODEL": "gemini-3.5-flash-lite",
     "GEMINI_EMBEDDING_MODEL": "gemini-embedding-001",
     "DATA_DIR": "data",
     "HISTORY_DIR": ".history",

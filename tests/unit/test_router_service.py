@@ -447,7 +447,7 @@ def test_build_router_gemini_mode_without_network(
     monkeypatch.setenv("GOOGLE_API_KEY", sentinel_key)
     router = build_router(load_settings(env_file=None))
     assert isinstance(router.chat_model, ChatGoogleGenerativeAI)
-    assert router.chat_model.model == "gemini-3.1-flash-lite"
+    assert router.chat_model.model == "gemini-3.5-flash-lite"
     assert router.chat_model.temperature == 0
     assert network_attempts == []
     assert not leaks_secret(sentinel_key, repr(router), repr(router.chat_model), str(router))
