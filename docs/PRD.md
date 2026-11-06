@@ -410,7 +410,7 @@ Em alto nível, um roteador de intenção (Gemini, via LangChain) classifica cad
 - Nível 1 por número do pedido, verificação por telefone, nível 2, fluxo em dois turnos, bloqueio por tentativas e expiração
 
 **Full Scope additions:**
-- Estimativa de elegibilidade de devolução, troca por defeito e arrependimento, calculada sobre o pedido verificado, e tratamento de previsão vencida (entram só se sobrar tempo no prazo do piloto)
+- Estimativa de elegibilidade de devolução, troca por defeito e arrependimento, calculada sobre o pedido verificado, e tratamento de previsão vencida (entram só se sobrar tempo)
 
 **Capabilities:**
 - Identificação do pedido pelo número, sem outra verificação, no nível 1. Número inexistente: "não encontrei o pedido <número>, confere o número pra mim?" Sem número na mensagem: a Morgana pede o número. Não há busca por nome, telefone ou e-mail.
@@ -550,7 +550,7 @@ Em alto nível, um roteador de intenção (Gemini, via LangChain) classifica cad
 - F11: criação de sessão com ID emitido pelo servidor e validação de ID existente
 
 **Capabilities:**
-- Camada fina e opcional sobre o agente: entra depois da CLI (F13) e só se sobrar tempo no prazo do piloto. A CLI não depende dela.
+- Camada fina e opcional sobre o agente: entra depois da CLI (F13) e só se sobrar tempo. A CLI não depende dela.
 - `POST /sessions` cria uma sessão e responde `{ "session_id" }`. `POST /chat` recebe `{ "session_id", "message" }` (1 a 1000 caracteres) e responde `{ "session_id", "reply", "intents", "sources" }`. Sem `session_id`, o `POST /chat` cria uma sessão nova. `session_id` bem formado e desconhecido: HTTP 404 (`SESSION_NOT_FOUND`).
 - `GET /health` responde `{ "status", "data_loaded", "index_ready", "model_configured" }`. Responde 200 quando tudo está pronto e 503 caso contrário.
 - Na partida (`lifespan`), carrega os dados (F02) e constrói o índice (F03) uma única vez, antes de aceitar tráfego, em até 30 s. Falha encerra o processo com código 1.
@@ -690,7 +690,7 @@ Os cortes do piloto aprovados na ADR-001 (`docs/ADR-001-escopo-enxuto-do-piloto.
 - Conferência automática dos valores e das transcrições das conversas de exemplo (no piloto, a conferência é manual).
 
 **Documentação de entrega**
-- README final, DEVLOG, PDF de entrega pelo Google Forms, repositório público e envio do link por e-mail. Esses entregáveis do desafio são acompanhados em `CHECKLIST.md` e mantidos pelo dono do projeto. O README, o PDF e as notas das conversas de exemplo são em inglês, porque o e-mail do processo exige; o DEVLOG segue em português.
+- README final, DEVLOG e repositório público. Esses entregáveis do desafio são acompanhados em `CHECKLIST.md` e mantidos pelo dono do projeto. O README e as notas das conversas de exemplo são em inglês, porque o e-mail do processo exige; o DEVLOG segue em português.
 
 ## 8. Dependency Graph
 

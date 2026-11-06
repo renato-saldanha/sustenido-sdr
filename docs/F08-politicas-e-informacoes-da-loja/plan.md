@@ -27,7 +27,7 @@
 
 ### Stage 3: Situação da loja
 
-**8. Regra semanal e próxima abertura** - Implementar a regra semanal de funcionamento, a situação aberta ou fechada no intervalo [abertura, fechamento), a próxima abertura com o texto em português e a ressalva de feriado, e os fatos de data e horário, sem calendário de feriados, conforme a §3 e a §6 da spec. Esta fase é a que sai se o gatilho de corte da ADR-001 §5 disparar.
+**8. Regra semanal e próxima abertura** - Implementar a regra semanal de funcionamento, a situação aberta ou fechada no intervalo [abertura, fechamento), a próxima abertura com o texto em português e a ressalva de feriado, e os fatos de data e horário, sem calendário de feriados, conforme a §3 e a §6 da spec.
 
 **9. Situação no serviço** - Expor a consulta da situação da loja no relógio injetado e anexá-la às respostas que trazem o horário de funcionamento, com os fatos logo depois dos fatos do horário (§5 da spec).
 

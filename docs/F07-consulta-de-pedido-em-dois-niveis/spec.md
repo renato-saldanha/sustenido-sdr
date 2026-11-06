@@ -23,7 +23,7 @@
 - Telefone completo só em memória durante a chamada: nunca no resultado, no estado, no contador, em log ou em mensagem de erro.
 - Documentação: decisões, suposições e limitações no `README.md`, a etapa no `DEVLOG.md` e o item no `CHECKLIST.md`.
 
-**Deferred (Full Scope, ADR-001 §3: entra só se sobrar tempo no prazo do piloto):**
+**Deferred (Full Scope, ADR-001 §3: entra só se sobrar tempo):**
 - Estimativa de elegibilidade de devolução sobre o pedido verificado: arrependimento (7 dias corridos depois da `estimated_delivery` de um pedido `delivered`, com as condições do manual e a ressalva de compra online), defeito (30 dias corridos da `order_date`) e o tratamento por status (`shipped` ainda não recebido, `cancelled` sem o que devolver, `pending` e `confirmed` com oferta de encaminhar para a equipe).
 - Previsão vencida: pedido `shipped` com a `estimated_delivery` anterior à data do relógio devolve a previsão original com o indicador de vencida; relógio anterior à data do pedido não calcula prazo e registra aviso.
 - Os critérios marcados "(Full Scope)" no PRD §9 F07 acompanham esses dois itens.
