@@ -19,7 +19,9 @@ import pytest
 
 from sustenido_sdr.agent import INSTABILITY_MESSAGE, AgentReply, ReplyStatus, Source
 from sustenido_sdr.router import Intent
+from sustenido_sdr.startup import StartupError
 from tests.conftest import DATA_DIR
+from tests.unit.eval import live
 from tests.unit.eval.runner import (
     Case,
     CaseOutcome,
@@ -495,3 +497,30 @@ def test_customer_surnames_do_not_appear_in_the_catalog_or_the_manual(
 
     assert found == []
     assert personal_data_in(corpus) == []
+
+
+# -- the link to the live agent (startup failure) ------------------------------------------------
+
+
+def test_live_startup_failure_fails_every_case_of_the_date_with_the_check_message(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    starts: list[object] = []
+
+    def failing_start(settings: object) -> None:
+        starts.append(settings)
+        raise StartupError("A chave do Gemini foi recusada.")
+
+    # Doubles at the edge only: the settings (no key is registered anywhere) and the startup.
+    monkeypatch.setattr(live, "load_settings", lambda **fields: SimpleNamespace(**fields))
+    monkeypatch.setattr(live, "start_agent", failing_start)
+    evaluation = live.LiveEvaluation(tmp_path, live.Meter(90, 0), monkeypatch)
+
+    for _ in range(2):
+        with pytest.raises(pytest.fail.Exception) as failure:
+            evaluation.agent_for("2026-11-07T10:00")
+        assert "agent startup failed for 2026-11-07T10:00: A chave do Gemini foi recusada." in str(
+            failure.value
+        )
+    # The second case of the date does not pay the startup again.
+    assert len(starts) == 1

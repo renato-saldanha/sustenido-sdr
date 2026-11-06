@@ -61,16 +61,16 @@ class LiveEvaluation:
 
     def agent_for(self, reference_date: str) -> Agent:
         """The agent of the reference date, built on first use; a failed startup is reported."""
-        if reference_date in self._failures:
-            pytest.fail(self._failures[reference_date], pytrace=False)
-        if reference_date not in self._agents:
+        if reference_date not in self._agents and reference_date not in self._failures:
             try:
                 self._agents[reference_date] = self._start(reference_date)
             except StartupError as exc:
-                # The F01 check message (Portuguese, never the key) is what the cases show.
-                message = f"agent startup failed for {reference_date}: {exc}"
-                self._failures[reference_date] = message
-                pytest.fail(message, pytrace=False)
+                # The F01 check message (Portuguese, never the key) is what the cases show; it is
+                # kept so the other cases of the date fail at once, without paying the startup.
+                self._failures[reference_date] = f"agent startup failed for {reference_date}: {exc}"
+        if reference_date in self._failures:
+            # Raised outside the `except`, so the original error is not chained to the report.
+            pytest.fail(self._failures[reference_date], pytrace=False)
         return self._agents[reference_date]
 
     def _start(self, reference_date: str) -> Agent:
