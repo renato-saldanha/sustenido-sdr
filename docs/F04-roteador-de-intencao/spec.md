@@ -30,7 +30,7 @@
 **Excluded (owned by other features):**
 - Armazenamento do histórico e a janela das 12 mensagens (F11); o F04 recebe o histórico como parâmetro e usa só as 6 mais recentes.
 - Guardar entre turnos o que a última resposta pediu (número, telefone, esclarecimento) e traduzir isso no sinal `awaiting` (F05, com o estado de F11).
-- Tratadores das intenções (F06, F07, F08, F10), resposta de escopo para acessório, categoria vazia e assunto alheio (F09), redação e persona (F05).
+- Tratadores das intenções (F06, F07, F08 e a mensagem fixa de encaminhamento da intenção `human`, do F05), resposta de escopo para acessório, categoria vazia e assunto alheio (F09), redação e persona (F05).
 - Conferência do telefone contra o dono do pedido e a normalização usada nessa conferência (F02, F07).
 - Política de timeout de 15 s, novas tentativas por falha de transporte (1 s e 2 s), prazo de 45 s e mensagem de instabilidade (F05); limite de chamadas simultâneas ao modelo (F12).
 - Medição consolidada da avaliação golden e adversarial e o relatório (F15).
@@ -88,7 +88,7 @@ Direção das dependências (`arquitetura.md`): o pacote `router` importa só m�
 |----------|----------------|----------------------|-----------|
 | Saída estruturada | O prompt pede só um objeto JSON; o código lê o texto devolvido (sem cercas de código), com números decimais lidos como `Decimal`, e valida contra o esquema Pydantic `RouterModelOutput`; inválido tem 1 nova tentativa e depois queda em `chat` | `with_structured_output` do LangChain (chamada de ferramenta ou `json_schema` do Gemini) | Um só caminho para Gemini e dublê: o `FakeChatModel` do F01 não implementa `bind_tools`, então o modo estruturado do LangChain exigiria dois caminhos de código. Preço: o formato depende de o modelo obedecer ao prompt; a validação, a nova tentativa e a queda seguram o erro, e o JSON nativo do Gemini fica como proposta (Suposições) |
 | Pedido e telefone | Extraídos por regra em `router.extraction`; o esquema da saída do modelo não tem esses campos, e qualquer chave `order_id` ou `phone` que o modelo devolva é ignorada | Pedir ao modelo os dois valores | Exigido pelo PRD e pela Regra 10; as regras cobrem só os formatos listados na §6 |
-| Máscara do telefone | Máscara própria do F04: troca exatamente os trechos que o extrator reconhece como telefone, no mesmo formato do logger (`(67) *****-0123`, `*****-0123` sem DDD); não reaproveita `logging.mask_phone` | Reaproveitar o `mask_phone` do logger | Segue a proposta registrada no `DEVLOG.md` §1.13: o `mask_phone` é heurística de log e mascara qualquer sequência de 8 dígitos; a Regra 10 manda extrair o telefone por regra, e o que vai ao modelo deve ser exatamente o que foi reconhecido. Preço: duas expressões de telefone no código, com testes próprios |
+| Máscara do telefone | Máscara própria do F04: troca exatamente os trechos que o extrator reconhece como telefone, no mesmo formato do logger (`(67) *****-0123`, `*****-0123` sem DDD); não reaproveita `logging.mask_phone` | Reaproveitar o `mask_phone` do logger | Segue a proposta registrada no `DEVLOG.md` §1.13: o `mask_phone` é heurística de log e mascara qualquer sequência de 8 dígitos; a Regra 10 manda extrair o telefone por regra, e o que vai ao modelo deve ser exatamente o que foi reconhecido. Preço: duas expressões de telefone no código, com testes próprios. **Segunda passada (rede de segurança, decisão do dono na revisão da PR #22):** depois das expressões, qualquer sequência de 9 ou mais dígitos, contando separadores (espaço, hífen, travessões, ponto, barra, sublinhado e parênteses, até 3 seguidos, o que cobre ` - `) e algarismos largos (`\d` do Unicode), é trocada por `*********`, mesmo sem ser reconhecida como telefone; ela só esconde, nunca extrai (o telefone não vira entidade) |
 | Telefone em memória | Tipo `PhoneNumber` imutável que mostra só a forma mascarada em `repr`, `str` e na serialização (Python e JSON); os dígitos saem só por `reveal_digits()` | `str` com os dígitos | O valor completo existe só em memória durante o turno (Regra 10), e um `repr`, um log ou uma gravação descuidada do resultado não o vaza; `reveal_digits()` deixa cada uso do valor completo localizável por busca |
 | Sinal do que a Morgana pediu | Parâmetro explícito `awaiting` (`order_id`, `phone`, `clarification` ou nenhum), passado pelo chamador | Inferir do texto da última resposta da Morgana com expressões regulares | A redação usa temperatura até 0,2 e muda as palavras; uma regra sobre o texto falharia em silêncio. O chamador sabe o que pediu (indicadores de F07, `pending_order_id` de F11, resultado anterior do roteador). Preço: F05 precisa guardar esse sinal entre turnos (proposta nas Suposições) |
 | Resposta isolada pedida | Com `awaiting=order_id` e a mensagem sendo só o número, ou `awaiting=phone` e a mensagem sendo só o telefone, o resultado é `order` com confiança 1 e nenhuma chamada ao modelo | Mandar "8" ao modelo como qualquer mensagem | Um número ou telefone solto não tem semântica para o modelo, que tenderia a `chat` com confiança baixa e pediria esclarecimento, quebrando o fluxo em dois turnos de F07. Economiza uma chamada. Desvio consciente de "classificação feita pelo Gemini", restrito a esses dois casos |
@@ -116,7 +116,7 @@ Decisões que o PRD não respondeu, tomadas sem entrevista pela Política de Ace
 | 1 | Escopo | O PRD do F04 não tem blocos Core/Full: a spec cobre a funcionalidade inteira | Scope (Core vs Core+Full) — sem os dois blocos, escopo completo |
 | 2 | Formato da saída do modelo | JSON pedido no prompt e validado por Pydantic (§3) | Technical decisions with a clear recommendation |
 | 3 | JSON nativo do Gemini (`response_mime_type`) | Não ligado: exigiria mudar `providers.py` (zona vermelha do F01). Proposta (responsável: dono): ligar se a taxa de saída inválida na execução `live` passar de 5%; gatilho: relatório da execução `live` do F04 ou do F15 | Technical decisions with a clear recommendation |
-| 4 | Formatos de telefone reconhecidos | Celular de 9 dígitos começando com 9, com ou sem DDD; fixo de 8 dígitos começando com 2 a 5, só com DDD; DDD de 11 a 99 sem zero no segundo dígito; `+55` ou `55` opcionais antes do DDD; separadores espaço, ponto, hífen e os travessões que o logger do F01 já trata (U+2010 a U+2015 e U+2212); parênteses opcionais no DDD; o 9 inicial do celular pode vir separado (`9 9789-0123`); nada colado a letra, dígito ou `_` (§6) | Partial PRD specifications |
+| 4 | Formatos de telefone reconhecidos | Celular de 9 dígitos começando com 9, com ou sem DDD; fixo de 8 dígitos começando com 2 a 5, só com DDD; DDD de 11 a 99 sem zero no segundo dígito; `+55` ou `55` opcionais antes do DDD; separadores espaço, ponto, hífen e os travessões que o logger do F01 já trata (U+2010 a U+2015 e U+2212); parênteses opcionais no DDD; o 9 inicial do celular pode vir separado (`9 9789-0123`); nada colado a letra, dígito ou `_` (§6). O que fugir desses formatos (hífen com espaços dos dois lados, dígito a mais, barra ou sublinhado como separador, algarismo largo, texto colado) não é extraído, mas a segunda passada da decisão de máscara (§3) o esconde | Partial PRD specifications |
 | 5 | Fixo sem DDD | Não reconhecido: 8 dígitos soltos confundem com outros números, e os 50 telefones de cliente dos dados são celulares. Limitação registrada no README | Partial PRD specifications |
 | 6 | Telefone dentro de uma frase | Extraído sempre, sem depender de `awaiting` (leitura literal do PRD: "extraído em qualquer formato" e "aceito isolado quando a última mensagem da Morgana pediu o telefone") | Partial PRD specifications |
 | 7 | Mensagem "isolada" | Depois de tirar o valor reconhecido, sobram só espaços e pontuação (`. , ! ? : ; - #`) | Partial PRD specifications |
@@ -259,7 +259,7 @@ O F04 não expõe HTTP nem CLI. O contrato público é a interface Python consum
 | Situação | Comportamento | Log |
 |---|---|---|
 | Mensagem vazia ou só com espaços | `ValueError`; o modelo não é chamado | — |
-| Saída do modelo inválida na 1ª chamada (não é JSON, esquema violado, valor fora das listas fechadas, confiança fora de 0 a 1, nenhuma intenção) | Nova chamada com a mesma requisição | DEBUG com o tipo do erro de validação, sem o texto devolvido |
+| Saída do modelo inválida na 1ª chamada (não é JSON, esquema violado, valor fora das listas fechadas, confiança fora de 0 a 1, nenhuma intenção, bloco de conteúdo que não é texto nem dicionário) | Nova chamada com a mesma requisição | DEBUG com o tipo do erro de validação, sem o texto devolvido |
 | Saída inválida de novo | Queda: `intents = (chat,)`, `needs_clarification = true`, pergunta fixa, `confidence = 0`, `fallback = true`; número do pedido e telefone extraídos por regra continuam no resultado | WARNING `Router output invalid twice; falling back to chat`, sem conteúdo |
 | Exceção do provedor em qualquer chamada (timeout, rede, cota, erro do SDK) | `RouterUnavailableError` com mensagem fixa, levantada fora do `except` (sem causa nem contexto); sem nova tentativa no F04; F05 aplica a política de tempo e a mensagem de instabilidade | ERROR com o tipo do erro e a stack, mascarados |
 | Confiança abaixo de 0,6 | Pergunta de esclarecimento, ou melhor palpite com `awaiting=clarification` | INFO normal |
@@ -340,7 +340,7 @@ Textos do modelo têm as pontas aparadas e os espaços internos colapsados; text
 | `proceeded_with_best_guess` | `bool` | Segunda ambiguidade seguida: tratar o melhor palpite e avisar o que foi assumido |
 | `fallback` | `bool` | Saída inválida duas vezes |
 | `model_calls` | `int` (0 a 2) | Chamadas feitas ao modelo neste roteamento |
-| `masked_message` | `str` | Mensagem do cliente com cada telefone reconhecido trocado pela forma mascarada; o resto do texto fica igual |
+| `masked_message` | `str` | Mensagem do cliente com cada telefone reconhecido trocado pela forma mascarada e cada outra sequência de 9 ou mais dígitos (formato não reconhecido) trocada por `*********`; o resto do texto fica igual. Valor em reais, rastreio, número de pedido de até 6 dígitos e nome de produto não chegam a 9 dígitos e ficam intactos |
 
 ### Esquema da saída do modelo (`RouterModelOutput`)
 
@@ -404,6 +404,7 @@ Não são telefone (ficam intactos): códigos de rastreio (`BRXX1234567BR`), pre
 | `CLARIFICATION_THRESHOLD` | 0,6 (aciona abaixo) | PRD §6 F04; `limites-criticos.md` |
 | `MAX_MODEL_ATTEMPTS` | 2 | PRD §6 F04 (1 nova tentativa) |
 | `ORDER_ID_MAX_DIGITS` | 6 | PRD §6 F04 |
+| `MIN_LONG_DIGIT_RUN`, `MAX_NET_SEPARATORS` | 9, 3 | Decisão do dono na revisão da PR #22 (segunda passada da máscara) |
 | `CLARIFICATION_MAX_CHARS` | 200 | Suposição 14 |
 | `PRODUCT_MAX_CHARS`, `CATEGORY_MAX_CHARS` | 100, 60 | Suposição 17 |
 | `MAX_PRICE_LIMIT` | `Decimal("1000000")` | Suposição 18 |
@@ -435,7 +436,9 @@ Os testes vêm antes do código (TDD, Regra 21), não leem o `.env` real (fixtur
 | `test_isolated_number_needs_awaiting_order_id` | "8" e "8." com `awaiting` em cada valor | só `order_id` extrai |
 | `test_phone_formats_recognized` | os 7 formatos da §6 | dígitos e forma mascarada da tabela |
 | `test_phone_unicode_dashes_masked` | U+2010 a U+2015 e U+2212 no lugar do hífen (escritos como escapes no teste) | mascarados |
-| `test_non_phones_left_alone` | rastreio, preço, pedido de 6 dígitos, `12345678`, `D-28` | texto igual, nenhum telefone |
+| `test_non_phones_left_alone` | rastreio, preço, pedido de 6 dígitos, `12345678`, `D-28`, data com barras | texto igual, nenhum telefone |
+| `test_long_digit_run_in_unrecognized_format_is_masked`, `test_safety_net_masks_but_does_not_extract_a_phone` | `(67) 9 9789 - 0123`, `67 99789-01234`, `9978901230123`, `99789/0123`, `67 99789_0123`, algarismo largo, texto colado | sem `99789` nem `0123` na saída; nenhum telefone nem resposta ao `awaiting` |
+| `test_safety_net_keeps_the_order_number_and_the_rest_of_the_text`, `test_safety_net_digits_are_never_an_order_id`, `test_safety_net_masking_is_idempotent` | "pedido 8 fone 99789/0123 obrigado" | pedido 8 e o resto do texto preservados; os dígitos escondidos não viram pedido; mascarar de novo não muda |
 | `test_isolated_phone_needs_awaiting_phone` | telefone sozinho com cada valor de `awaiting` | só `phone` vira entidade; a máscara vale em todos |
 | `test_embedded_phone_always_extracted` | "pedido 8, meu telefone é 67 99789-0123" sem `awaiting` | telefone e pedido 8 |
 | `test_phone_digits_are_never_an_order_id` | telefone colado a "pedido" | o número do pedido não sai dos dígitos do telefone |
@@ -468,7 +471,7 @@ Os testes vêm antes do código (TDD, Regra 21), não leem o `.env` real (fixtur
 | `test_provider_failure_raises_router_unavailable` | dublê que falha | `RouterUnavailableError`, sem causa nem contexto, mensagem sem chave sentinela nem dígitos, 1 chamada |
 | `test_empty_message_rejected_without_model_call` | "   " | `ValueError`, nenhuma requisição |
 | `test_build_router_fake_mode` | `LLM_MODE=fake` | `FakeChatModel` |
-| `test_build_router_gemini_mode_without_network` | `LLM_MODE=gemini`, chave sentinela | modelo `gemini-2.5-flash`, temperatura 0, nenhuma tentativa de rede, chave ausente do `repr` |
+| `test_build_router_gemini_mode_without_network` | `LLM_MODE=gemini`, chave sentinela | modelo `gemini-3.1-flash-lite`, temperatura 0, nenhuma tentativa de rede, chave ausente do `repr` |
 
 **`test_router_labeled_set.py`** (sem LLM): `test_labeled_set_shape` (seção `per_intent` com as 6 intenções e 3 mensagens distintas em cada; seção `labeled` com pelo menos 40 casos, as 6 intenções como esperadas em pelo menos 5 casos cada, pelo menos 8 com `typo: true` e pelo menos 5 com 2 intenções; `awaiting` e papéis do histórico válidos), `test_labeled_set_has_no_personal_data` (nenhum telefone ou e-mail de cliente dos dados), `test_scorer_counts_exact_intent_sets`, `test_scorer_negative_control` (um roteador dublê que sempre devolve `chat` fica abaixo de 95% e a verificação de aprovação reprova; Regra 26), `test_call_ceiling_aborts_run` (o contador interrompe ao passar do teto).
 

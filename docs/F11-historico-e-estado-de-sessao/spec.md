@@ -29,7 +29,7 @@
 - Regras da verificação de pedido: conferência do telefone, bloqueio após 3 tentativas, bloqueio de 30 minutos por pedido, expiração da verificação (30 minutos) e do `pending_order_id` (10 minutos). O F11 guarda os contadores e as datas-horas sem interpretá-los (F07).
 - Extração e máscara do telefone antes do modelo (F04); o F11 reaplica a máscara só como defesa na gravação.
 - Montagem do turno, decisão do que gravar, entrega da resposta quando a gravação falha e uso das 6 mensagens mais recentes pelo roteador (F05, F04).
-- Comandos `/novo` e `--session` da CLI (F13); `handoffs.jsonl` (F10).
+- Comandos `/novo` e `--session` da CLI (F13).
 - Expiração e anonimização do histórico em disco (PRD §7).
 - Trava entre processos: o piloto roda a API em um único processo (ver §3).
 
@@ -92,9 +92,9 @@ graph TD
 | Trava de turno | `SessionLocks`, um `threading.Lock` por sessão, com `hold` (síncrona) e `ahold` (assíncrona, que espera a trava em `asyncio.to_thread` sem bloquear o laço de eventos); estourada a espera, `SessionBusyError` | só `asyncio.Lock`; trava em arquivo entre processos | Serve ao código síncrono e ao assíncrono com a mesma trava. Preço: vale dentro de um processo, então a API roda com um único worker (limitação documentada; trava em arquivo é o próximo passo). A trava não é reentrante |
 | Cache | nenhum: toda leitura vai ao disco | estado em memória com gravação em segundo plano | Uma gravação que falha não deixa o cliente "verificado" em memória, e o reinício não perde nada. Preço: 2 a 3 arquivos pequenos por turno (no máximo 200 mensagens) |
 | Máscara na gravação | o texto do cliente passa por `mask_phone` (F01) antes de ir ao disco; o texto da Morgana não | confiar só na máscara do F04 | Defesa em profundidade da Regra 10, e o critério do F11 fica testável sem o F04. A resposta não é mascarada para não estragar o WhatsApp da loja (`(67) 3321-4500`); o telefone de cliente na resposta é barrado pelo F09 (Regra 11). Preço: um cliente que digitar o telefone da loja o terá mascarado no próprio histórico |
-| Contador por pedido ilegível | quarentena do arquivo, a leitura daquele momento devolve `unreadable=True` (o F07 nega o nível 2) e o contador recomeça zerado | manter o arquivo ilegível e negar o nível 2 de todos os pedidos até correção manual | Falha fechada no turno em que o problema aparece (Regra 9), sem travar a loja inteira. Preço: os bloqueios em andamento se perdem depois da quarentena. **Proposta para revisão do dono (zona vermelha).** |
+| Contador por pedido ilegível | quarentena do arquivo, a leitura daquele momento devolve `unreadable=True` (o F07 nega o nível 2) e o contador recomeça zerado | manter o arquivo ilegível e negar o nível 2 de todos os pedidos até correção manual | Falha fechada no turno em que o problema aparece (Regra 9), sem travar a loja inteira. Preço: os bloqueios em andamento se perdem depois da quarentena, e a chamada seguinte já devolve `unreadable=False` (ver "Contrato com o consumidor" em §5). **Decisão do dono (revisão da PR #18): aceitar e documentar, sem mudar o comportamento.** |
 | Regras de verificação | o F11 guarda contadores e datas-horas; o bloqueio (3 tentativas), a janela de 30 minutos e a validade de 10 minutos ficam no F07 | o F11 oferecer leituras que já aplicam a expiração | Um único dono para cada regra da zona vermelha (PRD §6 F07). O F07 lê o relógio e decide |
-| Erros | exceções com `code` estável e mensagem em inglês (`InvalidSessionIdError`, `SessionNotFoundError`, `SessionBusyError`, `HistoryWriteError`); nenhuma mensagem repete o ID recebido | mensagens em português prontas para o cliente | Os textos ao cliente são do F12. O ID recebido pode carregar qualquer coisa (até os dígitos de um telefone), por isso nunca vai para a mensagem do erro |
+| Erros | exceções com `code` estável e mensagem em inglês (`InvalidSessionIdError`, `SessionNotFoundError`, `SessionBusyError`, `InvalidMessageError`, `HistoryWriteError`); nenhuma mensagem repete o ID recebido | mensagens em português prontas para o cliente | Os textos ao cliente são do F12. O ID recebido pode carregar qualquer coisa (até os dígitos de um telefone), por isso nunca vai para a mensagem do erro |
 
 ### Convenções fixadas para o F11
 
@@ -131,7 +131,7 @@ Cada item é uma decisão que o PRD não respondeu, com a linha da política de 
 - **Processo único:** as travas valem dentro do processo; vários workers da API não são suportados no piloto. (política: Technical decisions with a clear recommendation)
 - **Máscara reaplicada pelo F11** no texto do cliente, não no da Morgana (§3). (política: Technical decisions with a clear recommendation)
 - **Corrupção de cada arquivo:** mensagens ilegíveis entram em quarentena, a sessão recomeça com a janela vazia, e o estado perde o cliente verificado e o pedido em consulta, mantendo os contadores e o bloqueio da sessão (se o estado estiver legível). Estado ilegível entra em quarentena e vira o estado padrão (não verificado), e as mensagens ficam como estão. Arquivo com campo desconhecido, versão diferente de 1, data-hora sem fuso ou `session_id` diferente do nome do arquivo conta como ilegível. (política: Partial PRD specifications)
-- **Contador por pedido ilegível:** quarentena, `unreadable=True` naquela leitura e recomeço zerado (§3); proposta para revisão do dono. (política: Partial PRD specifications)
+- **Contador por pedido ilegível:** quarentena, `unreadable=True` naquela leitura e recomeço zerado (§3). Decisão do dono na revisão da PR #18: aceitar e documentar (README, "Limitações"). (política: Partial PRD specifications)
 - **Falha ao recriar o arquivo depois da quarentena:** se a gravação do arquivo novo falhar, a sessão fica sem o arquivo de mensagens e passa a ser "não encontrada" (o cliente começa outra); falha fechada, registrada em log. (política: Technical decisions with a clear recommendation)
 - **Expiração e bloqueio interpretados pelo F07,** não pelo F11 (§3). (política: Technical decisions with a clear recommendation)
 - **Produtos citados:** a operação de registrar um produto citado mantém os 3 mais recentes, sem repetir (o repetido vai para o fim). (política: Partial PRD specifications)
@@ -151,7 +151,7 @@ Cada item é uma decisão que o PRD não respondeu, com a linha da política de 
 | File Path | New/Modified | Purpose | Key Responsibilities |
 |-----------|--------------|---------|---------------------|
 | `src/sustenido_sdr/session/__init__.py` | New | Interface pública do pacote | Reexporta `SessionStore`, `SessionChatHistory`, `SessionLocks`, `OrderAttemptStore`, os modelos e os erros; `build_session_store(settings, clock)` e `build_order_attempt_store(settings, clock)` |
-| `src/sustenido_sdr/session/errors.py` | New | Erros tipados | `SessionError` (base, com `code`); `InvalidSessionIdError` (`INVALID_SESSION_ID`), `SessionNotFoundError` (`SESSION_NOT_FOUND`), `SessionBusyError` (`SESSION_BUSY`), `HistoryWriteError` (`HISTORY_WRITE_FAILED`); mensagens em inglês, sem o ID recebido |
+| `src/sustenido_sdr/session/errors.py` | New | Erros tipados | `SessionError` (base, com `code`); `InvalidSessionIdError` (`INVALID_SESSION_ID`), `SessionNotFoundError` (`SESSION_NOT_FOUND`), `SessionBusyError` (`SESSION_BUSY`), `InvalidMessageError` (`INVALID_MESSAGE`), `HistoryWriteError` (`HISTORY_WRITE_FAILED`); mensagens em inglês, fixas, sem o ID recebido nem o texto da mensagem |
 | `src/sustenido_sdr/session/ids.py` | New | IDs de sessão | `new_session_id()` com `secrets`; `is_well_formed(value)` pelo padrão do PRD; `has_issued_shape(value)` (tamanho e alfabeto, sensível a maiúsculas); nenhum acesso a disco |
 | `src/sustenido_sdr/session/files.py` | New | Camada de arquivos JSON | Protocolo `JsonFileWriter` e `AtomicJsonWriter` (temporário, fsync, `os.replace` com novas tentativas); `read_json(path)` que distingue ausente, legível e ilegível; `quarantine(path, clock)` com o sufixo `.broken-<timestamp>`; travas curtas de E/S por arquivo |
 | `src/sustenido_sdr/session/models.py` | New | Modelos persistidos | `MessageRole`, `StoredMessage`, `SessionState` (imutável, `extra="forbid"`, invariantes da §6, `with_recent_product`), `OrderAttempts`; serialização dos arquivos da §6 |
@@ -184,7 +184,7 @@ O F11 não expõe HTTP nem comando de linha. Os contratos são as interfaces Pyt
 | `SessionStore.require_session(session_id) -> str` | Formato do PRD, senão `InvalidSessionIdError`; tamanho e alfabeto de emissão e arquivo existente, senão `SessionNotFoundError`. Somente leitura: não cria arquivo nem pasta. Toda outra operação chama esta primeiro |
 | `SessionStore.context(session_id) -> list[StoredMessage]` | As até 12 mensagens mais recentes, da mais antiga para a mais nova |
 | `SessionStore.recent_messages(session_id, limit) -> list[StoredMessage]` | As `limit` mais recentes; `limit` fora de 1 a 200 levanta `ValueError` |
-| `SessionStore.append_turn(session_id, customer_text, assistant_text, *, intents=(), sources=())` | Grava as duas mensagens numa única escrita, com a data-hora do relógio; mascara o telefone do texto do cliente; mantém as 200 mais recentes. Falha: `HistoryWriteError`, arquivo anterior intacto |
+| `SessionStore.append_turn(session_id, customer_text, assistant_text, *, intents=(), sources=())` | Grava as duas mensagens numa única escrita, com a data-hora do relógio; mascara o telefone do texto do cliente; mantém as 200 mais recentes. Texto vazio em qualquer das duas mensagens: `InvalidMessageError`, nada é gravado. Falha de gravação: `HistoryWriteError`, arquivo anterior intacto |
 | `SessionStore.append_messages(session_id, entries)` | Mesma regra, para pares (papel, texto) vindos da interface do LangChain |
 | `SessionStore.clear_messages(session_id)` | Esvazia as mensagens; estado e sessão emitida ficam |
 | `SessionStore.load_state(session_id) -> SessionState` | Estado gravado; ilegível vira quarentena e estado padrão (não verificado) |
@@ -207,7 +207,15 @@ O F11 não expõe HTTP nem comando de linha. Os contratos são as interfaces Pyt
 | Arquivo de estado ilegível | Renomeado para `<id>.state.json.broken-<timestamp>`; estado padrão gravado e devolvido; WARNING no log | F07 trata como não verificado |
 | `order_attempts.json` ilegível | Renomeado para `order_attempts.json.broken-<timestamp>`; a leitura devolve `unreadable=True`; WARNING no log | F07 nega o nível 2 naquele turno |
 | Disco cheio, sem permissão ou renomeação que falha | `HistoryWriteError` (`HISTORY_WRITE_FAILED`); arquivo anterior intacto; temporário removido; ERROR no log com o tipo do erro e o nome do arquivo, sem o conteúdo | F05 entrega a resposta e não persiste o turno; F07 não considera verificado |
+| Texto de mensagem vazio (`append_turn`, `append_messages`) | `InvalidMessageError` (`INVALID_MESSAGE`), com mensagem fixa e sem causa nem contexto (o erro de validação poderia guardar o texto); nada é gravado | F05 trata como falha de persistência do turno: entrega a resposta e não persiste |
 | Espera pela trava além do prazo | `SessionBusyError` (`SESSION_BUSY`) | F12: HTTP 429 `Estou terminando sua mensagem anterior, aguarda um instante.` |
+
+### Contrato com o consumidor (F07)
+
+Duas situações de leitura ilegível foram aceitas pelo dono na revisão da PR #18 (Regra 9) e valem como contrato:
+
+- **Contador por pedido (`OrderAttemptStore`):** o indicador `unreadable=True` aparece só na chamada que faz a quarentena. A chamada seguinte devolve 0 tentativas e `unreadable=False`, e os bloqueios de 30 minutos de todos os pedidos somem junto com o arquivo. **Exigência para o F07:** guardar o `unreadable` da **primeira** leitura do turno e nunca chamar `get` duas vezes no mesmo turno, porque a segunda chamada já não sinaliza nada. O F07 ainda não tem spec: ao gerá-la, o dono deve conferir que ela cumpre isto (pendência no DEVLOG, etapa 1.27).
+- **Estado da sessão (`<id>.state.json`):** um arquivo ilegível vira o estado padrão e perde `wrong_phone_attempts` e `verification_blocked`. A verificação some (não verificado), mas o bloqueio da sessão também some.
 
 O log do F11 nunca traz texto de mensagem, conteúdo de arquivo nem o ID recebido numa validação recusada; o logger do F01 mascara telefone e e-mail no resto (Regra 14).
 

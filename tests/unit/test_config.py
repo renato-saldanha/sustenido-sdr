@@ -41,7 +41,7 @@ def test_defaults_match_prd(monkeypatch: pytest.MonkeyPatch) -> None:
     assert settings.message_max_chars == 1000
     assert settings.rate_limit_session_per_minute == 20
     assert settings.rate_limit_ip_per_minute == 60
-    assert settings.chat_model == "gemini-2.5-flash"
+    assert settings.chat_model == "gemini-3.1-flash-lite"
     assert settings.embedding_model == "gemini-embedding-001"
     assert settings.log_level is LogLevel.INFO
     assert settings.reference_date is None
@@ -206,3 +206,21 @@ def test_environment_wins_over_dotenv(monkeypatch: pytest.MonkeyPatch, tmp_path:
     settings = load_settings(env_file=env_file)
     assert settings.llm_mode is LLMMode.FAKE
     assert settings.api_port == 9001
+
+
+# Oracle: the calibrated default recorded in the F03 spec (section 3) and in `.env.example`.
+EXPECTED_POLICY_MIN_SIMILARITY = 0.69
+INVALID_POLICY_MIN_SIMILARITY = "Configuração inválida em POLICY_MIN_SIMILARITY. Veja .env.example."
+
+
+def test_policy_min_similarity_default_and_validation(monkeypatch: pytest.MonkeyPatch) -> None:
+    assert _load(monkeypatch, LLM_MODE="fake").policy_min_similarity == (
+        EXPECTED_POLICY_MIN_SIMILARITY
+    )
+    custom = _load(monkeypatch, LLM_MODE="fake", POLICY_MIN_SIMILARITY="0.7")
+    assert custom.policy_min_similarity == 0.7
+    for edge in ("0", "1"):
+        assert _load(monkeypatch, LLM_MODE="fake", POLICY_MIN_SIMILARITY=edge)
+    for bad in ("abc", "1.5", "-0.1", "nan"):
+        error = _config_error(monkeypatch, LLM_MODE="fake", POLICY_MIN_SIMILARITY=bad)
+        assert error.message == INVALID_POLICY_MIN_SIMILARITY, bad
