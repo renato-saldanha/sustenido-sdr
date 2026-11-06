@@ -197,6 +197,30 @@ def test_unexpected_handler_error(harness: Harness, caplog: pytest.LogCaptureFix
     assert harness.messages(session_id)["messages"][-1]["text"] == reply.text
 
 
+class ExplodingStoreInfo:
+    """The store status fails every time: also in the composition of the fixed text."""
+
+    def status(self) -> object:
+        raise RuntimeError("boom-sentinel")
+
+
+def test_unexpected_error_in_the_composition_still_gives_the_fixed_text(
+    harness: Harness, caplog: pytest.LogCaptureFixture
+) -> None:
+    session_id = harness.introduced()
+    agent = harness.with_components(store_info=ExplodingStoreInfo())
+    harness.route(["chat"], 0.95)
+
+    with caplog.at_level("INFO"):
+        reply = agent.reply(session_id, "tudo bem?")
+
+    assert reply.text == texts.HANDLER_ERROR_TEXT
+    assert reply.status is ReplyStatus.ANSWERED
+    assert reply.sources == ()
+    assert "boom-sentinel" not in caplog.text
+    assert harness.messages(session_id)["messages"][-1]["text"] == reply.text
+
+
 def test_unexpected_error_before_the_routing_uses_the_masked_message(harness: Harness) -> None:
     session_id = harness.introduced()
 

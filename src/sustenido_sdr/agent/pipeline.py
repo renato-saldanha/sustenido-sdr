@@ -241,12 +241,26 @@ class Agent:
                 mask_sensitive(error_frames(error)),
             )
         if outcome is None:
-            outcome = self._deliver(
+            outcome = self._handler_error(turn, routing)
+        return self._finish(turn, routing, outcome)
+
+    def _handler_error(self, turn: _Turn, routing: RoutingResult | None) -> _Outcome:
+        """The fixed text of an unexpected error. What failed may fail again in the composition
+        (the store status, say): then the fixed text goes out as it is, since it carries no value
+        for the guard to check (F05 spec §5)."""
+        try:
+            return self._deliver(
                 turn,
                 _masked(turn, routing),
                 _Plan([_fixed(texts.HANDLER_ERROR_TEXT)]),
             )
-        return self._finish(turn, routing, outcome)
+        except Exception as error:  # noqa: BLE001 - the limit of a turn: log with the stack
+            logger.error(
+                "Unexpected error composing the fixed text (%s)\n%s",
+                type(error).__name__,
+                mask_sensitive(error_frames(error)),
+            )
+        return _Outcome(texts.HANDLER_ERROR_TEXT, (), False, None, GuardStatus.SAFE_TEXT)
 
     def _route(self, turn: _Turn) -> RoutingResult:
         calls = self._c.calls
