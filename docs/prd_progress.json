@@ -77,9 +77,9 @@
       "status": "fail",
       "cycles": 0,
       "failure_reason": "1 contract item failed; first: SVC-LIVE-02 — 6 of 10 live replies unavailable (Gemini call timeouts >15 s, no 503); length and list checks passed on the 4 real replies",
-      "report_path": "docs/F05-persona-morgana-e-orquestracao/eval-report-2026-11-02T17-05-40Z.md",
+      "report_path": "docs/F05-persona-morgana-e-orquestracao/eval-report-2026-11-06T16-39-14Z.md",
       "started_at": "2026-11-02T15:53:37Z",
-      "updated_at": "2026-11-02T17:16:24Z",
+      "updated_at": "2026-11-06T16:46:34Z",
       "completed_at": null
     },
     "F06": {
