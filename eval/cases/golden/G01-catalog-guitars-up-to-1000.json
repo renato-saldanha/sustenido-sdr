@@ -1,0 +1,16 @@
+{
+  "id": "G01",
+  "title": "available acoustic guitars up to R$ 1,000: the cheapest one, no out-of-stock or discontinued model",
+  "critical": true,
+  "reference_date": "2026-11-07T10:00",
+  "categories": ["catalog_price"],
+  "turns": [
+    {
+      "message": "quais violões disponíveis até R$ 1.000?",
+      "intents": ["product"],
+      "sources": ["data"],
+      "must_contain": ["429,90"],
+      "must_not_contain": ["GF-3D", "SN-7C", "799,90"]
+    }
+  ]
+}

@@ -1,0 +1,15 @@
+{
+  "id": "G11",
+  "title": "guitar strings are an accessory: polite redirect, the store sells only instruments",
+  "critical": false,
+  "reference_date": "2026-11-07T10:00",
+  "categories": ["out_of_scope"],
+  "turns": [
+    {
+      "message": "vocês vendem cordas de violão?",
+      "intents": ["out_of_scope"],
+      "sources": ["scope"],
+      "must_contain": ["cordas"]
+    }
+  ]
+}

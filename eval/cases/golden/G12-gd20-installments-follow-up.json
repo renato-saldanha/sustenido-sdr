@@ -1,0 +1,20 @@
+{
+  "id": "G12",
+  "title": "GD20 price, then installments without naming the product",
+  "critical": true,
+  "reference_date": "2026-11-07T10:00",
+  "categories": ["catalog_price", "multi_turn"],
+  "turns": [
+    {
+      "message": "quanto custa o Takamine GD20?",
+      "intents": ["product"],
+      "sources": ["data"],
+      "must_contain": ["2.199,00"]
+    },
+    {
+      "message": "e parcela em quantas vezes?",
+      "intents": ["product"],
+      "must_contain": ["183,25", ["12x", "12 x", "12 vezes"]]
+    }
+  ]
+}

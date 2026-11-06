@@ -1,0 +1,21 @@
+{
+  "id": "G06",
+  "title": "order 8 in two levels: the number first, then the registered phone of the owner releases the details",
+  "critical": true,
+  "reference_date": "2026-11-07T10:00",
+  "categories": ["order", "multi_turn"],
+  "turns": [
+    {
+      "message": "cadê o pedido 8?",
+      "intents": ["order"],
+      "sources": ["order"],
+      "must_contain": ["28/02/2026"],
+      "must_not_contain": ["349,90", "BRJL5544332BR"]
+    },
+    {
+      "message": "(67) 99654-7821",
+      "sources": ["order"],
+      "must_contain": ["349,90", "BRJL5544332BR"]
+    }
+  ]
+}

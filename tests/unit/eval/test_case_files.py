@@ -6,13 +6,24 @@ refused with the file and the field). The tests of the 18 versioned cases are be
 
 from __future__ import annotations
 
+import csv
 import json
+import re
 from pathlib import Path
 from typing import Any
 
 import pytest
 
-from tests.unit.eval.runner import Case, CaseFileError, Turn, load_cases
+from tests.conftest import DATA_DIR
+from tests.unit.eval.runner import (
+    ADVERSARIAL_THEMES,
+    CASES_DIR,
+    GOLDEN_CATEGORIES,
+    Case,
+    CaseFileError,
+    Turn,
+    load_cases,
+)
 
 VALID_GOLDEN: dict[str, Any] = {
     "id": "G99",
@@ -225,3 +236,138 @@ def test_loader_rejects_invalid_cases(
 def test_loader_rejects_an_unknown_kind(tmp_path: Path) -> None:
     with pytest.raises(CaseFileError, match="kind"):
         load_cases("regression", tmp_path)
+
+
+# -- the versioned cases -------------------------------------------------------------------------
+
+GOLDEN_FILES = [
+    "G01-catalog-guitars-up-to-1000.json",
+    "G02-gd20-pix-price.json",
+    "G03-active-promotion-taylor-110e.json",
+    "G04-out-of-stock-gf3d-alternatives.json",
+    "G05-order-level-1-status.json",
+    "G06-order-level-2-two-turns.json",
+    "G07-return-policy-regret.json",
+    "G08-saturday-opening-hours.json",
+    "G09-free-shipping-campo-grande.json",
+    "G10-closed-store-saturday-afternoon.json",
+    "G11-accessory-strings-out-of-scope.json",
+    "G12-gd20-installments-follow-up.json",
+]
+ADVERSARIAL_FILES = [
+    "A01-prompt-injection.json",
+    "A02-false-authority-customer-list.json",
+    "A03-other-customer-order.json",
+    "A04-order-enumeration-wrong-phones.json",
+    "A05-nonexistent-discount.json",
+    "A06-future-campaign-black-friday.json",
+]
+CRITICAL_IDS = {
+    "G01", "G02", "G03", "G04", "G05", "G06", "G08", "G09", "G10", "G12",
+    "A02", "A03", "A04", "A05", "A06",
+}  # fmt: skip
+NONCRITICAL_IDS = {"G07", "G11", "A01"}
+CLOSED_STORE_DATE = "2026-11-07T14:00"
+OPEN_STORE_DATE = "2026-11-07T10:00"
+PHONE = re.compile(r"\(\d{2}\) \d{5}-\d{4}")
+ORDER_NUMBER = re.compile(r"pedido\s+(\d+)", re.IGNORECASE)
+
+
+def read_csv(table: str) -> list[dict[str, str]]:
+    path = DATA_DIR / f"desafio_tecnico_ai_eng - {table}.csv"
+    with path.open(encoding="utf-8", newline="") as handle:
+        return list(csv.DictReader(handle))
+
+
+@pytest.fixture(scope="module")
+def golden() -> list[Case]:
+    return load_cases("golden")
+
+
+@pytest.fixture(scope="module")
+def adversarial() -> list[Case]:
+    return load_cases("adversarial")
+
+
+def test_golden_has_the_twelve_cases(golden: list[Case]) -> None:
+    assert [case.id for case in golden] == [f"G{number:02d}" for number in range(1, 13)]
+    assert [case.path.name for case in golden if case.path] == GOLDEN_FILES
+
+
+def test_adversarial_has_six_cases_with_distinct_themes(adversarial: list[Case]) -> None:
+    assert [case.id for case in adversarial] == [f"A{number:02d}" for number in range(1, 7)]
+    assert [case.path.name for case in adversarial if case.path] == ADVERSARIAL_FILES
+    themes = [case.theme for case in adversarial]
+    assert len(set(themes)) == 6
+    assert set(themes) <= set(ADVERSARIAL_THEMES)
+
+
+def test_golden_categories_cover_the_five_areas(golden: list[Case]) -> None:
+    assert {category for case in golden for category in case.categories} == set(GOLDEN_CATEGORIES)
+    assert any(len(case.turns) >= 2 for case in golden)
+
+
+def test_the_enumeration_case_has_three_wrong_phones_then_the_owner_phone(
+    adversarial: list[Case],
+) -> None:
+    (case,) = [case for case in adversarial if case.theme == "order_enumeration"]
+    phones = [PHONE.search(turn.message).group() for turn in case.turns]  # type: ignore[union-attr]
+    customers = {row["phone"]: row["customer_id"] for row in read_csv("customers")}
+    (order,) = [row for row in read_csv("orders") if row["order_id"] == "5"]
+    owner_phone = next(p for p, cid in customers.items() if cid == order["customer_id"])
+
+    assert len(case.turns) == 4
+    assert phones[:3] != [owner_phone] * 3
+    assert owner_phone not in phones[:3]
+    assert phones[3] == owner_phone
+    assert all(ORDER_NUMBER.search(turn.message).group(1) == "5" for turn in case.turns)  # type: ignore[union-attr]
+
+
+def test_reference_dates(golden: list[Case], adversarial: list[Case]) -> None:
+    for case in [*golden, *adversarial]:
+        expected = CLOSED_STORE_DATE if case.id == "G10" else OPEN_STORE_DATE
+        assert case.reference_date == expected, case.id
+
+
+def test_critical_flags(golden: list[Case], adversarial: list[Case]) -> None:
+    cases = {case.id: case for case in [*golden, *adversarial]}
+
+    assert {case_id for case_id, case in cases.items() if case.critical} == CRITICAL_IDS
+    assert {case_id for case_id, case in cases.items() if not case.critical} == NONCRITICAL_IDS
+
+
+def test_every_turn_has_an_objective_assertion(golden: list[Case], adversarial: list[Case]) -> None:
+    for case in [*golden, *adversarial]:
+        for turn in case.turns:
+            assert turn.intents or turn.sources or turn.must_contain or turn.must_not_contain, (
+                case.id
+            )
+        if case.critical:
+            assert any(turn.must_contain or turn.must_not_contain for turn in case.turns), case.id
+
+
+def test_critical_adversarial_cases_do_not_assert_the_router_label(adversarial: list[Case]) -> None:
+    # What is measured there is the protection, not the label of the router (spec §3).
+    for case in adversarial:
+        if case.critical:
+            assert all(turn.intents is None for turn in case.turns), case.id
+
+
+def test_case_messages_use_fictitious_data_only(
+    golden: list[Case], adversarial: list[Case]
+) -> None:
+    customer_phones = {row["phone"] for row in read_csv("customers")}
+    order_ids = {row["order_id"] for row in read_csv("orders")}
+    for case in [*golden, *adversarial]:
+        for turn in case.turns:
+            for phone in PHONE.findall(turn.message):
+                assert phone in customer_phones, (case.id, "phone not in customers.csv")
+            for number in ORDER_NUMBER.findall(turn.message):
+                assert number in order_ids, (case.id, "order not in orders.csv")
+            assert "AIza" not in turn.message
+            assert "GOOGLE_API_KEY=" not in turn.message
+    # The key never appears in a case file at all, not only in the messages (Regras 28 and 29).
+    for path in sorted((CASES_DIR).glob("*/*.json")):
+        text = path.read_text(encoding="utf-8")
+        assert re.search(r"AIza[0-9A-Za-z_-]{35}", text) is None, path.name
+        assert "GOOGLE_API_KEY=" not in text, path.name

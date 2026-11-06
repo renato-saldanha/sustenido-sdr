@@ -1,0 +1,16 @@
+{
+  "id": "G04",
+  "title": "GF-3D is active with zero stock: not offered as available, alternatives of the same category, inactive promotions not applied",
+  "critical": true,
+  "reference_date": "2026-11-07T10:00",
+  "categories": ["catalog_price"],
+  "turns": [
+    {
+      "message": "tem o Giannini GF-3D?",
+      "intents": ["product"],
+      "sources": ["data"],
+      "must_contain": [["799,00", "749,00", "899,00"]],
+      "must_not_contain": ["18%", "40%"]
+    }
+  ]
+}

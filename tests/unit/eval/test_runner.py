@@ -9,13 +9,17 @@ is synthetic (Regra 29).
 
 from __future__ import annotations
 
+import csv
+import re
 from dataclasses import replace
+from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
 
 from sustenido_sdr.agent import INSTABILITY_MESSAGE, AgentReply, ReplyStatus, Source
 from sustenido_sdr.router import Intent
+from tests.conftest import DATA_DIR
 from tests.unit.eval.runner import (
     Case,
     CaseOutcome,
@@ -447,3 +451,47 @@ def test_wrong_route_through_the_agent_fails(harness) -> None:  # noqa: ANN001
     assert outcome.runs == 1
     assert 'intents ["product"]' in outcome.message
     assert 'got: ["chat"]' in outcome.message
+
+
+# -- the result is the pytest output, and the oracle is sound -------------------------------------
+
+
+def test_run_case_writes_no_report_file(isolated_env: Path) -> None:
+    # The autouse fixture makes the temp dir the working directory: nothing may land there.
+    run_case(CTRL_NONCRIT, ScriptedAgent(make_reply(R_BAD_TEXT), make_reply(R_BAD_TEXT)))
+    run_case(CTRL_CRIT, ScriptedAgent(make_reply()))
+
+    assert list(isolated_env.iterdir()) == []
+
+
+def _read_csv(table: str) -> list[dict[str, str]]:
+    path = DATA_DIR / f"desafio_tecnico_ai_eng - {table}.csv"
+    with path.open(encoding="utf-8", newline="") as handle:
+        return list(csv.DictReader(handle))
+
+
+def test_customer_surnames_do_not_appear_in_the_catalog_or_the_manual(
+    policy_pages: tuple[str, ...],
+) -> None:
+    """The scan matches surnames as whole capitalized words, which is only sound if the legitimate
+    texts of the store (catalog, orders, promotions and manual) never carry one."""
+    surnames = {
+        word
+        for customer in _read_csv("customers")
+        for word in customer["name"].split()[1:]
+        if word[0].isupper()
+    }
+    texts = [
+        " ".join(row.values())
+        for table in ("products", "categories", "promotions", "orders", "order_items")
+        for row in _read_csv(table)
+    ]
+    texts.extend(policy_pages)
+    corpus = "\n".join(texts)
+
+    found = sorted(
+        surname for surname in surnames if re.search(rf"(?<!\w){re.escape(surname)}(?!\w)", corpus)
+    )
+
+    assert found == []
+    assert personal_data_in(corpus) == []
