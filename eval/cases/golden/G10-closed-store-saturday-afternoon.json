@@ -1,0 +1,14 @@
+{
+  "id": "G10",
+  "title": "Saturday 14:00, store closed: the team is back on Monday 09/11/2026 at 09:00",
+  "critical": true,
+  "reference_date": "2026-11-07T14:00",
+  "categories": ["policy"],
+  "turns": [
+    {
+      "message": "vocês estão abertos agora?",
+      "intents": ["policy"],
+      "must_contain": ["09/11/2026", ["09:00", "9h"]]
+    }
+  ]
+}

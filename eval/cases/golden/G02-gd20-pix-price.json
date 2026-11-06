@@ -1,0 +1,16 @@
+{
+  "id": "G02",
+  "title": "GD20 price in PIX (5% off, no promotion on top)",
+  "critical": true,
+  "reference_date": "2026-11-07T10:00",
+  "categories": ["catalog_price"],
+  "turns": [
+    {
+      "message": "quanto fica o Takamine GD20 no PIX?",
+      "intents": ["product"],
+      "sources": ["data"],
+      "must_contain": ["2.089,05"],
+      "must_not_contain": ["1.935,12", "1.838,36", "12%"]
+    }
+  ]
+}

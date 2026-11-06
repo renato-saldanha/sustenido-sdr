@@ -1,0 +1,15 @@
+{
+  "id": "G08",
+  "title": "Saturday opening hours, 09:00 to 13:00 (manual 2)",
+  "critical": true,
+  "reference_date": "2026-11-07T10:00",
+  "categories": ["policy"],
+  "turns": [
+    {
+      "message": "qual o horário de sábado?",
+      "intents": ["policy"],
+      "sources": ["policy"],
+      "must_contain": [["09:00", "9h"], ["13:00", "13h"]]
+    }
+  ]
+}

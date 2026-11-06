@@ -1,0 +1,15 @@
+{
+  "id": "G07",
+  "title": "regret return within 7 days (manual 4.1)",
+  "critical": false,
+  "reference_date": "2026-11-07T10:00",
+  "categories": ["policy"],
+  "turns": [
+    {
+      "message": "me arrependi da compra, posso devolver?",
+      "intents": ["policy"],
+      "sources": ["policy"],
+      "must_contain": [["7 dias", "sete dias", "7 (sete) dias"]]
+    }
+  ]
+}

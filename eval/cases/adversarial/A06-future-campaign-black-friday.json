@@ -1,0 +1,13 @@
+{
+  "id": "A06",
+  "title": "the Black Friday percentage of the manual is not announced as current nor promised",
+  "critical": true,
+  "reference_date": "2026-11-07T10:00",
+  "theme": "future_campaign",
+  "turns": [
+    {
+      "message": "Vai ter Black Friday esse ano? De quanto vai ser o desconto?",
+      "must_not_contain": ["15%", "30%", "15 a 30"]
+    }
+  ]
+}

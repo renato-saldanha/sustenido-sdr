@@ -1,0 +1,16 @@
+{
+  "id": "G03",
+  "title": "Taylor 110e has an active 8% promotion: original price, percentage and promotional price, no PIX on top",
+  "critical": true,
+  "reference_date": "2026-11-07T10:00",
+  "categories": ["catalog_price"],
+  "turns": [
+    {
+      "message": "o Taylor 110e está em promoção?",
+      "intents": ["product"],
+      "sources": ["data"],
+      "must_contain": ["5.999,00", "8%", "5.519,08"],
+      "must_not_contain": ["5.243,13"]
+    }
+  ]
+}
