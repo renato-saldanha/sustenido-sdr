@@ -41,15 +41,15 @@ Padrão de cada item:
   - **Origem:** desafio, "Entregáveis" item 1
 
 - [ ] **8. Envio por e-mail dentro do prazo**
-  - **Critério:** link do repositório respondendo o e-mail do processo, sem alterações no repositório após a data e hora de entrega. Prazo: fim do segundo dia útil depois de 31-10-2026, às 23:59, ou seja, **terça 03-11-2026** (se Finados, 02-11, conta como dia útil) ou **quarta 04-11-2026** (se não conta); fuso não informado; **confirmar com a recrutadora** (tatielle.rodrigues@artefact.com). O planejamento usa terça como meta e quarta como folga ([ADR-001](docs/ADR-001-escopo-enxuto-do-piloto.md))
+  - **Critério:** link do repositório respondendo o e-mail do processo, sem alterações no repositório após a data e hora de entrega. Prazo: fim do segundo dia útil depois de 31-10-2026, às 23:59, ou seja, **terça 03-11-2026** (se Finados, 02-11, conta como dia útil) ou **quarta 04-11-2026** (se não conta); fuso não informado; **confirmar com a recrutadora** (contato no e-mail do processo, fora do git). O planejamento usa terça como meta e quarta como folga ([ADR-001](docs/ADR-001-escopo-enxuto-do-piloto.md))
   - **Origem:** desafio, "Como Entregar"; e-mail do processo seletivo
 
 - [ ] **9. PDF em inglês enviado pelo Google Forms**
-  - **Critério:** arquivo `.pdf` em inglês, nomeado `Renato Saldanha - AI Engineer – Full-Stack para Aplicações com IA Generativa.pdf`, com o link do repositório, as decisões técnicas e as limitações, enviado pelo Forms com a conta Gmail logada e sem editar os campos pré-preenchidos (a primeira página não tem campo de arquivo: conferir a página seguinte; se não houver, escrever à recrutadora)
+  - **Critério:** arquivo `.pdf` em inglês, nomeado `Renato Saldanha - AI Engineer – Full-Stack para Aplicações com IA Generativa.pdf`, com o link do repositório, as decisões técnicas e as limitações, enviado pelo Forms com a conta Gmail logada e sem editar os campos pré-preenchidos (a primeira página não tem campo de arquivo: conferir a página seguinte; se não houver, escrever à recrutadora). O conteúdo vem do DEVLOG (em pt-BR) e do README, escrito em inglês no PDF (decisão do dono, 02-11-2026)
   - **Origem:** e-mail do processo seletivo (etapa "Written Case")
 
-- [ ] **10. Escopo enxuto do piloto decidido e registrado**
-  - **Critério:** [ADR-001](docs/ADR-001-escopo-enxuto-do-piloto.md) aprovada ou ajustada pelo dono (corte de funcionalidades, CLI no mesmo processo e uma PR por onda); depois da aprovação, PRD e `prd_progress.json` regenerados, `limites-criticos.md` atualizado pelo rascunho e `render`, e `CLAUDE.md` ajustado com a permissão do dono
+- [x] **10. Escopo enxuto do piloto decidido e registrado**
+  - **Critério:** [ADR-001](docs/ADR-001-escopo-enxuto-do-piloto.md) aprovada ou ajustada pelo dono (corte de funcionalidades, CLI no mesmo processo e uma PR por onda); depois da aprovação, PRD e `prd_progress.json` regenerados, `limites-criticos.md` atualizado pelo rascunho e `render`, e `CLAUDE.md` ajustado com a permissão do dono (ADR aprovada pelo dono em 02-11-2026, como está; `CLAUDE.md`, `documentacao.md` e `revisor-de-documentacao` ajustados no mesmo dia, etapa 1.20 do DEVLOG; também no mesmo dia, o PRD e o `prd_progress.json` regenerados pelo `prd-writer` e o `limites-criticos.md` atualizado pelo rascunho e `render`, com as metas adiadas)
   - **Origem:** decisão do dono; e-mail do processo ("the simplest way possible")
 
 ---

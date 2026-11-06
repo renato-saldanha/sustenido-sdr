@@ -1,7 +1,7 @@
 # ADR-001: Escopo enxuto do piloto para o prazo do desafio
 
 - **Data:** 02-11-2026
-- **Status:** Proposta. Aguarda a aprovação do dono nos pontos da seção 8. Nada do PRD, do `prd_progress.json`, do `CLAUDE.md` e do `.claude/` foi alterado por este documento.
+- **Status:** Aceita pelo dono em 02-11-2026, como está (seção 8). Só o prazo e o campo de upload do Forms seguem a confirmar com a recrutadora.
 - **Responsável pela decisão:** dono do projeto.
 - **Fontes:** e-mail do processo seletivo (`.claude/email.md`, fora do git), `docs/desafio_tecnico_ai_eng_artefact.pdf`, `docs/PRD.md`, `docs/prd_progress.json`, `DEVLOG.md` e o histórico do Git.
 
@@ -21,7 +21,7 @@
 ### 1.2 Onde o projeto está
 
 - Só o F01 está implementado (`status: done`). O `src/` tem cerca de 1.230 linhas. F02, F03, F04, F10 e F11 têm spec, plano e contrato, sem código. F05 a F09 e F12 a F15 não têm nem spec.
-- O F01 levou cerca de 16 h corridas entre o início (01-11, 03:15) e o merge final (01-11, 19:05): 4 PRs, 87 commits na história do repositório, e a maior parte do tempo foi em ciclos de avaliação e revisão independente (DEVLOG 1.9 a 1.17). O gargalo é o ritual de processo (Regras 22 e 23), não a escrita do código.
+- O F01 levou cerca de 16 h corridas entre o início (01-11, 03:15) e o merge final (01-11, 19:05): 4 PRs e 79 commits até o merge da PR #11, e a maior parte do tempo foi em ciclos de avaliação e revisão independente (DEVLOG 1.9 a 1.17). O gargalo é o ritual de processo (Regras 22 e 23), não a escrita do código.
 - Restam 14 funcionalidades em 6 ondas. Com o mesmo ritual por funcionalidade, elas não cabem em 1 a 2 dias.
 
 ### 1.3 Onde o PRD está acima do que o desafio avalia
@@ -55,22 +55,22 @@ Entregar o piloto como **uma fatia vertical completa e enxuta**: o agente funcio
 
 ## 4. O que não muda
 
-- As **zonas vermelhas** (`.claude/rules/zonas-vermelhas.md`) mantêm o comportamento: consulta de pedido em dois níveis, dados pessoais, preço e promoção, disponibilidade, validador e prompts. O corte tira funcionalidades inteiras, não afrouxa a proteção das que ficam.
-- As 16 regras invioláveis continuam valendo. Nenhuma é violada pelo corte: a Regra 16 e a exceção da Regra 10 ficam sem uso, porque não há registro de encaminhamento.
+- As **zonas vermelhas** (`.claude/rules/zonas-vermelhas.md`) mantêm o comportamento: consulta de pedido em dois níveis, dados pessoais, preço e promoção, disponibilidade, validador e prompts. O corte tira funcionalidades inteiras e não afrouxa a proteção das que ficam, com uma exceção: o validador do F09 deixa de conferir URL, rastreio e nome de produto no piloto (§3, F09), o que afrouxa a zona do validador nesses três tipos de valor. A Regra 2 foi alinhada a isso, e o desvio aguarda a confirmação explícita do dono.
+- As 16 regras invioláveis continuam valendo, com três ajustes de texto pelo rascunho e `render` em 02-11-2026: a Regra 2 sem URL, rastreio e nome de produto (desvio a confirmar pelo dono); a Regra 10 sem a exceção do contato em `handoffs.jsonl`; e a Regra 16 descrevendo a mensagem fixa do F05, sem registro.
 - TDD (Regra 21) e a evidência de pronto (Regra 17).
 - Branch e PR para tudo, sem push direto na `main` (Regra 22).
 
 ## 5. Consequências
 
 **Positivas**
-- O agente fica utilizável pela CLI na onda 4 (F05), e não na 6.
-- Reduz o caminho crítico de 7 ondas para 5, mais a API opcional.
+- O agente fica utilizável pela CLI na onda 5 (F13, logo depois do F05), e não na 6.
+- Reduz o caminho crítico de 7 ondas para 6 (o F14 depende do F13), com a API opcional na onda 5 (contagem corrigida na regeneração do PRD, 02-11-2026).
 - Cada corte vira justificativa do README ("o que eu faria com mais tempo"), o que o desafio pede.
 
 **Negativas e riscos**
 - A CLI no mesmo processo muda o PRD (F13 consumia F12). O contrato de F13 e o de F12 ainda não existem, então não há retrabalho em spec.
 - Os limites de `limites-criticos.md` dos itens cortados (taxa, concorrência, encaminhamento, avaliação) ficam como metas adiadas.
-- O critério "mais de 40 casos" do PRD §4 não será cumprido; precisa sair do PRD ou ser marcado como adiado.
+- O critério "mais de 40 casos" do PRD §4 não será cumprido; precisa sair do PRD ou ser marcado como adiado. Resolvido na regeneração do PRD (02-11-2026): cerca de 12 casos golden e 6 adversariais.
 - Risco de prazo continua: mesmo enxuto, são 9 funcionalidades a implementar. Gatilho de corte adicional: se na terça às 12:00 o F05 não estiver integrado, o F06 perde as alternativas e o F08 perde o "aberto agora".
 
 ## 6. Processo (desvio proposto das Regras 22 e 23)
@@ -91,20 +91,25 @@ As Regras 22 e 23 pedem uma PR e uma revisão independente por funcionalidade. �
 | Terça, tarde | Conversas de exemplo, README em inglês e PDF. Se o prazo for terça, o envio fecha aqui. |
 | Quarta, 04/11 (só se o prazo for quarta) | Folga: F12 mínimo, Full Scope do F07, conferência final, envio pelo Forms e por e-mail. |
 
-## 8. Pontos que aguardam o dono
+## 8. Decisões do dono (02-11-2026)
 
-1. Aprovar o corte da seção 3, em especial F10 como mensagem fixa e a CLI no mesmo processo.
-2. Aprovar o desvio das Regras 22 e 23 da seção 6.
-3. Confirmar o prazo com a recrutadora (terça ou quarta) e se o upload do PDF existe na segunda página do Forms.
-4. Confirmar o idioma: README e PDF em inglês, com a ressalva de que o `CLAUDE.md` e a regra `documentacao.md` dizem pt-BR (só o dono altera o `CLAUDE.md`).
-5. Confirmar que o repositório `renato-saldanha/sustenido-sdr` está público.
+1. **Corte da seção 3: aprovado como está**, inclusive o F10 como mensagem fixa e a CLI no mesmo processo. A PR #19 (F10 completo) fica fora do piloto.
+2. **Desvio das Regras 22 e 23 da seção 6: aprovado.** Uma PR e uma revisão independente por onda; as PRs podem vir empilhadas, cada uma com base na anterior, e o dono as mergeia em ordem, com merge commit.
+3. **Prazo:** segue a confirmar com a recrutadora (terça ou quarta), junto com o campo de upload do Forms. O plano usa terça.
+4. **Idioma: decidido.** README, PDF e notas das conversas de exemplo em inglês. O DEVLOG fica em pt-BR, e o PDF em inglês é feito a partir dele. O `CLAUDE.md` e a regra `documentacao.md` foram ajustados.
+5. **Repositório público: conferido** (`gh repo view`: `PUBLIC`).
 
 ## 9. Documentos afetados depois da aprovação
 
 | Documento | Situação | Ação |
 |---|---|---|
-| `docs/PRD.md` (§4, §6 F10/F12/F13/F14/F15, §7, §8) e `docs/prd_progress.json` | Pendente | Regenerar pelo `prd-writer` (a regra `documentacao.md` proíbe editar IDs, dependências e ondas à mão), depois os specs das funcionalidades afetadas. |
-| `.claude/rules/limites-criticos.md` | Pendente | Marcar as metas adiadas, pelo rascunho e `render`. |
-| `CLAUDE.md` | Pendente, só com permissão do dono | "Interface: CLI" passa a "CLI no mesmo processo, com API opcional". |
+| `docs/PRD.md` (§4, §6 F10/F12/F13/F14/F15, §7, §8) e `docs/prd_progress.json` | **Feito em 02-11-2026** pelo `prd-writer` (F10 `removed`, 6 ondas) | Regenerar pelo `prd-writer` (a regra `documentacao.md` proíbe editar IDs, dependências e ondas à mão), depois os specs das funcionalidades afetadas. |
+| `.claude/rules/limites-criticos.md` | **Feito em 02-11-2026**, pelo rascunho e `render` (seção "Metas adiadas (ADR-001)") | Marcar as metas adiadas, pelo rascunho e `render`. |
+| `CLAUDE.md` | **Feito em 02-11-2026**, com a permissão do dono | Interface "CLI no mesmo processo, com API opcional", idioma da entrega, processo por onda, roteador de 6 intenções e a seção "Guardrails de escopo". |
+| `.claude/rules/documentacao.md` e `.claude/agents/revisor-de-documentacao.md` | **Feito em 02-11-2026**, pelo rascunho e `render` | Exceção de idioma: a entrega ao avaliador é em inglês. |
 | `README.md` | Pendente | Escrever em inglês, com as decisões desta ADR em "Known limitations". |
-| `DEVLOG.md` e `CHECKLIST.md` | **Atualizados na entrega desta ADR** | Etapa 1.19 e prazo. |
+| `DEVLOG.md` e `CHECKLIST.md` | **Atualizados** na entrega desta ADR e na aprovação | Etapas 1.19 e 1.20, prazo e itens 9 e 10. |
+| `.claude/rules/` e `.claude/agents/` (8 arquivos e mais 3 na segunda rodada) | **Feito em 02-11-2026**, em duas rodadas do `render`, com conferência de fontes por agente novo | Regras 2, 10, 16 e 19, zonas vermelhas, `core`, `arquitetura`, `integracoes`, `dados`, `ia-e-prompts` e dois agentes revisores alinhados ao PRD novo. |
+| Specs de F01, F04 e F11 (citam o F10 entre os consumidores) | Pendente; gatilho: antes do merge da PR da onda 2 (#26) | Tirar o F10 das listas de consumidores. |
+| `README.md` (limitações) | Pendente; gatilho: reescrita em inglês (§7) | Registrar também: comparação entre produtos sem resposta definida (o F04 ainda roteia para `product`) e o limite de 1 a 1000 caracteres só na API opcional. |
+| `DEVLOG.md` (tabela de decisões) | **Feito em 02-11-2026** | Linhas substituídas pela ADR marcadas como tal. |

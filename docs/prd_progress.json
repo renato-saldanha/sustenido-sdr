@@ -72,7 +72,6 @@
         "F07",
         "F08",
         "F09",
-        "F10",
         "F11"
       ],
       "status": "pending",
@@ -80,7 +79,7 @@
       "failure_reason": null,
       "report_path": null,
       "started_at": null,
-      "updated_at": "2026-11-01T03:10:00Z",
+      "updated_at": "2026-11-02T06:13:56Z",
       "completed_at": null
     },
     "F06": {
@@ -156,12 +155,12 @@
       "dependencies": [
         "F01"
       ],
-      "status": "pending",
+      "status": "removed",
       "cycles": 0,
       "failure_reason": null,
       "report_path": null,
       "started_at": null,
-      "updated_at": "2026-11-01T03:10:00Z",
+      "updated_at": "2026-11-02T06:13:56Z",
       "completed_at": null
     },
     "F11": {
@@ -181,7 +180,7 @@
     },
     "F12": {
       "name": "API de Atendimento (FastAPI)",
-      "priority": 1,
+      "priority": 3,
       "wave": 5,
       "dependencies": [
         "F01",
@@ -193,28 +192,28 @@
       "failure_reason": null,
       "report_path": null,
       "started_at": null,
-      "updated_at": "2026-11-01T03:10:00Z",
+      "updated_at": "2026-11-02T06:13:56Z",
       "completed_at": null
     },
     "F13": {
       "name": "CLI de Atendimento",
       "priority": 1,
-      "wave": 6,
+      "wave": 5,
       "dependencies": [
-        "F12"
+        "F05"
       ],
       "status": "pending",
       "cycles": 0,
       "failure_reason": null,
       "report_path": null,
       "started_at": null,
-      "updated_at": "2026-11-01T02:22:53Z",
+      "updated_at": "2026-11-02T06:13:56Z",
       "completed_at": null
     },
     "F14": {
       "name": "Conversas de Exemplo",
       "priority": 1,
-      "wave": 7,
+      "wave": 6,
       "dependencies": [
         "F13"
       ],
@@ -223,7 +222,7 @@
       "failure_reason": null,
       "report_path": null,
       "started_at": null,
-      "updated_at": "2026-11-01T03:10:00Z",
+      "updated_at": "2026-11-02T06:13:56Z",
       "completed_at": null
     },
     "F15": {

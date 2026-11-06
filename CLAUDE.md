@@ -4,9 +4,11 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Estado do projeto
 
-Protótipo de um agente de atendimento (SDR) por mensagem de texto para a loja fictícia **Empório da Música** (Campo Grande/MS), feito como desafio técnico de AI Engineer (`docs/desafio_tecnico_ai_eng_artefact.pdf`). O nome do repositório/projeto é "Sustenido SDR"; a loja e a persona são "Empório da Música". Codebase e convenções em inglês; documentação, PRs e respostas do agente em pt-BR.
+Protótipo de um agente de atendimento (SDR) por mensagem de texto para a loja fictícia **Empório da Música** (Campo Grande/MS), feito como desafio técnico de AI Engineer (`docs/desafio_tecnico_ai_eng_artefact.pdf`). O nome do repositório/projeto é "Sustenido SDR"; a loja e a persona são "Empório da Música". Codebase e convenções em inglês. A entrega ao avaliador (README, PDF do Google Forms e notas das conversas de exemplo) é em inglês, porque o e-mail do processo exige ("All responses must be in English!"); DEVLOG, CHECKLIST, `docs/` e PRs seguem em pt-BR (o PDF em inglês é feito a partir do DEVLOG), e as falas da Morgana e do cliente também.
 
 **Só o F01 (base do projeto) está implementado.** O pacote `src/sustenido_sdr/` tem configuração, relógio, contrato de fatos, logger com máscara, provedores (`gemini`/`fake`), verificações de partida e o comando `check`; os testes ficam em `tests/` e as ferramentas em `pyproject.toml`, `uv.lock` e `Makefile`. As demais funcionalidades (F02 a F15) ainda não existem. Além do código, há `data/`, `docs/`, `README.md`/`DEVLOG.md`/`CHECKLIST.md` e `.claude/` (skills de workflow).
+
+O escopo do piloto segue a ADR-001 (`docs/ADR-001-escopo-enxuto-do-piloto.md`), aprovada pelo dono em 02-11-2026: o F10 vira uma mensagem fixa (WhatsApp da loja e retorno em até 24 horas úteis, sem `handoffs.jsonl`), F06 e F07 ficam no Core Scope, F09 e F15 são reduzidos, a CLI chama o agente no mesmo processo e a API (F12) é opcional.
 
 ### Comandos
 
@@ -18,14 +20,24 @@ Gerenciador de dependências: `uv` (Python 3.11 ou superior).
 - `make format`: corrige e formata o código com o `ruff`.
 - `uv run sustenido-sdr check`: valida configuração, dados e provedores (código de saída 0 ou 1); `LLM_MODE=fake` roda sem chave.
 
+## Guardrails de escopo (regra do dono)
+
+Manda o que as fontes pedem, pelo caminho mais simples. Vale para código, testes e documentação, e também para as opções que o assistente recomenda.
+
+- **Hierarquia das fontes:** o e-mail do processo (`.claude/email.md` do checkout principal, fora do git) > o enunciado do desafio (`docs/desafio_tecnico_ai_eng_artefact.pdf`) > ADR aprovada em `docs/` > o PRD (`docs/PRD.md`) > spec e contrato da funcionalidade. Em conflito, vale a fonte de cima: registre a divergência e peça ao dono para alinhar a de baixo.
+- **Toda proposta cita a fonte.** Requisito, correção ou recomendação que não está em nenhuma fonte é acréscimo e é apresentado como acréscimo.
+- **A opção recomendada é a mínima que cumpre a fonte.** O e-mail pede "you should solve it in the simplest way possible". Robustez além do critério escrito (formatos extras, casos de borda, testes a mais) não é recomendada por padrão.
+- **Achado de revisão além do critério de aceite vira limitação documentada** no README, não código, salvo decisão explícita do dono (exceção explícita à Regra 19, que manda corrigir achado pequeno na mesma entrega). O que viola regra inviolável ou critério de aceite continua sendo corrigido (Regra 19).
+- **Sem fonte, pergunte** antes de decidir (Regra 20).
+
 ## Stack decidida (a implementar)
 
-- **Python** (única restrição obrigatória do desafio) + **FastAPI** + **LangChain**.
+- **Python** (única restrição obrigatória do desafio) + **LangChain**; **FastAPI** só como camada fina opcional (ADR-001).
 - **Modelo e provedor: Gemini** (API do Google). A chave vai em variável de ambiente/`.env` fora do git.
-- **Roteador de intenção antes do RAG:** o LLM classifica a mensagem (dados, políticas, pedido, fora de escopo) e só então busca o contexto. Depois que o roteador escolhe "dados", preço, estoque e status de pedido vêm de consulta exata com pandas, porque a busca por similaridade pode confundir modelos parecidos. Os vetores atendem às políticas e às perguntas abertas sobre produtos.
+- **Roteador de intenção antes do RAG:** o LLM classifica a mensagem em até 2 de 6 intenções (`product`, `policy`, `order`, `human`, `out_of_scope`, `chat`) e só então busca o contexto. Depois que o roteador escolhe "dados", preço, estoque e status de pedido vêm de consulta exata com pandas, porque a busca por similaridade pode confundir modelos parecidos. Os vetores atendem às políticas e às perguntas abertas sobre produtos.
 - **RAG básico** sobre os CSVs tratados e o PDF de políticas, com os vetores **em memória (RAM)**. O README deve justificar que, com uma massa de dados maior, o recomendado seria um banco vetorial com os dados indexados, e o FAISS no lugar do índice em RAM, por trabalhar melhor com altos volumes. Embeddings do próprio Gemini via LangChain (`GoogleGenerativeAIEmbeddings`) e índice no `InMemoryVectorStore`.
 - **Tratamento dos dados com pandas:** carregar, limpar e consultar os CSVs de `data/`.
-- **Interface: CLI.** O FastAPI expõe o agente; o CLI é o cliente de interação.
+- **Interface: CLI no mesmo processo** (ADR-001): a CLI chama o agente diretamente. A API FastAPI é opcional e só entra se sobrar tempo.
 - **Persistência do histórico de conversa** por ID de sessão, com LangChain e armazenamento em disco, para o agente responder com contexto quando o cliente se referir a algo já dito.
 - **Pedido consultado em dois níveis** (piloto): o número do pedido libera só o status e a `estimated_delivery`; o número mais o telefone cadastrado libera os detalhes (itens, total, pagamento, rastreio, motivo do cancelamento). Os dados não têm CPF, por isso o telefone é o segundo fator.
 
@@ -55,18 +67,18 @@ Pontos que exigem tratamento ou cuidado (verificados nos dados):
 - Todo entregável está em `CHECKLIST.md`, em ordem de execução; marcar `[x]` ao concluir e registrar a etapa no `DEVLOG.md` (formato fixo: O que fiz / Por quê / Resultado / Commit).
 - Manter `README.md` (como rodar, decisões técnicas, suposições, limitações, uso de assistentes de código, exemplos) e `DEVLOG.md` atualizados conforme o trabalho avança. As seções ainda marcadas "a preencher" são entregáveis do desafio; não deixar nenhuma ao final.
 - O desafio exige **3 a 5 conversas de exemplo** em `examples/` (`.md`/`.txt`/imagem), com ao menos uma não trivial (dados em tempo real ou regra de política), e **histórico Git real** com commits de progresso (sem commit único).
-- **Nada vai direto para a `main`:** sem push direto nela. Todo trabalho é feito numa branch (ex.: `feat/...`, `docs/...`, `fix/...`) e só chega à `main` por Pull Request. O merge é do dono do projeto.
+- **Nada vai direto para a `main`:** sem push direto nela. Todo trabalho é feito numa branch (ex.: `feat/...`, `docs/...`, `fix/...`) e só chega à `main` por Pull Request. O merge é do dono do projeto. Desde 02-11-2026 (ADR-001 §6, desvio aprovado das Regras 22 e 23), é uma PR e uma revisão independente por onda, e não por funcionalidade; PRs empilhadas (cada uma com base na anterior) são mergeadas em ordem, com merge commit.
 - Não atribuir autoria ao Claude em código, commits, PRs ou docs (o relato do workflow de IA no README/DEVLOG pode citar a ferramenta).
 - Não editar este `CLAUDE.md` sem permissão do dono.
 - Nunca exibir valores de chaves/tokens (como a do Gemini) em nenhuma saída; mascarar.
 
 ## Workflow de IA em `.claude/`
 
-O diretório `.claude/skills/` traz skills reaproveitáveis do dono (PRD → spec → implementação → avaliação), em pt-BR: `prd-writer`, `init-claude-rules`, `spec-writer`, `implement-feature`, `evaluator`, `fix-eval-failures`, `implement-and-evaluate`, `implement-and-evaluate-wt` (ondas paralelas em worktrees, só Windows com Windows Terminal + Git Bash) e `resolve-merge-conflicts`. Modelo fixo por papel: Sonnet como base, Opus só no planejamento. O PRD está em `docs/PRD.md` (15 funcionalidades em 7 ondas, progresso em `docs/prd_progress.json`). O `settings.json` só libera os scripts de `implement-and-evaluate-wt`.
+O diretório `.claude/skills/` traz skills reaproveitáveis do dono (PRD → spec → implementação → avaliação), em pt-BR: `prd-writer`, `init-claude-rules`, `spec-writer`, `implement-feature`, `evaluator`, `fix-eval-failures`, `implement-and-evaluate`, `implement-and-evaluate-wt` (ondas paralelas em worktrees, só Windows com Windows Terminal + Git Bash) e `resolve-merge-conflicts`. Modelo fixo por papel: Sonnet como base, Opus só no planejamento. O PRD está em `docs/PRD.md` (14 funcionalidades em 6 ondas, progresso em `docs/prd_progress.json`). O `settings.json` só libera os scripts de `implement-and-evaluate-wt`.
 
 ### Regras e agentes (`.claude/rules/` e `.claude/agents/`)
 
 Gerados a partir do PRD pelo `/init-claude-rules` (01-11-2026); o Claude Code os descobre sozinho, sem referência aqui. O `.claude/` fica fora do Git. As regras invioláveis são numeradas: cite pelo número ("Regra 3"); desvio de regra é parar e pedir aprovação.
 
-- Os globs `paths:` de `arquitetura`, `dados`, `ia-e-prompts` e `integracoes` estão provisórios (`**/*.py`): estreitar quando o F01 criar o pacote.
+- Os globs `paths:` de `arquitetura`, `dados`, `ia-e-prompts` e `integracoes` apontam para `src/sustenido_sdr/**/*.py` (ajustados depois do F01, etapa 1.16 do `DEVLOG.md`); ao criar um módulo fora desse pacote, confira se ele cai em algum glob.
 - Não edite esses arquivos à mão: o manifesto trata edição manual como conflito. Edite o rascunho em `.claude/.init-claude-rules-last-stage/` e rode o `render` de novo (passo a passo em `.claude/COMO-ATUALIZAR-REGRAS.md` e na etapa 1.9 do `DEVLOG.md`).
