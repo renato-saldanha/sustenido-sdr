@@ -18,7 +18,13 @@ from sustenido_sdr.agent.calls import ModelCallFailure
 from sustenido_sdr.agent.prompt import Topic, WriterBrief
 from sustenido_sdr.agent.writer import WRITER_TEMPERATURE, MorganaWriter, WriterModelError
 from sustenido_sdr.facts import Fact, FactKind
-from sustenido_sdr.guardrails import Guardrails, ValueKind, Violation, ViolationKind
+from sustenido_sdr.guardrails import (
+    HANDOFF_MESSAGE,
+    Guardrails,
+    ValueKind,
+    Violation,
+    ViolationKind,
+)
 from sustenido_sdr.providers import FakeChatModel
 from sustenido_sdr.router import HistoryMessage, Intent, Role
 from tests.unit.agent.doubles import (
@@ -104,6 +110,11 @@ def test_system_prompt_forbids_what_the_store_does_not_do() -> None:
     assert "protocolo" in lowered
     assert "desconto" in lowered
     assert "documento interno" in lowered
+
+
+def test_system_prompt_quotes_the_fixed_handoff_message_of_f09() -> None:
+    # The prompt repeats the message word for word: a change in F09 must show up here.
+    assert HANDOFF_MESSAGE in prompt.SYSTEM_PROMPT
 
 
 def test_constants_are_the_limits_of_the_prd() -> None:

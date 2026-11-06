@@ -73,7 +73,7 @@ Each gate must pass for the feature to be considered ready.
   - o tempo do resumo é de até 60 s
   - o resumo tem `deselected`, e nenhum `test_golden_case` nem `test_adversarial_case` é executado
   - nenhum teste de `tests/unit/agent/`, `tests/unit/catalog/`, `tests/unit/test_policy_*.py`, `tests/unit/test_router_*.py` nem `tests/unit/eval/` aparece como pulado
-- notes: a suíte roda em paralelo (`-n 4` no `addopts`); o tempo de 60 s foi medido numa máquina de 16 núcleos (etapa 1.41 do DEVLOG)
+- notes: a suíte roda em paralelo (`-n 4` no `addopts`); o tempo de 60 s foi medido numa máquina de 16 núcleos (etapa 1.42 do DEVLOG)
 
 ### Skip without key
 
