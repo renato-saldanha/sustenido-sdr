@@ -74,12 +74,12 @@
         "F09",
         "F11"
       ],
-      "status": "pending",
+      "status": "fail",
       "cycles": 0,
-      "failure_reason": null,
-      "report_path": null,
-      "started_at": null,
-      "updated_at": "2026-11-02T06:13:56Z",
+      "failure_reason": "1 contract item failed; first: SVC-LIVE-02 — 6 of 10 live replies unavailable (Gemini call timeouts >15 s, no 503); length and list checks passed on the 4 real replies",
+      "report_path": "docs/F05-persona-morgana-e-orquestracao/eval-report-2026-11-02T17-05-40Z.md",
+      "started_at": "2026-11-02T15:53:37Z",
+      "updated_at": "2026-11-02T17:16:24Z",
       "completed_at": null
     },
     "F06": {
