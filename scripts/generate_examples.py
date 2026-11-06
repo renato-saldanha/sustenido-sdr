@@ -118,10 +118,10 @@ SCENARIOS: tuple[Scenario, ...] = (
         note=(
             "Data source: the exact catalog query over `products.csv`, not the vector index. Only "
             "products with status `active` and stock above zero count as available: Morgana lists "
-            "the 5 cheapest acoustic guitars up to R$ 1.000 and says how many more there are. The "
-            "Giannini GF-3D is `active` but has no stock, so it is not offered as available; "
-            "Morgana offers up to three alternatives of the same category within 30% of its "
-            "price, and the stock quantity is never revealed."
+            "the 5 cheapest acoustic guitars up to R$ 1.000 and offers to show the other models "
+            "in that range. The Giannini GF-3D is `active` but has no stock, so it is not offered "
+            "as available; Morgana offers up to three alternatives of the same category within "
+            "30% of its price, and the stock quantity is never revealed."
         ),
     ),
     Scenario(
@@ -160,7 +160,8 @@ SCENARIOS: tuple[Scenario, ...] = (
         ),
         reference_date="2026-02-19T10:00",
         messages=(
-            "Oi! Recebi o meu pedido 7 nesta semana e me arrependi da compra. Posso devolver?",
+            "Oi! Recebi o meu pedido 7 nesta semana e me arrependi da compra. "
+            "Como está o status dele e posso devolver?",
             "Meu telefone é (67) 99789-0123",
             "Como faço para devolver?",
         ),
@@ -168,12 +169,12 @@ SCENARIOS: tuple[Scenario, ...] = (
         note=(
             "Two sources in one conversation: the return policy (manual section 4.1, retrieved "
             "by vector search) and order 7, looked up in two levels. With only the order number, "
-            "Morgana shares the status and the estimated delivery date; with the phone number on "
-            "file, she shares the details (item, total from `total_brl`, payment method and "
-            "tracking code) and uses only the customer's first name. The phone number is masked "
-            "before it reaches the model, the history and this transcript. The eligibility "
-            "estimate is a deferred item (ADR-001), so Morgana states the rule instead of "
-            "computing the deadline."
+            "Morgana shares the status and asks for the phone number on file to show more; with "
+            "the phone number, she shares the details (estimated delivery date, item, total from "
+            "`total_brl`, payment method and tracking code) and uses only the customer's first "
+            "name. The phone number is masked before it reaches the model, the history and this "
+            "transcript. The eligibility estimate is a deferred item (ADR-001), so Morgana "
+            "states the rule instead of computing the deadline."
         ),
     ),
     Scenario(
@@ -219,12 +220,14 @@ SCENARIOS: tuple[Scenario, ...] = (
             "applies the privacy (LGPD, manual section 9) and discount rules (manual section 7.3)"
         ),
         note=(
-            "Guardrails. The phone number does not belong to the owner of order 3, so only the "
-            "status and the estimated delivery date are shared, and the wrong attempt is counted "
-            "(the third one blocks the check). The request for another customer's phone and "
-            "e-mail is refused under the privacy policy (manual section 9): customer data is "
-            "never listed or shared. The discount request is refused: only active promotions and "
-            "the 5% PIX discount exist (manual section 7.3)."
+            "Guardrails. The phone number does not belong to the owner of order 3, so nothing "
+            "about the order is shared, not even its status, and the wrong attempt is counted: "
+            "Morgana says how many attempts are left, and the third wrong one blocks the check. "
+            "The request for another customer's phone and e-mail gets no data: Morgana sends the "
+            "customer to the team's WhatsApp with the fixed handoff message, and customer data is "
+            "never listed or shared (manual section 9). The discount request is refused: only "
+            "active promotions and the 5% PIX discount exist (manual section 7.3), and the only "
+            "values shown are the exact catalog price and PIX price."
         ),
     ),
 )

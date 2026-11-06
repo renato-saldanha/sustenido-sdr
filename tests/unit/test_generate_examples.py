@@ -65,7 +65,8 @@ EXPECTED_SCENARIOS = (
         "Policy and order: regretting a purchase",
         "2026-02-19T10:00",
         (
-            "Oi! Recebi o meu pedido 7 nesta semana e me arrependi da compra. Posso devolver?",
+            "Oi! Recebi o meu pedido 7 nesta semana e me arrependi da compra. "
+            "Como está o status dele e posso devolver?",
             "Meu telefone é (67) 99789-0123",
             "Como faço para devolver?",
         ),
