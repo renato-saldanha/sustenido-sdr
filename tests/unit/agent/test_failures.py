@@ -208,7 +208,18 @@ def test_unexpected_error_in_the_composition_still_gives_the_fixed_text(
     harness: Harness, caplog: pytest.LogCaptureFixture
 ) -> None:
     session_id = harness.introduced()
-    agent = harness.with_components(store_info=ExplodingStoreInfo())
+    guarded: list[str] = []
+    real = harness.components.guardrails
+
+    class Spy:
+        def __getattr__(self, name: str):  # type: ignore[no-untyped-def]
+            return getattr(real, name)
+
+        def guard(self, draft: str, **kwargs):  # type: ignore[no-untyped-def]
+            guarded.append(draft)
+            return real.guard(draft, **kwargs)
+
+    agent = harness.with_components(store_info=ExplodingStoreInfo(), guardrails=Spy())
     harness.route(["chat"], 0.95)
 
     with caplog.at_level("INFO"):
@@ -217,6 +228,11 @@ def test_unexpected_error_in_the_composition_still_gives_the_fixed_text(
     assert reply.text == texts.HANDLER_ERROR_TEXT
     assert reply.status is ReplyStatus.ANSWERED
     assert reply.sources == ()
+    # Even the last resort goes through the guard of F09 (arquitetura.md; Regra 2).
+    assert guarded == [texts.HANDLER_ERROR_TEXT]
+    assert "guard=approved" in caplog.text
+    errors = [record.getMessage() for record in caplog.records if record.levelname == "ERROR"]
+    assert any("RuntimeError" in line for line in errors)
     assert "boom-sentinel" not in caplog.text
     assert harness.messages(session_id)["messages"][-1]["text"] == reply.text
 
