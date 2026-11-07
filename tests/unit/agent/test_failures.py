@@ -237,6 +237,30 @@ def test_unexpected_error_in_the_composition_still_gives_the_fixed_text(
     assert harness.messages(session_id)["messages"][-1]["text"] == reply.text
 
 
+def test_a_guard_error_in_the_last_resort_stops_the_turn_with_nothing_sent_or_recorded(
+    harness: Harness,
+) -> None:
+    session_id = harness.introduced()
+    before = harness.messages(session_id)
+    real = harness.components.guardrails
+
+    class BrokenGuard:
+        def __getattr__(self, name: str):  # type: ignore[no-untyped-def]
+            return getattr(real, name)
+
+        def guard(self, draft: str, **kwargs):  # type: ignore[no-untyped-def]
+            raise RuntimeError("guard-broken")
+
+    agent = harness.with_components(store_info=ExplodingStoreInfo(), guardrails=BrokenGuard())
+    harness.route(["chat"], 0.95)
+
+    # A failure of the guard never turns into unchecked text, not even the fixed one (Regra 2).
+    with pytest.raises(RuntimeError, match="guard-broken"):
+        agent.reply(session_id, "tudo bem?")
+
+    assert harness.messages(session_id) == before
+
+
 def test_unexpected_error_before_the_routing_uses_the_masked_message(harness: Harness) -> None:
     session_id = harness.introduced()
 
