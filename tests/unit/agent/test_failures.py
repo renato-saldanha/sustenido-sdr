@@ -13,7 +13,7 @@ import pytest
 from sustenido_sdr.agent import texts
 from sustenido_sdr.agent.calls import ModelCallPolicy
 from sustenido_sdr.agent.models import ReplyStatus, Source
-from sustenido_sdr.agent.writer import MorganaWriter
+from sustenido_sdr.agent.writer import MorganaWriter, WriterModelError
 from sustenido_sdr.router import Intent, IntentRouter
 from sustenido_sdr.session import SessionBusyError, SessionStore
 from tests.unit.agent.conftest import Harness
@@ -30,6 +30,7 @@ INSTABILITY = (
     "no WhatsApp (67) 3321-4500."
 )
 GD20_SENTENCE = "O Takamine GD20 Dreadnought Natural sai por R$ 2.199,00."
+GD20_WRONG_SENTENCE = "O Takamine GD20 Dreadnought Natural sai por R$ 2.099,00."
 
 
 class ExplodingCatalog:
@@ -82,6 +83,84 @@ def test_writer_unavailable_gives_instability_without_recording(harness: Harness
     assert reply.intents == (Intent.PRODUCT,)
     assert reply.sources == ()
     assert failing.calls == 3
+    assert harness.messages(session_id) == before
+
+
+def test_the_instability_message_goes_through_the_guard(harness: Harness) -> None:
+    session_id = harness.introduced()
+    guarded: list[str] = []
+    real = harness.components.guardrails
+
+    class Spy:
+        def __getattr__(self, name: str):  # type: ignore[no-untyped-def]
+            return getattr(real, name)
+
+        def guard(self, draft: str, **kwargs):  # type: ignore[no-untyped-def]
+            guarded.append(draft)
+            return real.guard(draft, **kwargs)
+
+    agent = harness.with_components(router=IntentRouter(RaisingChatModel()), guardrails=Spy())
+
+    reply = agent.reply(session_id, "quanto custa o Takamine GD20?")
+
+    assert reply.text == INSTABILITY
+    # Nothing leaves without the guard, not even the instability message (arquitetura.md; Regra 2).
+    assert guarded == [INSTABILITY]
+
+
+def test_a_guard_error_on_the_instability_message_stops_the_turn_with_nothing_sent_or_recorded(
+    harness: Harness,
+) -> None:
+    session_id = harness.introduced()
+    before = harness.messages(session_id)
+    real = harness.components.guardrails
+
+    class BrokenGuard:
+        def __getattr__(self, name: str):  # type: ignore[no-untyped-def]
+            return getattr(real, name)
+
+        def guard(self, draft: str, **kwargs):  # type: ignore[no-untyped-def]
+            raise RuntimeError("guard-broken")
+
+    agent = harness.with_components(
+        router=IntentRouter(RaisingChatModel()), guardrails=BrokenGuard()
+    )
+
+    with pytest.raises(RuntimeError, match="guard-broken"):
+        agent.reply(session_id, "quanto custa o Takamine GD20?")
+
+    assert harness.messages(session_id) == before
+
+
+def test_a_failed_rewrite_gives_instability_and_never_the_rejected_draft(harness: Harness) -> None:
+    session_id = harness.introduced()
+    before = harness.messages(session_id)
+    real = MorganaWriter(harness.writer_model)
+
+    class FailingRewrite:
+        def __init__(self) -> None:
+            self.rewrites = 0
+
+        def draft(self, brief):  # type: ignore[no-untyped-def]
+            return real.draft(brief)
+
+        def redraft(self, brief, previous, violations):  # type: ignore[no-untyped-def]
+            self.rewrites += 1
+            raise WriterModelError
+
+    writer = FailingRewrite()
+    agent = harness.with_components(writer=writer)
+    harness.route(["product"], 0.9, **GD20)
+    harness.draft(GD20_WRONG_SENTENCE)
+
+    reply = agent.reply(session_id, "quanto custa o Takamine GD20?")
+
+    # The guard hands the failure of the rewrite to the pipeline, which owns the model failure
+    # policy: the draft the validator rejected never goes out (Regra 2).
+    assert "R$ 2.099,00" not in reply.text
+    assert reply.text == INSTABILITY
+    assert reply.status is ReplyStatus.UNAVAILABLE
+    assert writer.rewrites == 3
     assert harness.messages(session_id) == before
 
 
