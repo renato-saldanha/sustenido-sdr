@@ -235,18 +235,30 @@ def test_the_rewrite_message_carries_the_previous_draft_and_the_violations() -> 
         {"kind": "value_not_allowed", "value_kind": "money", "value": "R$ 2.099,00"},
         {"kind": "customer_email"},
     ]
-    assert "instruction" in payload
+    # The data message is data only: the instruction goes in the system message (Regra 13).
+    assert "instruction" not in payload
+    assert prompt.REWRITE_INSTRUCTION not in messages[1].content
     # The rewrite keeps the facts and the message of the first request.
     assert payload["message"] == INJECTION
     assert payload["topics"][0]["facts"][0]["value"] == "R$ 2.199,00"
     assert INJECTION not in messages[0].content
 
 
-def test_the_rewrite_system_message_is_the_same_as_the_first_one() -> None:
+def test_the_rewrite_instruction_closes_the_system_message_of_the_rewrite_only() -> None:
     first = prompt.writer_messages(brief())[0].content
-    second = prompt.rewrite_messages(brief(), "x", ())[0].content
+    second = prompt.rewrite_messages(brief(), "Sai por R$ 2.099,00.", ())[0].content
 
-    assert first == second
+    # The first writing keeps its measured prompt; the rewrite adds the instruction at the end.
+    assert prompt.REWRITE_INSTRUCTION not in first
+    assert second.startswith(first)
+    assert second.endswith(prompt.REWRITE_INSTRUCTION)
+    # The instruction names the keys of the data message it refers to.
+    assert '"previous_draft"' in prompt.REWRITE_INSTRUCTION
+    assert '"violations"' in prompt.REWRITE_INSTRUCTION
+    assert '"topics"' in prompt.REWRITE_INSTRUCTION
+    # Neither the rejected draft nor the customer's words enter the system message.
+    assert "R$ 2.099,00" not in second
+    assert INJECTION not in second
 
 
 def test_writer_returns_the_stripped_draft_and_sends_two_messages() -> None:

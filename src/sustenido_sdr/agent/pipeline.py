@@ -245,22 +245,27 @@ class Agent:
         return self._finish(turn, routing, outcome)
 
     def _handler_error(self, turn: _Turn, routing: RoutingResult | None) -> _Outcome:
-        """The fixed text of an unexpected error. What failed may fail again in the composition
-        (the store status, say): then the fixed text goes out as it is, since it carries no value
-        for the guard to check (F05 spec §5)."""
+        """The fixed text of an unexpected error, through the guard like every reply (F05 spec §5).
+
+        What failed may fail again in the composition (the store status, say): then the fixed
+        text goes through the guard on its own, as the instability message does. An error of the
+        guard itself propagates, so nothing leaves unchecked (`arquitetura.md`; Regra 2).
+        """
+        masked = _masked(turn, routing)
         try:
-            return self._deliver(
-                turn,
-                _masked(turn, routing),
-                _Plan([_fixed(texts.HANDLER_ERROR_TEXT)]),
-            )
+            return self._deliver(turn, masked, _Plan([_fixed(texts.HANDLER_ERROR_TEXT)]))
         except Exception as error:  # noqa: BLE001 - the limit of a turn: log with the stack
             logger.error(
                 "Unexpected error composing the fixed text (%s)\n%s",
                 type(error).__name__,
                 mask_sensitive(error_frames(error)),
             )
-        return _Outcome(texts.HANDLER_ERROR_TEXT, (), False, None, GuardStatus.SAFE_TEXT)
+        guarded = self._c.guardrails.guard(
+            texts.HANDLER_ERROR_TEXT,
+            regenerate=lambda violations: texts.HANDLER_ERROR_TEXT,
+            customer_message=masked,
+        )
+        return _Outcome(guarded.text, (), False, None, guarded.status)
 
     def _route(self, turn: _Turn) -> RoutingResult:
         calls = self._c.calls
