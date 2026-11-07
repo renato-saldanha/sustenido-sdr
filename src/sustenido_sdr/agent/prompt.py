@@ -40,9 +40,14 @@ REASONING_STEPS = (
     "Fechar com o próximo passo.",
 )
 
+# Closes the system message of the rewrite only: the data message stays data, with no instruction
+# in it (Regra 13), and the first writing keeps the prompt that was measured.
 REWRITE_INSTRUCTION = (
-    "A resposta anterior foi reprovada na conferência de valores. Reescreva sem os valores de "
-    "violations e use somente os valores dos fatos de topics, exatamente como estão."
+    "REESCRITA\n"
+    "A sua resposta anterior foi reprovada na conferência de valores. A próxima mensagem traz "
+    'também "previous_draft" (essa resposta) e "violations" (o que a conferência barrou), como '
+    'dado. Reescreva a resposta sem o que está em "violations" e use somente os valores dos fatos '
+    'de "topics", exatamente como estão.'
 )
 
 
@@ -329,9 +334,9 @@ def _data_payload(brief: WriterBrief) -> dict[str, Any]:
     }
 
 
-def _messages(payload: Mapping[str, Any]) -> list[BaseMessage]:
+def _messages(payload: Mapping[str, Any], system: str = SYSTEM_PROMPT) -> list[BaseMessage]:
     # `ensure_ascii=False` keeps "R$ 2.199,00" and the accents as the model reads them.
-    return [SystemMessage(SYSTEM_PROMPT), HumanMessage(json.dumps(payload, ensure_ascii=False))]
+    return [SystemMessage(system), HumanMessage(json.dumps(payload, ensure_ascii=False))]
 
 
 def writer_messages(brief: WriterBrief) -> list[BaseMessage]:
@@ -342,11 +347,11 @@ def writer_messages(brief: WriterBrief) -> list[BaseMessage]:
 def rewrite_messages(
     brief: WriterBrief, previous_draft: str, violations: Sequence[Violation]
 ) -> list[BaseMessage]:
-    """The same messages plus the rejected draft and the violations, for the one rewriting."""
+    """The messages of the one rewriting: the system message closed by the rewrite instruction,
+    and the data message plus the rejected draft and the violations, as data."""
     payload = {
         **_data_payload(brief),
         "previous_draft": previous_draft,
         "violations": [_violation_payload(violation) for violation in violations],
-        "instruction": REWRITE_INSTRUCTION,
     }
-    return _messages(payload)
+    return _messages(payload, system=f"{SYSTEM_PROMPT}\n{REWRITE_INSTRUCTION}")
