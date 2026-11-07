@@ -1,6 +1,6 @@
 """The `sustenido-sdr` executable (PRD §6 F01): subcommands over argparse.
 
-F01 ships `check`; F12 adds `serve` and F13 `chat`. Output is UTF-8 in any terminal, and
+F01 ships `check` and F13 `chat`; F12 adds `serve`. Output is UTF-8 in any terminal, and
 user-facing text (help and errors) is in Portuguese.
 """
 
@@ -12,7 +12,7 @@ import sys
 from collections.abc import Sequence
 from typing import NoReturn
 
-from sustenido_sdr.cli import check
+from sustenido_sdr.cli import chat, check
 from sustenido_sdr.logging import configure_logging
 from sustenido_sdr.startup import UNEXPECTED_ERROR_MESSAGE
 
@@ -50,6 +50,7 @@ def build_parser() -> argparse.ArgumentParser:
         dest="command", title="comandos", metavar="<comando>", parser_class=_Parser
     )
     check.add_parser(subparsers)
+    chat.add_parser(subparsers)
     return parser
 
 

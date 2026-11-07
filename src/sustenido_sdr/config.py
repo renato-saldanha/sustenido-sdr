@@ -33,7 +33,7 @@ from sustenido_sdr.logging import register_secret
 
 DEFAULT_ENV_FILE = ".env"
 
-DEFAULT_CHAT_MODEL = "gemini-3.1-flash-lite"
+DEFAULT_CHAT_MODEL = "gemini-3.5-flash-lite"
 DEFAULT_EMBEDDING_MODEL = "gemini-embedding-001"
 DEFAULT_DATA_DIR = Path("data")
 DEFAULT_HISTORY_DIR = Path(".history")

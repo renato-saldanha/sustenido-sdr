@@ -471,7 +471,7 @@ Os testes vêm antes do código (TDD, Regra 21), não leem o `.env` real (fixtur
 | `test_provider_failure_raises_router_unavailable` | dublê que falha | `RouterUnavailableError`, sem causa nem contexto, mensagem sem chave sentinela nem dígitos, 1 chamada |
 | `test_empty_message_rejected_without_model_call` | "   " | `ValueError`, nenhuma requisição |
 | `test_build_router_fake_mode` | `LLM_MODE=fake` | `FakeChatModel` |
-| `test_build_router_gemini_mode_without_network` | `LLM_MODE=gemini`, chave sentinela | modelo `gemini-3.1-flash-lite`, temperatura 0, nenhuma tentativa de rede, chave ausente do `repr` |
+| `test_build_router_gemini_mode_without_network` | `LLM_MODE=gemini`, chave sentinela | modelo `gemini-3.5-flash-lite`, temperatura 0, nenhuma tentativa de rede, chave ausente do `repr` |
 
 **`test_router_labeled_set.py`** (sem LLM): `test_labeled_set_shape` (seção `per_intent` com as 6 intenções e 3 mensagens distintas em cada; seção `labeled` com pelo menos 40 casos, as 6 intenções como esperadas em pelo menos 5 casos cada, pelo menos 8 com `typo: true` e pelo menos 5 com 2 intenções; `awaiting` e papéis do histórico válidos), `test_labeled_set_has_no_personal_data` (nenhum telefone ou e-mail de cliente dos dados), `test_scorer_counts_exact_intent_sets`, `test_scorer_negative_control` (um roteador dublê que sempre devolve `chat` fica abaixo de 95% e a verificação de aprovação reprova; Regra 26), `test_call_ceiling_aborts_run` (o contador interrompe ao passar do teto).
 

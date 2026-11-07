@@ -74,13 +74,13 @@
         "F09",
         "F11"
       ],
-      "status": "pending",
+      "status": "done",
       "cycles": 0,
       "failure_reason": null,
-      "report_path": null,
-      "started_at": null,
-      "updated_at": "2026-11-02T06:13:56Z",
-      "completed_at": null
+      "report_path": "docs/F05-persona-morgana-e-orquestracao/eval-report-2026-11-06T17-01-46Z.md",
+      "started_at": "2026-11-02T15:53:37Z",
+      "updated_at": "2026-11-06T17:09:24Z",
+      "completed_at": "2026-11-06T17:09:24Z"
     },
     "F06": {
       "name": "Catálogo, Preço e Alternativas",
@@ -202,12 +202,12 @@
       "dependencies": [
         "F05"
       ],
-      "status": "pending",
+      "status": "implemented",
       "cycles": 0,
       "failure_reason": null,
-      "report_path": null,
-      "started_at": null,
-      "updated_at": "2026-11-02T06:13:56Z",
+      "report_path": "docs/F13-cli-de-atendimento/eval-report-2026-11-02T17-06-21Z.md",
+      "started_at": "2026-11-02T16:38:30Z",
+      "updated_at": "2026-11-02T17:21:30Z",
       "completed_at": null
     },
     "F14": {

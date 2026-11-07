@@ -101,7 +101,7 @@ Each gate must pass for the feature to be considered ready.
 - given: ambiente padrão, `LLM_MODE=gemini` e `GOOGLE_API_KEY` com a chave sentinela; qualquer acesso à rede falha imediatamente
 - when: construir o roteador a partir da configuração
 - then:
-  - o modelo de chat é o Gemini com o ID `gemini-3.1-flash-lite`
+  - o modelo de chat é o Gemini com o ID `gemini-3.5-flash-lite`
   - a temperatura do modelo é 0
   - nenhuma tentativa de acesso à rede acontece
   - a chave sentinela não aparece na representação do roteador

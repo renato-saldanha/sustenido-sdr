@@ -64,7 +64,7 @@ Each gate must pass for the feature to be considered ready.
   - o endereço da API é `127.0.0.1` na porta `8000`
   - o diretório do histórico é `.history`
   - os limites são 1000 caracteres por mensagem, 20 mensagens por minuto por sessão e 60 por minuto por IP
-  - os modelos são `gemini-3.1-flash-lite` (chat) e `gemini-embedding-001` (embeddings)
+  - os modelos são `gemini-3.5-flash-lite` (chat) e `gemini-embedding-001` (embeddings)
 
 #### `SVC-CONFIG-02` — chave ausente no modo gemini
 - given: (default), and `LLM_MODE=gemini`
@@ -179,7 +179,7 @@ Each gate must pass for the feature to be considered ready.
 - given: (default), and `LLM_MODE=gemini` e `GOOGLE_API_KEY` com a chave sentinela
 - when: construir o chat e os embeddings
 - then:
-  - o chat usa o modelo `gemini-3.1-flash-lite`
+  - o chat usa o modelo `gemini-3.5-flash-lite`
   - os embeddings usam o modelo `gemini-embedding-001`
   - nenhuma tentativa de acesso à rede acontece na construção
 
