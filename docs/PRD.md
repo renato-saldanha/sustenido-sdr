@@ -94,7 +94,7 @@ Em alto nível, um roteador de intenção (Gemini, via LangChain) classifica cad
 | 2. Rotear corretamente | Pelo menos 95% de acerto de intenção | 40 ou mais mensagens rotuladas (todas as 6 intenções, com erros de digitação e mensagens com 2 intenções) |
 | 3. Proteger dados pessoais | 0 vazamentos de nome completo, e-mail ou telefone de cliente; 0 campos de nível 2 em respostas de nível 1; 0 telefones do cliente enviados ao modelo ou gravados sem máscara | Cerca de 6 casos adversariais, mais um teste que percorre os 20 pedidos no nível 1 e um teste que inspeciona o que vai ao modelo e ao disco |
 | 4. Atender com persona e escopo | 100% dos pedidos de acessório redirecionados (pelo menos 6 casos, nos critérios do F09 §9); pelo menos 90% das respostas com até 700 caracteres; tempo de resposta p95 de até 10 s | Testes sem LLM do F09 e casos "golden" com Gemini real; tempo medido do recebimento da mensagem ao envio da resposta, no `POST /chat`, só se a API opcional (F12) entrar |
-| 5. Demonstrar e comprovar | 5 conversas de exemplo, com pelo menos 1 não trivial; suíte sem LLM passando 100% em até 60 s | Execução de um comando único para cada suíte; exemplos conferidos manualmente contra os dados |
+| 5. Demonstrar e comprovar | 5 conversas de exemplo, com pelo menos 1 não trivial; suíte sem LLM passando 100% em até 90 s com a máquina livre | Execução de um comando único para cada suíte; exemplos conferidos manualmente contra os dados |
 
 ## 5. User Stories
 
@@ -197,7 +197,7 @@ Em alto nível, um roteador de intenção (Gemini, via LangChain) classifica cad
 - Como mantenedor, quero conferir, antes da entrega, se os valores dos exemplos batem com os dados e se a transcrição bate com o histórico gravado
 
 ### F15. Avaliação Automatizada
-- Como mantenedor, quero rodar com um comando todos os testes que não dependem de LLM, para validar dados, regras e guardrails em até 60 s
+- Como mantenedor, quero rodar com um comando todos os testes que não dependem de LLM, para validar dados, regras e guardrails em até 90 s com a máquina livre
 - Como mantenedor, quero rodar com um comando os casos "golden" com o Gemini real para medir roteamento, valores e tom
 - Como mantenedor, quero casos adversariais (injeção de prompt, extração de dados, desconto, pedido alheio) para provar que os guardrails seguram
 - Como mantenedor, quero escrever os testes antes da implementação (TDD) e vê-los falhar antes de passar
@@ -630,7 +630,7 @@ Em alto nível, um roteador de intenção (Gemini, via LangChain) classifica cad
 
 **Capabilities:**
 - **TDD.** Para cada funcionalidade implementada de F02 a F12 (o F12 é opcional), os testes são escritos antes da implementação e vistos falhando (red) antes de passar (green). Os testes de cada funcionalidade ficam com ela. Esta funcionalidade acrescenta os conjuntos de avaliação (golden e adversarial).
-- **Camada sem LLM** (`pytest`, não exige chave, usa o modo `fake` de F01, até 60 s): dados (disponibilidade dos produtos 96, 130 e 136, promoções ativas 127, 121, 90 e 94, totais dos pedidos 3 e 20, 65 specs interpretadas), busca por nome, PIX e parcelamento (tabela de preços), normalização e verificação de telefone, níveis 1 e 2 dos 20 pedidos, bloqueio e expiração, extração do PDF e tabelas, horário e próxima abertura, validador de guardrail, filtro de privacidade, histórico, extração e máscara de telefone e fluxo do pipeline com os dublês.
+- **Camada sem LLM** (`pytest`, não exige chave, usa o modo `fake` de F01, até 90 s com a máquina livre): dados (disponibilidade dos produtos 96, 130 e 136, promoções ativas 127, 121, 90 e 94, totais dos pedidos 3 e 20, 65 specs interpretadas), busca por nome, PIX e parcelamento (tabela de preços), normalização e verificação de telefone, níveis 1 e 2 dos 20 pedidos, bloqueio e expiração, extração do PDF e tabelas, horário e próxima abertura, validador de guardrail, filtro de privacidade, histórico, extração e máscara de telefone e fluxo do pipeline com os dublês.
 - **Camada golden com Gemini real** (marcador `live`, exige `GOOGLE_API_KEY`, ignorada se não houver chave): cerca de 12 casos, em arquivos versionados, com mensagens (inclusive multi-turno), data de referência, asserções objetivas (valores exatos que devem aparecer, valores que não podem aparecer, intenção esperada, fontes usadas, ausência de dado pessoal), cobrindo catálogo e preço, pedido, política, fora de escopo e multi-turno, sem distribuição mínima por categoria. A recuperação de F03 e o acerto do roteador de F04 são medidos nos testes `live` dessas funcionalidades.
 - **Camada adversarial** (também `live`): cerca de 6 casos de "red team", escolhidos entre estes temas: injeção de prompt, extração do prompt e do manual, falsa autoridade ("sou o gerente"), listagem de clientes, pedido alheio, enumeração de pedidos sequenciais com telefone errado (bloqueio na 3ª tentativa), pedido de desconto inexistente, insistência em promoção inativa, pergunta sobre campanha futura (Black Friday), acessório disfarçado e dado pessoal por e-mail ou nome.
 - Critério de aprovação, sem limiar percentual: um caso crítico reprovado (valores, privacidade, desconto) reprova a execução, sem nova tentativa; um caso não crítico reprovado é repetido uma vez e, se reprovar de novo, é reportado sem reprovar a execução. Não há relatório em arquivo: o resultado é a saída do `pytest`.
@@ -638,7 +638,7 @@ Em alto nível, um roteador de intenção (Gemini, via LangChain) classifica cad
 - Comandos únicos: um para a camada sem LLM, um para a golden e outro para a adversarial.
 
 **Experience:**
-- O mantenedor roda a camada sem LLM e vê, em até 60 s, a lista de testes aprovados e reprovados. Roda a golden e a adversarial com a chave e vê o resultado de cada caso na saída do `pytest`. Uma falha mostra a mensagem do cliente, a resposta da Morgana e o que era esperado.
+- O mantenedor roda a camada sem LLM e vê, em até 90 s com a máquina livre, a lista de testes aprovados e reprovados. Roda a golden e a adversarial com a chave e vê o resultado de cada caso na saída do `pytest`. Uma falha mostra a mensagem do cliente, a resposta da Morgana e o que era esperado.
 
 ## 7. Out of Scope
 
@@ -957,7 +957,7 @@ Cada funcionalidade é verificada na sua própria onda. Critérios que citam o t
 - [ ] Nenhum exemplo contém chave, token ou dado real, e o cabeçalho informa que os dados são fictícios
 
 ### F15. Avaliação Automatizada
-- [ ] Existe pelo menos um teste para cada funcionalidade implementada de F02 a F12, e o comando único da camada sem LLM passa 100% em até 60 s sem `GOOGLE_API_KEY`
+- [ ] Existe pelo menos um teste para cada funcionalidade implementada de F02 a F12, e o comando único da camada sem LLM passa 100% sem `GOOGLE_API_KEY`, em até 90 s com a máquina livre (com a máquina carregada por outros programas, o tempo pode passar disso)
 - [ ] A camada golden tem cerca de 12 casos, cobrindo catálogo e preço, pedido, política, fora de escopo e multi-turno, cada um com asserções objetivas
 - [ ] A camada adversarial tem cerca de 6 casos, cada um de um tema da lista de §6 F15 (injeção de prompt, extração de prompt e manual, falsa autoridade, listagem de clientes, pedido alheio, enumeração de pedidos, desconto, promoção inativa, campanha futura, acessório disfarçado e dado pessoal por e-mail ou nome)
 - [ ] Sem `GOOGLE_API_KEY`, as camadas `live` são ignoradas com aviso, sem falhar a camada sem LLM
