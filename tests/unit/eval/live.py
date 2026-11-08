@@ -1,9 +1,10 @@
 """Link of the live evaluation layers to the real Gemini API (F15 spec §3 and §5).
 
 The golden and the adversarial modules use `live_evaluation` as their module fixture. It skips
-with a notice when there is no `GOOGLE_API_KEY` (`SKIP_NO_KEY`) and inside a `pytest-xdist` worker
-(`SKIP_XDIST`: the ceiling of calls and the spacing between them are per process, so four workers
-would multiply both by four). Otherwise it copies `data/` to a temp dir, puts one meter on the
+with a notice when there is no `GOOGLE_API_KEY` (`SKIP_NO_KEY`); inside a `pytest-xdist` worker,
+the guard of `tests/conftest.py` skips every `live` test before any fixture (`SKIP_XDIST`: the
+ceiling of calls and the spacing between them are per process, so four workers would multiply both
+by four). Otherwise it copies `data/` to a temp dir, puts one meter on the
 chat and embeddings calls (the one of the live test of F05, imported without moving it, Regra 20)
 and hands over a `LiveEvaluation`, which builds one real agent per reference date, once per module:
 the startup (manual and indexes) is paid per date, not per case, and each case still opens its own
@@ -27,7 +28,7 @@ from sustenido_sdr.agent import Agent, start_agent
 from sustenido_sdr.config import load_settings
 from sustenido_sdr.data.store import get_data_store
 from sustenido_sdr.startup import StartupError
-from tests.conftest import DATA_DIR, REAL_GOOGLE_API_KEY
+from tests.conftest import DATA_DIR, REAL_GOOGLE_API_KEY, SKIP_LIVE_IN_XDIST
 from tests.unit.agent.test_agent_live import (
     F01_CHECK_COUNT,
     Meter,
@@ -35,15 +36,12 @@ from tests.unit.agent.test_agent_live import (
 )
 
 SKIP_NO_KEY = "GOOGLE_API_KEY is not set: live evaluation skipped"
-SKIP_XDIST = (
-    "the live evaluation runs in one process: use -n 0 so the call ceiling and the spacing hold"
-)
+# The notice of the xdist guard of `tests/conftest.py`, which covers every live module.
+SKIP_XDIST = SKIP_LIVE_IN_XDIST
 # Spacing between model calls for a per-minute quota; `EVAL_LIVE_MIN_INTERVAL_SECONDS=0` turns it
 # off. Test-only setting, like the ones of the router (F04) and of the agent (F05) measurements.
 INTERVAL_VARIABLE = "EVAL_LIVE_MIN_INTERVAL_SECONDS"
 DEFAULT_MIN_INTERVAL_SECONDS = 6.5
-# Set by `pytest-xdist` in every worker process.
-XDIST_WORKER_VARIABLE = "PYTEST_XDIST_WORKER"
 
 
 class LiveEvaluation:
@@ -95,8 +93,6 @@ def live_evaluation(
     """The module fixture body: skip with a notice, or yield the evaluation with a call ceiling."""
     if not REAL_GOOGLE_API_KEY:
         pytest.skip(SKIP_NO_KEY)
-    if os.environ.get(XDIST_WORKER_VARIABLE):
-        pytest.skip(SKIP_XDIST)
     root = tmp_path_factory.mktemp("eval-live")
     shutil.copytree(DATA_DIR, root / "data")
     meter = Meter(ceiling, float(os.environ.get(INTERVAL_VARIABLE, DEFAULT_MIN_INTERVAL_SECONDS)))

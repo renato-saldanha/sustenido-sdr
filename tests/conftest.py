@@ -49,6 +49,15 @@ APP_ENV_VARS = (
 # Read once, before the isolation fixture removes it; only the `live` tests use it.
 REAL_GOOGLE_API_KEY = os.environ.get("GOOGLE_API_KEY") or None
 
+# Set by `pytest-xdist` in every worker process.
+XDIST_WORKER_VARIABLE = "PYTEST_XDIST_WORKER"
+# Each live module keeps one call ceiling and one spacing between calls, per process (Regra 26):
+# split across workers by the `-n 4` of `addopts`, both would be multiplied. The text is the one
+# the F15 contract fixes.
+SKIP_LIVE_IN_XDIST = (
+    "the live evaluation runs in one process: use -n 0 so the call ceiling and the spacing hold"
+)
+
 # Removed from the CLI subprocess environment, so the command must set UTF-8 by itself.
 _SUBPROCESS_STRIPPED_VARS = {*APP_ENV_VARS, "PYTHONUTF8", "PYTHONIOENCODING", "PYTHONPATH"}
 CLI_TIMEOUT_SECONDS = 60
@@ -166,6 +175,20 @@ def secret_windows(secret: str, size: int = SECRET_WINDOW) -> list[str]:
 def leaks_secret(secret: str, *texts: str) -> bool:
     """True if the secret, or any 6-character run of it, appears in any text."""
     return any(window in text for text in texts for window in secret_windows(secret))
+
+
+def pytest_collection_modifyitems(config: pytest.Config, items: list[pytest.Item]) -> None:
+    """Inside a `pytest-xdist` worker, every `live` test is skipped with a notice (Regra 26).
+
+    A mark, not a fixture: the skip comes before any fixture, so no agent, index or request to
+    Gemini starts in a worker, and a module cannot be split between processes.
+    """
+    if not os.environ.get(XDIST_WORKER_VARIABLE):
+        return
+    skip = pytest.mark.skip(reason=SKIP_LIVE_IN_XDIST)
+    for item in items:
+        if item.get_closest_marker("live") is not None:
+            item.add_marker(skip)
 
 
 @pytest.fixture(scope="session")

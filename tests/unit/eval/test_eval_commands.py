@@ -63,9 +63,12 @@ def run_pytest(*args: str, **env: str) -> PytestRun:
 
 
 def skipped_reasons(output: str) -> dict[str, int]:
-    """The `-rs` lines as {reason: how many tests}: `SKIPPED [20] path:line: reason`."""
+    """The `-rs` lines as {reason: how many tests}: `SKIPPED [20] path:line: reason`.
+
+    A skip mark on a test that is not parametrized prints the path without the line.
+    """
     reasons: dict[str, int] = {}
-    for match in re.finditer(r"^SKIPPED \[(\d+)\] .*?:\d+: (.+)$", output, re.MULTILINE):
+    for match in re.finditer(r"^SKIPPED \[(\d+)\] \S+?: (.+)$", output, re.MULTILINE):
         reasons[match.group(2).strip()] = reasons.get(match.group(2).strip(), 0) + int(
             match.group(1)
         )
@@ -117,6 +120,19 @@ def test_live_layers_skip_inside_xdist() -> None:
     assert not {"passed", "failed", "error", "errors"} & set(counts)
     assert skipped_reasons(run.output) == {SKIP_XDIST: 20}
     assert not leaks_secret(SENTINEL_KEY, run.output)
+
+
+def test_every_live_test_skips_inside_xdist() -> None:
+    # The live modules of F01, F03, F04 and F05 also keep one meter and one spacing per module, so
+    # split across workers they would multiply both (Regra 26). Without a key, a module that only
+    # checks the key would skip for the key; the xdist notice is what proves the guard ran first.
+    run = run_pytest("-m", "live", "-rs", "tests", PYTEST_XDIST_WORKER="gw0")
+
+    assert run.returncode == 0, run.output
+    counts = summary_counts(run.output)
+    assert counts.get("skipped", 0) > GOLDEN_TESTS + ADVERSARIAL_TESTS
+    assert not {"passed", "failed", "error", "errors"} & set(counts)
+    assert set(skipped_reasons(run.output)) == {SKIP_XDIST}
 
 
 @pytest.mark.parametrize(
