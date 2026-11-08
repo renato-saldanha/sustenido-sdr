@@ -16,7 +16,7 @@ Gerenciador de dependências: `uv` (Python 3.11 ou superior).
 
 - `uv sync` (ou `make install`): instala as dependências.
 - `make check`: `ruff check .`, `ruff format --check .` e `pytest`; é a verificação antes de qualquer commit.
-- `uv run pytest`: testes sem LLM (sem chave e sem rede). `uv run pytest -m live`: testes com o Gemini real, exigem `GOOGLE_API_KEY` e rede.
+- `uv run pytest`: testes sem LLM (sem chave e sem rede). `uv run pytest -m live -n 0`: testes com o Gemini real, exigem `GOOGLE_API_KEY` e rede (dentro de um processo do xdist, todo `live` é pulado).
 - `make format`: corrige e formata o código com o `ruff`.
 - `uv run sustenido-sdr check`: valida configuração, dados e provedores (código de saída 0 ou 1); `LLM_MODE=fake` roda sem chave.
 - `uv run sustenido-sdr chat`: conversa com a Morgana no terminal, no mesmo processo; `--session <id>` retoma uma conversa e `--save <arquivo>` grava a transcrição.
