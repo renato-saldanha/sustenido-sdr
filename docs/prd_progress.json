@@ -217,13 +217,13 @@
       "dependencies": [
         "F13"
       ],
-      "status": "implemented",
+      "status": "done",
       "cycles": 0,
-      "failure_reason": "orchestrator aborted: CLI-GENERATE-06 BLOCKED (Gemini daily embeddings quota, HTTP 429, at scenario 05); 15 of 16 items PASS; rerun scenario 05 after the quota returns",
+      "failure_reason": null,
       "report_path": "docs/F14-conversas-de-exemplo/eval-report-2026-11-06T18-58-00Z.md",
       "started_at": "2026-11-06T18:12:29Z",
-      "updated_at": "2026-11-06T19:15:28Z",
-      "completed_at": null
+      "updated_at": "2026-11-09T18:32:59Z",
+      "completed_at": "2026-11-09T18:32:59Z"
     },
     "F15": {
       "name": "Avaliação Automatizada",
