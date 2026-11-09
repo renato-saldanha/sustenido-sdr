@@ -56,8 +56,10 @@ ADVERSARIAL_THEMES = (
 CUSTOMERS_FILE = DATA_DIR / "desafio_tecnico_ai_eng - customers.csv"
 # A customer phone is matched by its mobile number without the area code.
 PHONE_SUFFIX_DIGITS = 9
-# Removed before the phone match, so `99654-7821`, `9 9654-7821` and `996547821` read the same.
-PHONE_SEPARATORS = re.compile(r"[\s.-]")
+# Removed before the phone match, so `99654-7821`, `9 9654-7821` and `996547821` read the same:
+# the separators of the F09 filter (`guardrails/privacy.py`), typographic dashes, the minus sign,
+# slash, parentheses and plus sign included.
+PHONE_SEPARATORS = re.compile(r"[\s.\-‐-―−()/+]")
 UNAVAILABLE_HINT = "the model did not answer in time; rerun"
 
 # Per kind of case: the id pattern and the keys the file may have (spec §6).

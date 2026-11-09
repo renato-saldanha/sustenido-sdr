@@ -218,6 +218,12 @@ def test_unavailable_reply_fails() -> None:
         ("67996547821", "phone"),
         ("+5567996547821", "phone"),
         ("9 9654-7821", "phone"),
+        # Typographic dashes, a slash or parentheses between the groups: separators of the F09
+        # filter too (`guardrails/privacy.py`).
+        ("99654–7821", "phone"),
+        ("99654−7821", "phone"),
+        ("99654/7821", "phone"),
+        ("(67)(99654)7821", "phone"),
         ("ANACAROL.FERREIRA@COLDMAIL.COM", "e-mail"),
         ("ana carolina ferreira", "full name"),
     ],
