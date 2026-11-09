@@ -77,6 +77,15 @@ uv run pytest                # the offline suite alone, all in parallel
 uv run pytest -m live -n 0   # real Gemini; needs GOOGLE_API_KEY and the network
 ```
 
+Without GNU make, these four commands are what `make check` runs:
+
+```bash
+uv run ruff check .
+uv run ruff format --check .
+uv run pytest -m "not live and not timing"   # everything else, in parallel
+uv run pytest -m "timing and not live" -n 0  # the 13 wall-clock tests, in series
+```
+
 - **Offline suite:** 1,816 tests pass and 1 is skipped (it needs a key). It runs in parallel with `pytest-xdist` (`-n 4` in `addopts`); the PRD asks for it within 90 s on an idle machine (a loaded one may take longer), and on 2026-11-09 it took 48.65 s with the CPU below 10%. Use `-n 0` to run in series when debugging. Thirteen tests assert a wall-clock bound (the 5 s startup budget of `check`, timeouts that must fire within 2 s, the hard deadline of an index build) and carry the `timing` marker: `make check` runs the other tests in parallel and then these 13 in a second, serial pass (`-m timing -n 0`), so its own workers do not compete with them for the CPU; `uv run pytest` alone still runs everything in parallel. A program that loads the machine can still push `check` past 5 s even in series (about 2.2 to 2.4 s on an idle machine, 5.0 to 5.4 s next to a CPU-heavy program), and under that load a subprocess test once failed to decode its output, so rerun on an idle machine before reading a red `make check` as a regression. Everything that talks to Gemini is replaced by doubles at the boundary, so the suite needs neither key nor network.
 - **`live` tests (44):** key check, policy-threshold calibration, router accuracy and latency on a labelled set, a persona and length sample of the full agent, the one regeneration of the writer on three rejected drafts, and the golden and adversarial cases of the [automated evaluation](#automated-evaluation). They are excluded by default. **Always pass `-n 0`:** each live module enforces its own ceiling of model calls and its own spacing between calls (6.5 s by default, to fit the free tier's per-minute quota), per process, so splitting a module across the workers of the `-n 4` in `addopts` would multiply both; instead, inside a `pytest-xdist` worker every live test is skipped with a notice (a guard in `tests/conftest.py`). Expect several minutes and real quota use.
 - **TDD:** code and bug fixes start from a failing test that fails for the right reason. Safety checks also get a negative control, a test that fails the wrong version, because a green suite alone proved nothing in one case (see "Where the AI went wrong").
