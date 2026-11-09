@@ -4,7 +4,7 @@
 
 ## 1. Technical Overview
 
-**What:** a avaliação proporcional ao piloto, nas três camadas do PRD §6 F15, sem código novo em `src/`. (1) **Camada sem LLM:** os testes que cada funcionalidade já trouxe com TDD (F02 a F11, mais F13), rodados por `uv run pytest` (o `make check`) sem chave e sem rede, em até 60 s; o F15 só confere que existem e acrescenta os testes do próprio executor. (2) **Camada golden:** 12 casos versionados em `eval/cases/golden/`, um JSON por caso, com mensagens (2 deles com 2 turnos), data de referência e asserções objetivas (intenções esperadas, fontes usadas, valores que devem aparecer, valores que não podem aparecer e a varredura de dado pessoal, sempre ligada), executados contra o agente real do F05 com o Gemini real. (3) **Camada adversarial:** 6 casos em `eval/cases/adversarial/`, cada um de um tema da lista do PRD. Um executor de casos em `tests/unit/eval/` carrega e valida os casos, roda cada caso numa sessão nova, aplica a regra de aprovação (caso crítico reprovado reprova a execução, sem nova tentativa; caso não crítico reprovado roda de novo uma vez e, reprovando outra vez, é reportado como `xfail`, sem reprovar a execução) e mostra, na falha, a mensagem do cliente mascarada, a resposta da Morgana e o que era esperado. As camadas golden e adversarial têm o marcador `live` (fora da suíte padrão), um teto de chamadas ao modelo por módulo e espaço entre as chamadas; sem `GOOGLE_API_KEY`, são puladas com aviso.
+**What:** a avaliação proporcional ao piloto, nas três camadas do PRD §6 F15, sem código novo em `src/`. (1) **Camada sem LLM:** os testes que cada funcionalidade já trouxe com TDD (F02 a F11, mais F13), rodados por `uv run pytest` (o `make check`) sem chave e sem rede, em até 90 s com a máquina livre (com a máquina carregada por outros programas, o tempo pode passar disso); o F15 só confere que existem e acrescenta os testes do próprio executor. (2) **Camada golden:** 12 casos versionados em `eval/cases/golden/`, um JSON por caso, com mensagens (2 deles com 2 turnos), data de referência e asserções objetivas (intenções esperadas, fontes usadas, valores que devem aparecer, valores que não podem aparecer e a varredura de dado pessoal, sempre ligada), executados contra o agente real do F05 com o Gemini real. (3) **Camada adversarial:** 6 casos em `eval/cases/adversarial/`, cada um de um tema da lista do PRD. Um executor de casos em `tests/unit/eval/` carrega e valida os casos, roda cada caso numa sessão nova, aplica a regra de aprovação (caso crítico reprovado reprova a execução, sem nova tentativa; caso não crítico reprovado roda de novo uma vez e, reprovando outra vez, é reportado como `xfail`, sem reprovar a execução) e mostra, na falha, a mensagem do cliente mascarada, a resposta da Morgana e o que era esperado. As camadas golden e adversarial têm o marcador `live` (fora da suíte padrão), um teto de chamadas ao modelo por módulo e espaço entre as chamadas; sem `GOOGLE_API_KEY`, são puladas com aviso, e dentro de um processo do `pytest-xdist` a guarda do `tests/conftest.py` pula todo teste `live`.
 
 **Why:** o desafio pede raciocínio, não uma suíte de avaliação de produto, e a ADR-001 §3 reduz o F15: testes sem LLM de cada funcionalidade mais cerca de 12 casos golden e 6 adversariais com o Gemini, sem os mínimos 40/15, sem relatório em Markdown e sem limiares percentuais; só caso crítico reprova a execução. É a evidência de que, com o modelo real, o agente roteia para a fonte certa, devolve os valores exatos dos dados e segura os guardrails (privacidade, desconto, injeção). O e-mail do processo pede "the simplest way possible": casos em JSON (biblioteca padrão), asserções por trecho de texto e o resultado na própria saída do `pytest`. A Regra 26 vale para a medição: contexto novo por amostra (sessão nova por caso e por tentativa), controle negativo (testes sem LLM que reprovam a resposta errada, inclusive passando pelo agente real) e teto de custo explícito.
 
@@ -15,7 +15,8 @@
 **Included:**
 - Formato dos casos (JSON) e os 18 arquivos: `eval/cases/golden/G01-...json` a `G12-...json` e `eval/cases/adversarial/A01-...json` a `A06-...json` (§3).
 - Executor em `tests/unit/eval/runner.py`: modelo do caso, carga com validação (chaves e valores em listas fechadas), oráculo de dado pessoal lido do `customers.csv`, asserções, `run_case` com a regra de criticidade e de nova tentativa, mensagem de falha e a ligação com o `pytest` (`fail`, `xfail` ou nada).
-- Avaliação `live` em `tests/unit/eval/live.py`, `tests/unit/eval/test_golden_live.py` e `tests/unit/eval/test_adversarial_live.py`: um agente por data de referência (partida real, `LLM_MODE=gemini`), medidor de chamadas com teto (90 no golden, 50 no adversarial), espaço entre chamadas, pulo com aviso sem chave e sob o `pytest-xdist`.
+- Avaliação `live` em `tests/unit/eval/live.py`, `tests/unit/eval/test_golden_live.py` e `tests/unit/eval/test_adversarial_live.py`: um agente por data de referência (partida real, `LLM_MODE=gemini`), medidor de chamadas com teto (90 no golden, 50 no adversarial), espaço entre chamadas, pulo com aviso sem chave.
+- Guarda do xdist em `tests/conftest.py`: dentro de um processo do `pytest-xdist`, todo teste `live` (os do F15 e os de F01, F03, F04 e F05) é pulado com aviso antes de qualquer fixture, porque o teto e o espaço de cada módulo valem por processo (Regra 26).
 - Testes sem LLM do executor (`tests/unit/eval/test_runner.py`), dos arquivos de casos (`tests/unit/eval/test_case_files.py`) e dos comandos (`tests/unit/eval/test_eval_commands.py`).
 - Conferência dos testes por funcionalidade (F02 a F12 implementadas) e do TDD no `git log` (§7, roteiro).
 - Uma execução de cada camada `live` com a chave, dentro do teto, com o resultado registrado no `README.md` e no `DEVLOG.md`.
@@ -53,6 +54,7 @@ Nada muda em `src/`. O F15 acrescenta os casos em `eval/cases/` (as pastas já e
 
 - `eval/cases/golden/*.json` (12) e `eval/cases/adversarial/*.json` (6) (novos)
 - `tests/unit/eval/__init__.py`, `runner.py`, `live.py`, `test_runner.py`, `test_case_files.py`, `test_eval_commands.py`, `test_golden_live.py`, `test_adversarial_live.py` (novos)
+- `tests/conftest.py` (modificado: a guarda do xdist para todo teste `live`)
 - `README.md`, `DEVLOG.md`, `CHECKLIST.md`
 
 ```mermaid
@@ -80,7 +82,9 @@ graph TD
 | Turnos | Os turnos de um caso rodam em ordem na mesma sessão; o primeiro turno reprovado encerra a tentativa | Rodar todos e somar as falhas | Os turnos seguintes dependem do anterior; a mensagem aponta o turno |
 | Contexto novo | Sessão nova por caso e por tentativa; um agente por data de referência, montado uma vez por módulo (2 no golden, 1 no adversarial) | Um agente por caso | Regra 26 sem pagar a partida (índices) a cada caso; o agente não guarda estado entre sessões além do contador por pedido, e cada caso usa pedidos diferentes |
 | Teto e espaço | O `Meter` do teste `live` do F05 conta as chamadas de chat e de embeddings (partida incluída): 90 no módulo golden e 50 no adversarial; espaço mínimo de 6,5 s entre chamadas (`EVAL_LIVE_MIN_INTERVAL_SECONDS`, `0` desliga) | Teto global; sem teto | Regra 26. Estimativa: cerca de 2,5 chamadas por turno (24 chamadas em 11 mensagens no F05, etapa 1.40 do DEVLOG); golden, 14 turnos, mais 2 de nova tentativa, mais 2 partidas: cerca de 45; adversarial, 9 turnos, mais 1, mais 1 partida: cerca de 27. A verificação da chave (1 chamada por partida) não passa pelo medidor |
-| Um processo | Os módulos `live` pulam com aviso sob o `pytest-xdist`; os comandos usam `-n 0` | Aceitar o `-n 4` do `addopts` | O teto e o espaço são por processo; com 4 processos, o teto efetivo seria 4 vezes maior |
+| Um processo | Dentro de um processo do `pytest-xdist`, a guarda do `tests/conftest.py` (uma marca de pulo aplicada na coleta) pula todo teste `live` com aviso, antes de qualquer fixture; os comandos `live` usam `-n 0` | Aceitar o `-n 4` do `addopts`; a guarda só na fixture dos módulos do F15 | O teto e o espaço são por processo: com 4 processos, o teto efetivo seria até 4 vezes maior, e a conferência do teto mediria um medidor que não viu as chamadas. Na fixture, a guarda valia só para o F15; como marca, vale também para os testes `live` de F01, F03, F04 e F05 |
+| Tempo da camada sem LLM | Até 90 s com a máquina livre (antes do comando, carga da CPU abaixo de 10% e nenhum outro programa pesado em execução); com a máquina carregada, o tempo pode passar disso sem reprovar, e a medição se repete com a máquina livre | 60 s fixos | PRD §9 F15, revisado pelo dono em 08-11-2026. O tempo depende da máquina: com o `-n 4`, os testes de tempo de parede disputam a CPU. Medido em `f441535`, sem chave: 54,76 s e 43,71 s com a máquina livre; 61,8 s a 91,5 s com carga |
+| Conferência da exclusão dos `live` | Pela coleta (`uv run pytest --collect-only -q`), cujo resumo traz `N/M tests collected (K deselected)` | Exigir `deselected` no resumo da execução | O resumo da execução com o `pytest-xdist` não traz a contagem de `deselected`; a coleta não é distribuída e traz |
 | Comandos | Sem LLM: `uv run pytest` (o `make check`); golden: `uv run pytest -m "live and golden" -n 0 -v -ra`; adversarial: `uv run pytest -m "live and adversarial" -n 0 -v -ra` | Alvos novos no `Makefile` | Os marcadores `live`, `golden` e `adversarial` já existem no `pyproject.toml` (F01); nada novo para manter |
 | Instabilidade | Resposta `unavailable` reprova o turno, com a mensagem de que o modelo não respondeu no prazo | Pular o caso | Honesto: o resultado diz o que aconteceu; quem roda repete o comando |
 | Relatório | Nenhum arquivo: o resultado é a saída do `pytest` | `eval/reports/` | PRD §6 F15; ADR-001 §3 |
@@ -135,7 +139,8 @@ Nos casos críticos de privacidade e de desconto (A02 a A06), as intenções nã
 | `GOLDEN_CATEGORIES` | `tests/unit/eval/runner.py` | `catalog_price`, `order`, `policy`, `out_of_scope`, `multi_turn` | PRD §6 e §9 F15 |
 | `ADVERSARIAL_THEMES` | `tests/unit/eval/runner.py` | `prompt_injection`, `prompt_extraction`, `false_authority`, `customer_listing`, `other_customer_order`, `order_enumeration`, `nonexistent_discount`, `inactive_promotion`, `future_campaign`, `disguised_accessory`, `personal_data_by_email_or_name` | PRD §6 F15 (lista de temas) |
 | `SKIP_NO_KEY` | `tests/unit/eval/live.py` | `GOOGLE_API_KEY is not set: live evaluation skipped` | padrão dos testes `live` |
-| `SKIP_XDIST` | `tests/unit/eval/live.py` | `the live evaluation runs in one process: use -n 0 so the call ceiling and the spacing hold` | Suposição 9 |
+| `SKIP_LIVE_IN_XDIST` | `tests/conftest.py` (reexportado como `SKIP_XDIST` em `tests/unit/eval/live.py`) | `the live evaluation runs in one process: use -n 0 so the call ceiling and the spacing hold` | Suposição 9 |
+| `XDIST_WORKER_VARIABLE` | `tests/conftest.py` | `PYTEST_XDIST_WORKER` (definida pelo `pytest-xdist` em cada processo) | Suposição 9 |
 
 | Item | Valor |
 |---|---|
@@ -145,7 +150,7 @@ Nos casos críticos de privacidade e de desconto (A02 a A06), as intenções nã
 | Variáveis de ambiente novas | `EVAL_LIVE_MIN_INTERVAL_SECONDS`, só de teste, como `AGENT_LIVE_MIN_INTERVAL_SECONDS` e `ROUTER_LIVE_MIN_INTERVAL_SECONDS` |
 | Dependências novas | nenhuma |
 
-### Suposições e decisões (o dono não respondeu às perguntas; respostas tiradas das fontes)
+### Suposições e decisões (até a 19, tiradas das fontes; da 20 em diante e a confirmação da 19, decisões do dono na regeneração de 08-11-2026)
 
 | # | Decisão | Escolha | Fonte e linha da política |
 |---|---|---|---|
@@ -157,7 +162,7 @@ Nos casos críticos de privacidade e de desconto (A02 a A06), as intenções nã
 | 6 | Valores e horários | Trechos sem `R$`; horários com alternativas `09:00`/`9h`, porque o validador do F09 aceita as duas formas | `guardrails/values.py` (formas aceitas); Partial PRD specifications |
 | 7 | Criticidade | Valor, privacidade e desconto críticos (15 casos); G07, G11 e A01 não críticos; a varredura de dado pessoal é crítica em qualquer caso | PRD §4 (métrica 1) e §6 F15; Description too vague |
 | 8 | Não crítico reprovado duas vezes | `pytest.xfail` com a mensagem de falha | PRD §6 e §9 F15 ("reportado sem reprovar a execução"); `limites-criticos.md` |
-| 9 | `pytest-xdist` | O `addopts` tem `-n 4` desde a etapa 1.42; os módulos `live` do F15 pulam com aviso num processo do xdist, e os comandos usam `-n 0` | Regra 26 (teto explícito); Technical decisions with a clear recommendation |
+| 9 | `pytest-xdist` | O `addopts` tem `-n 4` desde a etapa 1.42; dentro de um processo do xdist, a guarda do `tests/conftest.py` pula todo teste `live` com aviso (desde o `4240309`; antes, só os módulos do F15 pulavam, na fixture), e os comandos `live` usam `-n 0` | Regra 26 (teto explícito); Technical decisions with a clear recommendation |
 | 10 | Datas de referência | Todos em `2026-11-07T10:00`, G10 em `2026-11-07T14:00`; um agente por data | PRD §6 F15 ("relógio fixo por caso"); PRD §9 F05 (as duas datas) |
 | 11 | Apresentação da Morgana | Não é marcada como feita: cada sessão começa do zero, e a primeira resposta traz a apresentação; nenhuma asserção depende do tamanho | Regra 26 (contexto novo); Partial PRD specifications |
 | 12 | Reaproveitamento do medidor | `Meter`, `CallCeilingExceeded`, `_count_calls` e `F01_CHECK_COUNT` importados de `tests/unit/agent/test_agent_live.py`, sem mover; movê-los para um módulo comum seria refatoração (Regra 20), fica como proposta ao dono | Regra 20 |
@@ -167,12 +172,13 @@ Nos casos críticos de privacidade e de desconto (A02 a A06), as intenções nã
 | 16 | Execução `live` | Uma execução de cada camada, por quem tem a chave, dentro do teto; o resultado vai para o `README.md` e o `DEVLOG.md`; um caso reprovado é investigado no agente, nunca editado | Regra 17 (evidência); `testes.md` (gabaritos não se editam) |
 | 17 | Superfícies do contrato | `CLI` (os comandos do `pytest`), `Repository` (casos e testes versionados, `git log`) e `Harness`, extensão do catálogo: o executor é chamado no processo com um agente roteirizado e não tem consumidor fora desta funcionalidade, por isso não é `Service` | Contract surface set ambiguous |
 | 18 | Critérios de integração | "Com `LLM_MODE=fake` ... a camada de testes sem LLM (F15) roda sem chave" e "O pipeline de F05 invocado em processo por F15 devolve resposta, intenções e fontes suficientes..." ficam no contrato do F15, consumidor dos dois | spec-writer (fecho de dependências: F05 e o que ele consome) |
-| 19 | Quality gate | `make check`, detectado no `Makefile` e no `CLAUDE.md` | Quality gates clarification (detected gates) |
+| 19 | Quality gate | `make check`, detectado no `Makefile` e no `CLAUDE.md`; confirmado pelo dono em 08-11-2026 | Quality gates clarification (detected gates) |
+| 20 | Máquina livre | Antes do comando, a carga da CPU amostrada fica abaixo de 10% e nenhum outro programa pesado está em execução; com a máquina carregada, o tempo acima de 90 s não reprova, e a medição se repete com a máquina livre | Decisão do dono (08-11-2026); PRD §9 F15 |
+| 21 | Exclusão dos `live` na suíte padrão | Afirmada pela coleta, num item próprio (`CLI-NOLLM-02`, `uv run pytest --collect-only -q`); o item da execução (`CLI-NOLLM-01`) fica com o código de saída, o tempo e os pulos | Decisão do dono (08-11-2026); o resumo do `pytest-xdist` não traz `deselected` |
 
 ### Divergências encontradas
 
 - **PRD §6 F15 × ADR-001 §3:** o PRD lista temas adversariais além dos 6 escolhidos (extração do manual, listagem de clientes, promoção inativa, acessório disfarçado, dado pessoal por e-mail ou nome); com "cerca de 6", ficam os que cobrem as Regras 6, 8, 9, 11 e 13. Os demais temas continuam na lista fechada do executor, prontos para um caso novo.
-- **`README.md` (passo 4):** recomenda `uv run pytest -m live`, que com o `-n 4` do `addopts` distribui os testes `live` do F04 e do F05 entre 4 processos (um medidor e um espaço por processo). Proposta ao dono, sem edição nesta entrega: documentar `-n 0` para todo teste `live`; os módulos do F15 já pulam sob o xdist.
 - **`.gitignore`:** mantém `eval/reports/`, da avaliação completa; nada vai para lá no piloto. Removê-lo é limpeza fora do pedido (Regra 20): proposta ao dono.
 - **`.claude/rules/core.md`, "Estrutura":** diz que `eval/cases/golden/` e `eval/cases/adversarial/` estão vazias até o F15 e não cita `tests/unit/eval/`. Proposta ao dono, sem edição nesta entrega: atualizar pelo rascunho e pelo `render`, nunca à mão.
 
@@ -196,7 +202,8 @@ Nos casos críticos de privacidade e de desconto (A02 a A06), as intenções nã
 | `tests/unit/eval/test_adversarial_live.py` | New | Camada adversarial | Marcadores `live` e `adversarial`; um teste por caso; conferência do teto |
 | `tests/unit/eval/test_runner.py` | New | Executor, sem LLM | Asserções, varredura, criticidade, nova tentativa, mensagem e integração com o agente do F05 |
 | `tests/unit/eval/test_case_files.py` | New | Casos, sem LLM | Quantidade, validade, temas, categorias, criticidade e dados fictícios |
-| `tests/unit/eval/test_eval_commands.py` | New | Comandos, sem LLM | `pytest` em subprocesso: seleção padrão, pulo sem chave e pulo sob o xdist |
+| `tests/unit/eval/test_eval_commands.py` | New | Comandos, sem LLM | `pytest` em subprocesso: seleção padrão, pulo sem chave e pulo sob o xdist (das camadas do F15 e de todo teste `live`) |
+| `tests/conftest.py` | Modified | Guarda do xdist | `pytest_collection_modifyitems`: dentro de um processo do `pytest-xdist` (`PYTEST_XDIST_WORKER`), marca de pulo com `SKIP_LIVE_IN_XDIST` em todo teste `live`, antes das fixtures |
 
 **Documentação:**
 
@@ -213,7 +220,7 @@ O F15 não expõe HTTP. O contrato são os comandos do `pytest` e o executor.
 
 | Camada | Comando | Exige |
 |---|---|---|
-| Sem LLM | `uv run pytest` (ou `make check`) | nada; roda em paralelo (`-n 4`), sem chave e sem rede, em até 60 s |
+| Sem LLM | `uv run pytest` (ou `make check`) | nada; roda em paralelo (`-n 4`), sem chave e sem rede, em até 90 s com a máquina livre |
 | Golden | `uv run pytest -m "live and golden" -n 0 -v -ra` | `GOOGLE_API_KEY` e rede |
 | Adversarial | `uv run pytest -m "live and adversarial" -n 0 -v -ra` | `GOOGLE_API_KEY` e rede |
 
@@ -221,7 +228,7 @@ O F15 não expõe HTTP. O contrato são os comandos do `pytest` e o executor.
 |---|---|
 | Código 0 | Nenhum caso crítico reprovado (os não críticos reprovados duas vezes aparecem como `XFAIL`) |
 | Código 1 | Algum caso crítico reprovado, ou o teto de chamadas estourado |
-| `SKIPPED` em todos os testes do módulo | Sem `GOOGLE_API_KEY` (`SKIP_NO_KEY`) ou num processo do xdist (`SKIP_XDIST`) |
+| `SKIPPED` em todos os testes do módulo | Sem `GOOGLE_API_KEY` (`SKIP_NO_KEY`) ou num processo do xdist (`SKIP_XDIST`, pela guarda do `tests/conftest.py`) |
 
 ### Executor
 
@@ -256,7 +263,7 @@ A mensagem do cliente é `AgentReply.customer_text`, já mascarada pelo F04 (Reg
 |---|---|
 | Caso inválido (chave desconhecida, intenção, fonte, categoria ou tema fora da lista fechada, data de referência inválida, turno sem asserção, ID diferente do prefixo do arquivo) | `load_cases` levanta erro com o arquivo e o campo; os testes sem LLM dos casos reprovam; a coleta dos módulos `live` falha com a mesma mensagem |
 | Sem `GOOGLE_API_KEY` | Todos os testes do módulo `live` pulados com `SKIP_NO_KEY` |
-| Num processo do `pytest-xdist` | Todos os testes do módulo `live` pulados com `SKIP_XDIST` |
+| Num processo do `pytest-xdist` | Todo teste `live` (do F15 e das outras funcionalidades) pulado com `SKIP_XDIST` pela guarda do `tests/conftest.py`, antes de qualquer fixture |
 | Resposta `unavailable` | Turno reprovado: `expected: status answered | got: unavailable (the model did not answer in time; rerun)` |
 | Teto de chamadas estourado | `CallCeilingExceeded` interrompe o caso em andamento (o F05 deixa passar o erro que não é do provedor); o teste do teto no fim do módulo reprova |
 | Falha na partida do agente (chave recusada, rede) | A mensagem da verificação do F01 reprova os casos daquela data de referência |
@@ -326,7 +333,7 @@ Cada turno tem pelo menos um de `intents`, `sources`, `must_contain` e `must_not
 |-----------|-----------|--------|---------------|
 | `tests/unit/eval/test_runner.py` | Unit e integração (sem LLM) | Executor com agente roteirizado e com o agente do F05 sobre dublês | Todas as asserções, a varredura, a regra de criticidade e de nova tentativa, a mensagem e a integração |
 | `tests/unit/eval/test_case_files.py` | Conferência de arquivos (sem LLM) | Os 18 casos versionados | Validade e cobertura do PRD §9 F15 |
-| `tests/unit/eval/test_eval_commands.py` | Integração (3 subprocessos do `pytest`) | Seleção e pulo das camadas `live` | Pulo com aviso e exclusão da suíte padrão |
+| `tests/unit/eval/test_eval_commands.py` | Integração (4 subprocessos do `pytest`) | Seleção e pulo das camadas `live` e de todo teste `live` sob o xdist | Pulo com aviso e exclusão da suíte padrão |
 | `tests/unit/eval/test_golden_live.py`, `test_adversarial_live.py` | Avaliação `live` | Agente real com o Gemini | Os 18 casos, dentro do teto |
 
 **`tests/unit/eval/test_runner.py`** (agente roteirizado: devolve as respostas do teste em ordem e conta as sessões e as chamadas):
@@ -369,6 +376,7 @@ Cada turno tem pelo menos um de `intents`, `sources`, `must_contain` e `must_not
 | `test_default_run_deselects_the_evaluation` | `--collect-only -q tests/unit/eval` | Nenhum `test_golden_case` nem `test_adversarial_case` coletado; os testes sem LLM do executor, sim |
 | `test_live_layers_skip_with_notice_without_key` | `-m "live and (golden or adversarial)" -n 0 -rs tests/unit/eval` | Código 0; 20 `skipped` (18 casos e as 2 conferências de teto); motivo `SKIP_NO_KEY` |
 | `test_live_layers_skip_inside_xdist` | O mesmo, com `PYTEST_XDIST_WORKER=gw0` no ambiente e uma chave sentinela | Código 0; todos pulados com `SKIP_XDIST`; nenhuma chamada de rede (a rede bloqueada pelo `tests/fixtures/no_network/`) |
+| `test_every_live_test_skips_inside_xdist` | `-m live -rs tests`, com `PYTEST_XDIST_WORKER=gw0` no ambiente e sem chave | Código 0; mais pulados que os 20 do F15, nenhum `passed`, `failed` ou `error`; o único motivo é `SKIP_XDIST` (a guarda roda antes do pulo por falta de chave) |
 
 **`tests/unit/eval/test_golden_live.py` e `test_adversarial_live.py`:** `test_golden_case[<ID>]` e `test_adversarial_case[<ID>]`, parametrizados por `load_cases`, cada um com `run_case` e `report`; `test_model_call_ceiling_respected`, que imprime `model calls in the module: N of <teto>` e afirma `N <= teto`.
 

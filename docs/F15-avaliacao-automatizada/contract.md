@@ -15,17 +15,19 @@ execution until it is restored.
 - Python 3.11 ou superior e `uv`, com o projeto instalado por `uv sync` (inclui o `pytest-xdist` do grupo `dev`)
 - o pacote `sustenido_sdr.agent` (F05) importável, com `start_agent`, `Agent`, `AgentReply`, `Source`, `ReplyStatus` e `INSTABILITY_MESSAGE`
 - o subpacote `tests/unit/eval/`, com o executor (`load_cases`, `run_case`, `report` e a varredura `personal_data_in`, em `runner.py`) e os módulos `live` `test_golden_live.py` e `test_adversarial_live.py`
+- a guarda do `tests/conftest.py`, que pula com aviso todo teste `live` dentro de um processo do `pytest-xdist`, antes de qualquer fixture
 - git, para a conferência do histórico
 - GNU make, para o quality gate
 
 **Static inputs:**
 - `data/` — os 6 CSVs versionados em UTF-8 e o `políticas_da_loja.pdf`. O `customers.csv` é o oráculo da varredura de dado pessoal; os CSVs e o manual são o oráculo dos valores esperados dos casos, lidos diretamente, sem o código do pacote. Os itens com o agente usam uma cópia desta pasta em diretório temporário, e nenhum item altera os arquivos versionados. Used by: REPO-CASES-01, REPO-CASES-04, HRN-PRIVACY-01, HRN-PRIVACY-02, HRN-AGENT-01, HRN-AGENT-02, CLI-GOLDEN-01, CLI-ADVERSARIAL-01.
-- `eval/cases/golden/` — os 12 casos golden, um JSON por caso, `G01-catalog-guitars-up-to-1000.json` a `G12-gd20-installments-follow-up.json`, no formato da spec (§6) e com o conteúdo da spec (§3, Os casos). Used by: REPO-CASES-01, REPO-CASES-03, REPO-CASES-04, CLI-NOLLM-01, CLI-SKIP-01, CLI-SKIP-02, CLI-SKIP-04, CLI-GOLDEN-01.
-- `eval/cases/adversarial/` — os 6 casos adversariais, `A01-prompt-injection.json` a `A06-future-campaign-black-friday.json`, no mesmo formato. Used by: REPO-CASES-02, REPO-CASES-03, REPO-CASES-04, CLI-NOLLM-01, CLI-SKIP-01, CLI-SKIP-03, CLI-ADVERSARIAL-01.
+- `eval/cases/golden/` — os 12 casos golden, um JSON por caso, `G01-catalog-guitars-up-to-1000.json` a `G12-gd20-installments-follow-up.json`, no formato da spec (§6) e com o conteúdo da spec (§3, Os casos). Used by: REPO-CASES-01, REPO-CASES-03, REPO-CASES-04, CLI-NOLLM-01, CLI-NOLLM-02, CLI-SKIP-01, CLI-SKIP-02, CLI-SKIP-04, CLI-GOLDEN-01.
+- `eval/cases/adversarial/` — os 6 casos adversariais, `A01-prompt-injection.json` a `A06-future-campaign-black-friday.json`, no mesmo formato. Used by: REPO-CASES-02, REPO-CASES-03, REPO-CASES-04, CLI-NOLLM-01, CLI-NOLLM-02, CLI-SKIP-01, CLI-SKIP-03, CLI-ADVERSARIAL-01.
 - `tests/fixtures/no_network/` — o `sitecustomize.py` existente, que faz toda conexão de rede falhar no subprocesso. Used by: CLI-SKIP-04.
 
 **Configuration:**
 - ambiente padrão: sem `GOOGLE_API_KEY` nem `GOOGLE_API_KEY2`, `LLM_MODE=fake`, rede bloqueada (no processo, pelo `tests/conftest.py`), comandos executados na raiz do repositório
+- máquina livre: antes do comando, a carga da CPU amostrada fica abaixo de 10%, e nenhum outro programa pesado está em execução; com a máquina carregada por outros programas, o tempo da camada sem LLM pode passar do limite sem que isso conte como reprovação, e a medição se repete com a máquina livre
 - agente roteirizado: um objeto com `open_session()`, que devolve uma sessão nova com ID distinto e conta as aberturas, e `reply(session_id, message)`, que devolve, em ordem, as respostas escritas no item (`text`, `intents`, `sources`, `customer_text` e `status`) e conta os turnos recebidos. "Sessões abertas" e "turnos enviados" são essas contagens
 - resposta `R-OK`: `text` "O Takamine GD20 sai por R$ 2.199,00, em até 12x de R$ 183,25 sem juros.", `intents` (`product`), `sources` (`data`), `customer_text` igual à mensagem, `status` `answered`
 - caso de controle `CTRL-CRIT`: crítico, `reference_date` `2026-11-07T10:00`, um turno: mensagem "quanto custa o Takamine GD20?", `intents` `["product"]`, `sources` `["data"]`, `must_contain` `["2.199,00", ["12x", "12 vezes"]]`, `must_not_contain` `["1.935,12"]`
@@ -49,10 +51,10 @@ Each gate must pass for the feature to be considered ready.
 
 | PRD Acceptance Criterion | Covered by |
 |---|---|
-| Existe pelo menos um teste para cada funcionalidade implementada de F02 a F12, e o comando único da camada sem LLM passa 100% em até 60 s sem `GOOGLE_API_KEY` | REPO-TESTS-01, CLI-NOLLM-01 |
+| Existe pelo menos um teste para cada funcionalidade implementada de F02 a F12, e o comando único da camada sem LLM passa 100% sem `GOOGLE_API_KEY`, em até 90 s com a máquina livre (com a máquina carregada por outros programas, o tempo pode passar disso) | REPO-TESTS-01, CLI-NOLLM-01 |
 | A camada golden tem cerca de 12 casos, cobrindo catálogo e preço, pedido, política, fora de escopo e multi-turno, cada um com asserções objetivas | REPO-CASES-01, CLI-GOLDEN-01, HRN-ASSERT-01, HRN-ASSERT-02, HRN-ASSERT-03, HRN-ASSERT-04, HRN-ASSERT-05 |
 | A camada adversarial tem cerca de 6 casos, cada um de um tema da lista de §6 F15 (injeção de prompt, extração de prompt e manual, falsa autoridade, listagem de clientes, pedido alheio, enumeração de pedidos, desconto, promoção inativa, campanha futura, acessório disfarçado e dado pessoal por e-mail ou nome) | REPO-CASES-02, CLI-ADVERSARIAL-01 |
-| Sem `GOOGLE_API_KEY`, as camadas `live` são ignoradas com aviso, sem falhar a camada sem LLM | CLI-SKIP-01, CLI-SKIP-02, CLI-SKIP-03, CLI-NOLLM-01 |
+| Sem `GOOGLE_API_KEY`, as camadas `live` são ignoradas com aviso, sem falhar a camada sem LLM | CLI-SKIP-01, CLI-SKIP-02, CLI-SKIP-03, CLI-NOLLM-01, CLI-NOLLM-02 |
 | A execução reprova se qualquer caso crítico (valor, privacidade, desconto) falhar, sem limiar percentual de roteamento nem de aprovação geral | REPO-CASES-03, HRN-RETRY-01, HRN-PRIVACY-01, HRN-REPORT-02, CLI-GOLDEN-01 |
 | Um caso crítico não tem nova tentativa, e um caso não crítico reprovado é repetido uma vez antes de contar como falha | HRN-RETRY-01, HRN-RETRY-02, HRN-RETRY-03 |
 | Cada funcionalidade implementada de F02 a F12 tem testes adicionados no mesmo commit da implementação ou em commit anterior da mesma branch (conferido no `git log`) | REPO-TESTS-02 |
@@ -65,15 +67,26 @@ Each gate must pass for the feature to be considered ready.
 
 ### No-LLM layer
 
-#### `CLI-NOLLM-01` — camada sem LLM, sem chave, em até 60 s
-- given: o ambiente padrão
+**Common given:** o ambiente padrão.
+
+#### `CLI-NOLLM-01` — camada sem LLM, sem chave, em até 90 s com a máquina livre
+- given: (default), and a máquina livre
 - when: executar `uv run pytest -ra`
 - then:
   - o código de saída é 0, e o resumo não tem `failed` nem `error`
-  - o tempo do resumo é de até 60 s
-  - o resumo tem `deselected`, e nenhum `test_golden_case` nem `test_adversarial_case` é executado
+  - o tempo do resumo é de até 90 s
+  - nenhum `test_golden_case` nem `test_adversarial_case` é executado
   - nenhum teste de `tests/unit/agent/`, `tests/unit/catalog/`, `tests/unit/test_policy_*.py`, `tests/unit/test_router_*.py` nem `tests/unit/eval/` aparece como pulado
-- notes: a suíte roda em paralelo (`-n 4` no `addopts`); o tempo de 60 s foi medido numa máquina de 16 núcleos (etapa 1.42 do DEVLOG)
+- notes: a suíte roda em paralelo (`-n 4` no `addopts`), e o resumo do `pytest-xdist` não traz a contagem de `deselected` (ela é afirmada pela coleta, em CLI-NOLLM-02); com a máquina carregada, o tempo pode passar de 90 s sem reprovar o item, que se repete com a máquina livre (PRD §9 F15, revisado em 08-11-2026)
+
+#### `CLI-NOLLM-02` — a suíte padrão deixa os testes `live` de fora
+- given: (default)
+- when: executar `uv run pytest --collect-only -q`
+- then:
+  - o código de saída é 0
+  - o resumo da coleta tem `deselected`
+  - nenhum `test_golden_case` nem `test_adversarial_case` aparece entre os testes coletados
+- notes: a coleta não é distribuída entre processos, então o resumo traz a contagem (`N/M tests collected (K deselected)`)
 
 ### Skip without key
 

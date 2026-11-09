@@ -21,7 +21,7 @@
 
 **5. Casos adversariais** - Escrever os 6 casos adversariais da §3 da spec, um por tema, com dados fictícios do cadastro.
 
-**6. Camadas live** - Criar a ligação com o Gemini real (um agente por data de referência, medidor com teto por módulo e espaço entre chamadas, pulo com aviso sem chave e sob o `pytest-xdist`) e os módulos golden e adversarial, um teste por caso e a conferência do teto, conforme a §3 e a §5 da spec (Regra 26).
+**6. Camadas live** - Criar a ligação com o Gemini real (um agente por data de referência, medidor com teto por módulo e espaço entre chamadas, pulo com aviso sem chave) e os módulos golden e adversarial, um teste por caso e a conferência do teto, e a guarda do `tests/conftest.py` que, dentro de um processo do `pytest-xdist`, pula todo teste `live` antes das fixtures, conforme a §3 e a §5 da spec (Regra 26).
 
 ### Stage 3: Conferência, execução e documentação
 
@@ -29,4 +29,4 @@
 
 **8. Execução com o Gemini real** - Rodar uma vez a camada golden e uma vez a adversarial, com a chave e `-n 0`, dentro do teto de cada módulo, e registrar o resultado de cada caso; um caso crítico reprovado é investigado no agente antes de qualquer conclusão.
 
-**9. Documentação da funcionalidade** - Registrar no `README.md` os três comandos, a regra de aprovação, o teto e o espaço e o resultado da execução, a etapa no `DEVLOG.md` e os itens no `CHECKLIST.md`. Conferir um a um os documentos que a funcionalidade pode deixar velhos e propor ao dono as atualizações do `core.md` (pelo rascunho e pelo `render`, nunca à mão), do `-n 0` para todo teste `live` no `README.md` e do `eval/reports/` no `.gitignore`.
+**9. Documentação da funcionalidade** - Registrar no `README.md` os três comandos, a regra de aprovação, o teto e o espaço e o resultado da execução, a etapa no `DEVLOG.md` e os itens no `CHECKLIST.md`. Conferir um a um os documentos que a funcionalidade pode deixar velhos e propor ao dono as atualizações do `core.md` (pelo rascunho e pelo `render`, nunca à mão) e do `eval/reports/` no `.gitignore`.
