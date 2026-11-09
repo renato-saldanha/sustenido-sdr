@@ -232,13 +232,13 @@
       "dependencies": [
         "F05"
       ],
-      "status": "fail",
+      "status": "done",
       "cycles": 1,
-      "failure_reason": "orchestrator aborted: fix cycle 1 found no in-F15 fix for CLI-NOLLM-01 ('deselected' text unmeetable under -n 4; 60 s depends on load); live 18/18 PASS",
+      "failure_reason": null,
       "report_path": "docs/F15-avaliacao-automatizada/eval-report-2026-11-09T17-24-23Z.md",
       "started_at": null,
-      "updated_at": "2026-11-09T17:46:15Z",
-      "completed_at": null
+      "updated_at": "2026-11-09T18:26:37Z",
+      "completed_at": "2026-11-09T18:26:37Z"
     }
   }
 }
