@@ -217,13 +217,13 @@
       "dependencies": [
         "F13"
       ],
-      "status": "pending",
+      "status": "done",
       "cycles": 0,
       "failure_reason": null,
-      "report_path": null,
-      "started_at": null,
-      "updated_at": "2026-11-02T06:13:56Z",
-      "completed_at": null
+      "report_path": "docs/F14-conversas-de-exemplo/eval-report-2026-11-06T18-58-00Z.md",
+      "started_at": "2026-11-06T18:12:29Z",
+      "updated_at": "2026-11-09T18:32:59Z",
+      "completed_at": "2026-11-09T18:32:59Z"
     },
     "F15": {
       "name": "Avaliação Automatizada",
@@ -232,13 +232,13 @@
       "dependencies": [
         "F05"
       ],
-      "status": "pending",
-      "cycles": 0,
+      "status": "done",
+      "cycles": 1,
       "failure_reason": null,
-      "report_path": null,
+      "report_path": "docs/F15-avaliacao-automatizada/eval-report-2026-11-09T17-24-23Z.md",
       "started_at": null,
-      "updated_at": "2026-11-01T02:22:53Z",
-      "completed_at": null
+      "updated_at": "2026-11-09T18:26:37Z",
+      "completed_at": "2026-11-09T18:26:37Z"
     }
   }
 }

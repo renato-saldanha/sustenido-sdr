@@ -279,6 +279,7 @@ def test_sdk_is_imported_before_the_key_timeout_is_computed(
     assert result.stdout.strip() == "[True]"
 
 
+@pytest.mark.timing
 def test_startup_within_five_seconds(monkeypatch: pytest.MonkeyPatch, data_copy: Path) -> None:
     settings = _settings(monkeypatch, data_copy)
     started = time.monotonic()

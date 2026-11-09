@@ -130,6 +130,7 @@ def test_remaining_counts_down_to_zero() -> None:
     assert policy.remaining(deadline) == 0.0
 
 
+@pytest.mark.timing
 def test_policy_times_out_a_hanging_call() -> None:
     gate = threading.Event()
     entered: list[int] = []

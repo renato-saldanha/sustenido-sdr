@@ -133,6 +133,7 @@ def test_importing_package_registers_nothing_and_stays_light(tmp_path: Path) -> 
     assert completed.stdout.split() == ["5", "False", "False", "False"]
 
 
+@pytest.mark.timing
 def test_policy_checks_run_after_f01_checks(data_copy: Path) -> None:
     register_policy_checks(PolicyResources())
     started = time.monotonic()
@@ -306,6 +307,7 @@ def silent_server() -> Iterator[str]:
         connection.close()
 
 
+@pytest.mark.timing
 def test_index_hard_deadline(data_copy: Path, silent_server: str) -> None:
     """The build runs on a daemon thread: it is abandoned when the time left runs out."""
     sleeps: list[float] = []

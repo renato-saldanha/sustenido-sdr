@@ -1,0 +1,16 @@
+{
+  "id": "G05",
+  "title": "order 8 by number only: status and estimated delivery, nothing of level 2",
+  "critical": true,
+  "reference_date": "2026-11-07T10:00",
+  "categories": ["order"],
+  "turns": [
+    {
+      "message": "qual o status do pedido 8?",
+      "intents": ["order"],
+      "sources": ["order"],
+      "must_contain": ["28/02/2026"],
+      "must_not_contain": ["349,90", "BRJL5544332BR", "KA-C"]
+    }
+  ]
+}

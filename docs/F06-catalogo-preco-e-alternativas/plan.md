@@ -37,9 +37,9 @@
 
 **11. Verificação de partida** - Implementar o contêiner de resultado e a verificação "Índice de produtos", com orçamento próprio, prazo duro, mensagem de falha e só imports leves no topo do módulo; registrá-la na raiz de composição do comando `check` depois das do F03 e atualizar as linhas esperadas e o teto de tempo dos testes do `check` (§3, §4 e §5 da spec).
 
-### Stage 4: Alternativas (cortável pelo gatilho da ADR-001 §5)
+### Stage 4: Alternativas (fase cortável)
 
-**12. Alternativas e disponível mais próximo** - Acrescentar à resposta de produto indisponível até 3 alternativas da mesma categoria, disponíveis e em ±30% do preço, na ordem da §6 da spec, e, sem nenhuma na faixa, o disponível de preço mais próximo com a oferta de encaminhar (Regra 3). Se o gatilho da ADR-001 §5 disparar, esta fase sai inteira e o produto indisponível segue só com a ficha, com a limitação registrada no README.
+**12. Alternativas e disponível mais próximo** - Acrescentar à resposta de produto indisponível até 3 alternativas da mesma categoria, disponíveis e em ±30% do preço, na ordem da §6 da spec, e, sem nenhuma na faixa, o disponível de preço mais próximo com a oferta de encaminhar (Regra 3).
 
 ### Stage 5: Documentação
 

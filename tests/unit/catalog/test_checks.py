@@ -67,6 +67,7 @@ class _StubStore:
         return self._products
 
 
+@pytest.mark.timing
 def test_check_line_after_the_data_check(data_copy: Path) -> None:
     resources = CatalogResources()
     register_data_checks()
@@ -100,6 +101,7 @@ def test_embeddings_failure_stops_startup_without_leak(
     assert resources.index is None
 
 
+@pytest.mark.timing
 def test_build_out_of_time_fails_closed(data_copy: Path) -> None:
     settings = _settings(data_copy)
     get_data_store(settings)  # the data check ran before: the store is already loaded

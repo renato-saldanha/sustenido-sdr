@@ -1,0 +1,15 @@
+{
+  "id": "G09",
+  "title": "free shipping above R$ 500,00 in the Campo Grande metropolitan area (manual 5.1)",
+  "critical": true,
+  "reference_date": "2026-11-07T10:00",
+  "categories": ["policy"],
+  "turns": [
+    {
+      "message": "o frete é grátis pra Campo Grande?",
+      "intents": ["policy"],
+      "sources": ["policy"],
+      "must_contain": ["500,00"]
+    }
+  ]
+}

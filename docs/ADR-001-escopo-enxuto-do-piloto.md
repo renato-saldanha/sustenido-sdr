@@ -1,7 +1,7 @@
-# ADR-001: Escopo enxuto do piloto para o prazo do desafio
+# ADR-001: Escopo enxuto do piloto
 
 - **Data:** 02-11-2026
-- **Status:** Aceita pelo dono em 02-11-2026, como está (seção 8). Só o prazo e o campo de upload do Forms seguem a confirmar com a recrutadora.
+- **Status:** Aceita pelo dono em 02-11-2026, como está (seção 8).
 - **Responsável pela decisão:** dono do projeto.
 - **Fontes:** e-mail do processo seletivo (`.claude/email.md`, fora do git), `docs/desafio_tecnico_ai_eng_artefact.pdf`, `docs/PRD.md`, `docs/prd_progress.json`, `DEVLOG.md` e o histórico do Git.
 
@@ -11,18 +11,14 @@
 
 | Ponto do e-mail | Consequência para o projeto |
 |---|---|
-| O caso foi enviado em 31/10/2026 (sábado). O prazo é o fim do segundo dia útil depois dessa data, às 23:59. | Segunda 02/11 é Finados, feriado nacional. Se não conta como dia útil, o prazo é **quarta 04/11 às 23:59**; se conta, é **terça 03/11 às 23:59**. O fuso não está dito. A leitura é ambígua e deve ser confirmada com a recrutadora. O planejamento usa a leitura mais curta (terça) como meta e a quarta como folga. |
 | "This test is designed to assess your logical reasoning, and you should solve it in the simplest way possible." | O critério é raciocínio e simplicidade, não completude de produção. |
-| Entrega em `.pdf`, pelo Google Forms, com conta Gmail. | O formulário (primeira página) traz nome, e-mail, cargo, LinkedIn e Greenhouse ID, e não tem campo de arquivo nessa página. Há "Avançar", então o upload deve estar na página seguinte, o que ainda não foi verificado. |
-| "All responses must be in English!" | README, o PDF e as notas das conversas de exemplo precisam estar em inglês. As falas da Morgana e do cliente ficam em português, porque o agente atende em pt-BR. |
-| Arquivo nomeado `[Nome] - [Cargo]`. | `Renato Saldanha - AI Engineer – Full-Stack para Aplicações com IA Generativa.pdf`. |
-| O PDF do desafio pede o link do repositório público por resposta ao e-mail, e não altera nada depois do prazo. | Os dois canais são atendidos: o PDF pelo Forms e o link por e-mail. O último merge na `main` precisa acontecer antes do prazo. |
+| "All responses must be in English!" | README e as notas das conversas de exemplo precisam estar em inglês. As falas da Morgana e do cliente ficam em português, porque o agente atende em pt-BR. |
 
 ### 1.2 Onde o projeto está
 
 - Só o F01 está implementado (`status: done`). O `src/` tem cerca de 1.230 linhas. F02, F03, F04, F10 e F11 têm spec, plano e contrato, sem código. F05 a F09 e F12 a F15 não têm nem spec.
 - O F01 levou cerca de 16 h corridas entre o início (01-11, 03:15) e o merge final (01-11, 19:05): 4 PRs e 79 commits até o merge da PR #11, e a maior parte do tempo foi em ciclos de avaliação e revisão independente (DEVLOG 1.9 a 1.17). O gargalo é o ritual de processo (Regras 22 e 23), não a escrita do código.
-- Restam 14 funcionalidades em 6 ondas. Com o mesmo ritual por funcionalidade, elas não cabem em 1 a 2 dias.
+- Restam 14 funcionalidades em 6 ondas.
 
 ### 1.3 Onde o PRD está acima do que o desafio avalia
 
@@ -71,7 +67,6 @@ Entregar o piloto como **uma fatia vertical completa e enxuta**: o agente funcio
 - A CLI no mesmo processo muda o PRD (F13 consumia F12). O contrato de F13 e o de F12 ainda não existem, então não há retrabalho em spec.
 - Os limites de `limites-criticos.md` dos itens cortados (taxa, concorrência, encaminhamento, avaliação) ficam como metas adiadas.
 - O critério "mais de 40 casos" do PRD §4 não será cumprido; precisa sair do PRD ou ser marcado como adiado. Resolvido na regeneração do PRD (02-11-2026): cerca de 12 casos golden e 6 adversariais.
-- Risco de prazo continua: mesmo enxuto, são 9 funcionalidades a implementar. Gatilho de corte adicional: se na terça às 12:00 o F05 não estiver integrado, o F06 perde as alternativas e o F08 perde o "aberto agora".
 
 ## 6. Processo (desvio proposto das Regras 22 e 23)
 
@@ -84,20 +79,19 @@ As Regras 22 e 23 pedem uma PR e uma revisão independente por funcionalidade. �
 
 ## 7. Plano de execução
 
-| Quando | O quê |
+| Ordem | O quê |
 |---|---|
-| Hoje, 02/11 | Onda 2 enxuta: F02, F03, F04 e F11 (F10 sai). Onda 3: F06 Core, F07 Core, F08 e F09 enxuto. |
-| Terça, 03/11, manhã | F05 e a CLI no mesmo processo. |
-| Terça, tarde | Conversas de exemplo, README em inglês e PDF. Se o prazo for terça, o envio fecha aqui. |
-| Quarta, 04/11 (só se o prazo for quarta) | Folga: F12 mínimo, Full Scope do F07, conferência final, envio pelo Forms e por e-mail. |
+| 1 | Onda 2 enxuta: F02, F03, F04 e F11 (F10 sai). Onda 3: F06 Core, F07 Core, F08 e F09 enxuto. |
+| 2 | F05 e a CLI no mesmo processo. |
+| 3 | Conversas de exemplo e README em inglês. |
+| 4 | Se sobrar tempo: F12 mínimo, Full Scope do F07 e conferência final. |
 
 ## 8. Decisões do dono (02-11-2026)
 
 1. **Corte da seção 3: aprovado como está**, inclusive o F10 como mensagem fixa e a CLI no mesmo processo. A PR #19 (F10 completo) fica fora do piloto.
 2. **Desvio das Regras 22 e 23 da seção 6: aprovado.** Uma PR e uma revisão independente por onda; as PRs podem vir empilhadas, cada uma com base na anterior, e o dono as mergeia em ordem, com merge commit.
-3. **Prazo:** segue a confirmar com a recrutadora (terça ou quarta), junto com o campo de upload do Forms. O plano usa terça.
-4. **Idioma: decidido.** README, PDF e notas das conversas de exemplo em inglês. O DEVLOG fica em pt-BR, e o PDF em inglês é feito a partir dele. O `CLAUDE.md` e a regra `documentacao.md` foram ajustados.
-5. **Repositório público: conferido** (`gh repo view`: `PUBLIC`).
+3. **Idioma: decidido.** README e notas das conversas de exemplo em inglês. O DEVLOG fica em pt-BR. O `CLAUDE.md` e a regra `documentacao.md` foram ajustados.
+4. **Repositório público: conferido** (`gh repo view`: `PUBLIC`).
 
 ## 9. Documentos afetados depois da aprovação
 
@@ -107,9 +101,9 @@ As Regras 22 e 23 pedem uma PR e uma revisão independente por funcionalidade. �
 | `.claude/rules/limites-criticos.md` | **Feito em 02-11-2026**, pelo rascunho e `render` (seção "Metas adiadas (ADR-001)") | Marcar as metas adiadas, pelo rascunho e `render`. |
 | `CLAUDE.md` | **Feito em 02-11-2026**, com a permissão do dono | Interface "CLI no mesmo processo, com API opcional", idioma da entrega, processo por onda, roteador de 6 intenções e a seção "Guardrails de escopo". |
 | `.claude/rules/documentacao.md` e `.claude/agents/revisor-de-documentacao.md` | **Feito em 02-11-2026**, pelo rascunho e `render` | Exceção de idioma: a entrega ao avaliador é em inglês. |
-| `README.md` | Pendente | Escrever em inglês, com as decisões desta ADR em "Known limitations". |
-| `DEVLOG.md` e `CHECKLIST.md` | **Atualizados** na entrega desta ADR e na aprovação | Etapas 1.19 e 1.20, prazo e itens 9 e 10. |
+| `README.md` | **Feito em 06-11-2026** (etapa 1.46 do DEVLOG), na branch `feat/entrega`; aguarda a revisão do dono e o merge | Escrever em inglês, com as decisões desta ADR em "Known limitations". |
+| `DEVLOG.md` e `CHECKLIST.md` | **Atualizados** na entrega desta ADR e na aprovação | Etapas 1.19 e 1.20 e item 8. |
 | `.claude/rules/` e `.claude/agents/` (8 arquivos e mais 3 na segunda rodada) | **Feito em 02-11-2026**, em duas rodadas do `render`, com conferência de fontes por agente novo | Regras 2, 10, 16 e 19, zonas vermelhas, `core`, `arquitetura`, `integracoes`, `dados`, `ia-e-prompts` e dois agentes revisores alinhados ao PRD novo. |
 | Specs de F01, F04 e F11 (citam o F10 entre os consumidores) | **Feito em 02-11-2026**, na PR da onda 2 (#26) | Tirar o F10 das listas de consumidores. |
-| `README.md` (limitações) | Pendente; gatilho: reescrita em inglês (§7) | Registrar também: comparação entre produtos sem resposta definida (o F04 ainda roteia para `product`) e o limite de 1 a 1000 caracteres só na API opcional. |
+| `README.md` (limitações) | **Feito em 06-11-2026** (etapa 1.46 do DEVLOG), junto com a reescrita em inglês (§7) | Registrar também: comparação entre produtos sem resposta definida (o F04 ainda roteia para `product`) e o limite de 1 a 1000 caracteres só na API opcional. |
 | `DEVLOG.md` (tabela de decisões) | **Feito em 02-11-2026** | Linhas substituídas pela ADR marcadas como tal. |

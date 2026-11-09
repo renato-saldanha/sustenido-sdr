@@ -131,6 +131,7 @@ def test_index_holds_all_chunks_in_memory(
     assert _snapshot(*watched) == before
 
 
+@pytest.mark.timing
 def test_index_with_fake_mode_embeddings_builds_within_thirty_seconds(
     manual: PolicyManual, monkeypatch: pytest.MonkeyPatch
 ) -> None:
