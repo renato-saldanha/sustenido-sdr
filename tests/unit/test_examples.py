@@ -323,3 +323,13 @@ def test_personal_data_oracle_catches_phone_separators(written: str) -> None:
     synthetic = [Customer("Marcos Teixeira", "(67) 98765-4321", "marcos@example.test")]
 
     assert "phone of Marcos Teixeira" in personal_data_in(f"Ligue {written}.", synthetic)
+
+
+@pytest.mark.parametrize(
+    "written",
+    ["91234–5678", "91234−5678", "91234/5678", "91234 5678"],
+    ids=["en-dash", "minus-sign", "slash", "no-break-space"],
+)
+def test_mobile_pattern_catches_any_mobile_with_typographic_separators(written: str) -> None:
+    # No customer list: only the generic 9-digit mobile pattern can see the number.
+    assert "a 9-digit mobile number without a mask" in personal_data_in(f"Ligue {written}.", [])
