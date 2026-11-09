@@ -52,6 +52,7 @@ MAX_SECONDS = 5
 MIN_WAIT_ON_SILENT_PROXY_SECONDS = 2.5
 
 
+@pytest.mark.timing
 def test_check_succeeds_in_fake_mode(tmp_path: Path, data_copy: Path) -> None:
     result = run_cli(tmp_path, "check", LLM_MODE="fake", REFERENCE_DATE="2026-10-31")
     assert result.returncode == 0, result.stderr
@@ -180,6 +181,7 @@ def test_key_never_in_outputs(tmp_path: Path, data_copy: Path, sentinel_key: str
     assert not leaks_secret(sentinel_key, result.stdout, result.stderr)
 
 
+@pytest.mark.timing
 def test_check_ends_within_five_seconds_when_gemini_never_answers(
     tmp_path: Path, data_copy: Path, sentinel_key: str
 ) -> None:

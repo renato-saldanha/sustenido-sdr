@@ -4,6 +4,8 @@ from __future__ import annotations
 
 from pathlib import Path
 
+import pytest
+
 from tests.conftest import DATA_DIR, run_cli
 
 PDF_NAME = "políticas_da_loja.pdf"
@@ -34,6 +36,7 @@ def _tree(root: Path) -> set[str]:
     return {str(path.relative_to(root)) for path in root.rglob("*")}
 
 
+@pytest.mark.timing
 def test_check_shows_policy_lines_in_fake_mode(tmp_path: Path, data_copy: Path) -> None:
     before = _tree(tmp_path)
     result = run_cli(tmp_path, "check", LLM_MODE="fake", REFERENCE_DATE="2026-10-31")

@@ -41,6 +41,7 @@ markers = [
     "live: uses the real Gemini API (needs GOOGLE_API_KEY and network); excluded by default",
     "golden: golden evaluation cases (F15)",
     "adversarial: adversarial evaluation cases (F15)",
+    "timing: asserts a wall-clock bound; make check runs these in a second, serial pass (-n 0)",
 ]
 
 [tool.ruff]

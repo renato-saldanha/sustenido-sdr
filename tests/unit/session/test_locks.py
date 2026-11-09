@@ -100,6 +100,7 @@ def test_same_session_turns_are_serialized(store, session_id, locks, history_dir
     assert read_raw(state_path(history_dir, session_id))["version"] == 1
 
 
+@pytest.mark.timing
 def test_waiting_beyond_timeout_raises_busy(locks) -> None:
     with Holder(locks, "sess1"):
         started = time.monotonic()

@@ -217,6 +217,7 @@ def test_a_recovered_call_answers_normally_after_a_failed_try(harness: Harness) 
     assert harness.time.waits == [1.0]
 
 
+@pytest.mark.timing
 def test_a_hanging_call_gives_instability_without_waiting_for_it(
     harness: Harness, hanging_model: HangingChatModel
 ) -> None:
@@ -234,6 +235,7 @@ def test_a_hanging_call_gives_instability_without_waiting_for_it(
     assert len(hanging_model.entered) == 3
 
 
+@pytest.mark.timing
 def test_a_busy_session_gives_the_busy_error_not_instability(harness: Harness) -> None:
     session_id = harness.introduced()
     agent = harness.with_components(calls=ModelCallPolicy(message_deadline=0.05))
