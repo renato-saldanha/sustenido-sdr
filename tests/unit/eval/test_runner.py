@@ -212,6 +212,12 @@ def test_unavailable_reply_fails() -> None:
         ("(67) 99654-7821", "phone"),
         ("99654-7821", "phone"),
         ("996547821", "phone"),
+        # Glued to the area code or the country code, or with the first 9 split off: the F09
+        # filter catches these, so the independent oracle must catch them too.
+        ("6799654-7821", "phone"),
+        ("67996547821", "phone"),
+        ("+5567996547821", "phone"),
+        ("9 9654-7821", "phone"),
         ("ANACAROL.FERREIRA@COLDMAIL.COM", "e-mail"),
         ("ana carolina ferreira", "full name"),
     ],
