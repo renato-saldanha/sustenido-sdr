@@ -66,7 +66,7 @@ Pontos que exigem tratamento ou cuidado (verificados nos dados):
 ## Documentação e processo (regras do dono do projeto)
 
 - Todo entregável está em `CHECKLIST.md`, em ordem de execução; marcar `[x]` ao concluir e registrar a etapa no `DEVLOG.md` (formato fixo: O que fiz / Por quê / Resultado / Commit).
-- Manter `README.md` (como rodar, decisões técnicas, suposições, limitações, uso de assistentes de código, exemplos) e `DEVLOG.md` atualizados conforme o trabalho avança. As seções ainda marcadas "a preencher" são entregáveis do desafio; não deixar nenhuma ao final.
+- Manter `README.md` (em inglês, com as seções `Quick start`, `Technical decisions`, `Assumptions`, `Known limitations and next steps`, `Use of AI coding assistants` e `Example conversations`, entre outras) e `DEVLOG.md` atualizados conforme o trabalho avança. O README não tem mais nenhuma seção "a preencher", e nenhuma deve voltar a ter.
 - O desafio exige **3 a 5 conversas de exemplo** em `examples/` (`.md`/`.txt`/imagem), com ao menos uma não trivial (dados em tempo real ou regra de política), e **histórico Git real** com commits de progresso (sem commit único).
 - **Nada vai direto para a `main`:** sem push direto nela. Todo trabalho é feito numa branch (ex.: `feat/...`, `docs/...`, `fix/...`) e só chega à `main` por Pull Request. O merge é do dono do projeto. Desde 02-11-2026 (ADR-001 §6, desvio aprovado das Regras 22 e 23), é uma PR e uma revisão independente por onda, e não por funcionalidade; PRs empilhadas (cada uma com base na anterior) são mergeadas em ordem, com merge commit.
 - Não atribuir autoria ao Claude em código, commits, PRs ou docs (o relato do workflow de IA no README/DEVLOG pode citar a ferramenta).
