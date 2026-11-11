@@ -36,11 +36,13 @@ Padrão de cada item:
   - **Critério:** arquivos `.md`, `.txt` ou imagem no repositório, com cenários variados e ao menos uma conversa não trivial (dados em tempo real ou regra de política). Andamento: as 5 conversas estão em `examples/` (F14, implementado na branch `feat/entrega`, issue #35; etapa 1.44 do DEVLOG), geradas com o Gemini real pelo `scripts/generate_examples.py` (a CLI real, um processo e uma sessão por cenário, `REFERENCE_DATE` fixa), com o enquadramento em inglês e as falas em português; 4 são marcadas como não triviais (preço com PIX e parcelas, regra de devolução com pedido em dois níveis, loja fechada no sábado à tarde e guardrails de privacidade e desconto). A conferência manual (valores contra os dados e transcrição contra o histórico) foi feita pelo agente em 06-11-2026 e o teste sem LLM cobre a forma, a máscara do telefone e a ausência de dado pessoal e de chave. Avaliada pelo `evaluator` em 06-11-2026: 15 de 16 itens do contrato PASS e 1 BLOCKED (`CLI-GENERATE-06`: a cota diária de embeddings do Gemini esgotou ao gerar o cenário 05 de novo; relatório `docs/F14-conversas-de-exemplo/eval-report-2026-11-06T18-58-00Z.md`; etapa 1.44 do DEVLOG). Em 09-11-2026, o `CLI-GENERATE-06` foi reproduzido numa execução só, como o contrato pede (os 5 cenários com o Gemini real, código 0, sem instabilidade, transcrições idênticas ao histórico, telefones mascarados e sem dado pessoal), e o F14 está concluído no `prd_progress.json` (etapa 1.52 do DEVLOG). Falta a revisão do dono (zona vermelha adjacente) e o merge da PR, então o item segue sem marca.
   - **Origem:** desafio, "Entregáveis" item 3
   - **Fechamento (09-11-2026):** a PR #37, com as 5 conversas, foi mergeada pelo dono em 09-11-2026.
+  - **Atualização (10-11-2026):** as 5 conversas foram geradas de novo com o Gemini real, depois que a apresentação perdeu a frase sobre o fora de escopo; as transcrições são idênticas ao histórico gravado, e os valores foram conferidos contra os dados e o manual (etapa 1.54 do DEVLOG, na PR empilhada sobre a #38).
 
 - [x] **6. README.md completo**
   - **Critério:** instruções para rodar, justificativas técnicas, limitações conhecidas (e o que faria com mais tempo) e uso de assistentes de código; **em inglês** (o e-mail do processo exige "All responses must be in English"). Andamento: README reescrito em inglês na branch `feat/entrega` (286 linhas), com instruções para rodar (`uv sync`, `.env`, `check`, `chat`, `LLM_MODE=fake`, testes com `-n 0` nos `live`), arquitetura com diagrama Mermaid, decisões técnicas justificadas (inclusive banco vetorial e FAISS para volumes maiores), suposições, 15 limitações e o que faria com mais tempo, uso de assistentes de código e os 5 exemplos (etapa 1.46 do DEVLOG); a seção `Automated evaluation` e as contagens de testes foram preenchidas no merge do F15 e atualizadas depois (1828 testes sem LLM aprovados e 1 pulado, 13 deles de tempo de parede, rodados em série pelo `make check`, e 44 `live`; etapa 1.52 do DEVLOG); falta renderizar o Mermaid, a revisão do dono e o merge, então o item segue sem marca.
   - **Origem:** desafio, "Entregáveis" item 2; e-mail do processo seletivo
   - **Fechamento (09-11-2026):** a PR #37 foi mergeada pelo dono em 09-11-2026, e o diagrama Mermaid da seção `Architecture` foi conferido renderizado no GitHub, na `main`, no mesmo dia: os 14 nós e os rótulos das 6 intenções e da guarda (etapa 1.53 do DEVLOG).
+  - **Atualização (10-11-2026):** o README passou a descrever o log do chat em `.logs/chat.log` (`CHAT_LOG_FILE`), o prazo de partida de 10 s, os exemplos regenerados e a suíte com 1832 testes sem LLM aprovados e 1 pulado (etapa 1.54 do DEVLOG).
 
 - [ ] **7. Repositório Git público com histórico real**
   - **Critério:** link do GitHub com commits de progresso real (sem force-push de tudo em um único commit)
@@ -55,8 +57,8 @@ Padrão de cada item:
 
 ## Antes da entrega
 
-- [ ] README e DEVLOG revisados, sem `_a preencher_` restantes (nenhum `_a preencher_`, conferido em 09-11-2026; falta a leitura inteira como o avaliador, que fica para o fim da PR das correções da CLI, porque o README muda nela: etapa 1.53 do DEVLOG)
+- [x] README e DEVLOG revisados, sem `_a preencher_` restantes (nenhum `_a preencher_`, conferido em 09-11-2026; leitura inteira como o avaliador em 10-11-2026, por um agente de contexto novo, com os 12 pontos de fato conferidos e corrigidos ou justificados: etapa 1.54 do DEVLOG)
 - [x] Nenhum segredo ou dado sensível versionado
 - [x] Suposições para pontos ambíguos do enunciado documentadas no README
 - [x] README e notas das conversas de exemplo em inglês
-- [ ] Todos os itens acima marcados (faltam o item 7, porque o repositório segue privado, e a revisão do README e do DEVLOG)
+- [ ] Todos os itens acima marcados (falta o item 7: o repositório segue privado)

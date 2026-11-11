@@ -305,7 +305,7 @@ Os testes vêm antes do código (TDD), não leem o `.env` real e não usam rede.
 
 **`test_providers.py`:** `test_fake_chat_is_deterministic`, `test_fake_chat_records_requests`, `test_fake_embeddings_deterministic_and_fixed_size`, `test_fake_mode_makes_no_network_call` (rede bloqueada no teste), `test_gemini_mode_builds_with_configured_models` (construção sem rede).
 
-**`test_startup.py`:** `test_all_checks_pass_in_fake_mode`, `test_missing_csv_names_file`, `test_non_utf8_csv_names_file`, `test_missing_or_invalid_pdf_names_file`, `test_rejected_key_message` (validador de chave dublê), `test_network_failure_message`, `test_checks_run_in_registration_order`, `test_startup_within_five_seconds`.
+**`test_startup.py`:** `test_all_checks_pass_in_fake_mode`, `test_missing_csv_names_file`, `test_non_utf8_csv_names_file`, `test_missing_or_invalid_pdf_names_file`, `test_rejected_key_message` (validador de chave dublê), `test_network_failure_message`, `test_checks_run_in_registration_order`, `test_startup_within_ten_seconds`.
 
 **`test_cli_check.py`:** `test_check_succeeds_in_fake_mode` (código 0, linhas da §5), `test_check_without_key_exits_1`, `test_check_with_removed_csv_exits_1`, `test_check_with_latin1_csv_exits_1`, `test_check_invalid_reference_date_exits_1`, `test_key_never_in_outputs` (chave sentinela ausente de stdout, stderr e log, inteira e em trechos de 6 caracteres), `test_output_is_utf8`.
 
