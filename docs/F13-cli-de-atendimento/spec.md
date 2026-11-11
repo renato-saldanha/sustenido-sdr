@@ -130,7 +130,7 @@ graph TD
 | 13 | Data da geração | `Gerada em: dd/mm/aaaa HH:MM`, pelo relógio do sistema do F01 no fuso da loja (`SystemClock`), e não pela data de referência | Partial PRD specifications |
 | 14 | Turno de instabilidade | Exibido e gravado na transcrição como foi exibido; o F05 não o grava no histórico, e a diferença fica documentada (o F14 confere exemplos sem instabilidade) | Partial PRD specifications |
 | 15 | Ctrl+C durante a espera | Despedida e código 0; o turno interrompido não é exibido nem gravado na transcrição | Partial PRD specifications |
-| 16 | Erro inesperado no laço | Vai para a última linha de defesa do `main` (mensagem genérica do F01 e código 1), com o detalhe só no log | Multiple conflicting patterns in the codebase (padrão existente) |
+| 16 | Erro inesperado no laço | O `run` do chat faz o papel da última linha de defesa do `main` enquanto o log ainda vai para o arquivo: mensagem genérica do F01 no `stderr` e código 1, com o detalhe só no arquivo de log (revisto em 10-11-2026, etapa 1.54 do DEVLOG; antes, a pilha saía no terminal) | Multiple conflicting patterns in the codebase (padrão existente) |
 | 17 | Saída em UTF-8 | O `main` já reconfigura `stdout` e `stderr`; o `chat` reconfigura também o `stdin` | Technical decisions with a clear recommendation |
 | 18 | Superfície do contrato | Só `## CLI`: o F13 é um comando de terminal; o consumidor da transcrição (F14) está fora do fecho, e o critério de integração F13 → F14 é do F14 | Contract surface set ambiguous |
 | 19 | Testes no mesmo processo | A função do subcomando com a fábrica do agente substituível, `stdin` trocado por texto e `stdout`/`stderr` capturados; subprocesso só para a partida real em modo `fake` e para o UTF-8 sem `PYTHONIOENCODING` | Technical decisions with a clear recommendation |
@@ -221,7 +221,8 @@ sustenido-sdr chat [--session ID] [--save CAMINHO.md]
 | Gemini indisponível | `Morgana: ` + a mensagem de instabilidade do F05, sem reescrita; o laço continua |
 | `--save` sem gravação na abertura / durante a conversa | Código 1 antes da conversa / mensagem no `stderr` e a conversa segue |
 | Ctrl+C no prompt ou na espera; fim da entrada | Despedida, código 0, sem rastro de pilha |
-| Erro inesperado | Última linha de defesa do `main`: `Algo deu errado na inicialização. Veja o log.` e código 1 (detalhe só no log mascarado) |
+| Erro inesperado | `Algo deu errado na inicialização. Veja o log.` e código 1, com o detalhe só no arquivo de log (`CHAT_LOG_FILE`), mascarado |
+| `CHAT_LOG_FILE` que não pode ser aberto | `Configuração inválida em CHAT_LOG_FILE. Veja .env.example.` e código 1, antes de qualquer sessão |
 
 ## 6. Data Model
 

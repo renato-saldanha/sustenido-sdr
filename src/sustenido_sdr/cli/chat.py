@@ -14,19 +14,23 @@ only the conversation and the error messages (F13 spec §3, decision revised on 
 from __future__ import annotations
 
 import argparse
+import logging
 import sys
 from collections.abc import Callable
 from typing import TYPE_CHECKING, Any, TextIO
 
 from sustenido_sdr.cli.transcript import Transcript, TranscriptWriteError
 from sustenido_sdr.clock import SystemClock
-from sustenido_sdr.config import ConfigError, Settings, load_settings
+from sustenido_sdr.config import INVALID_VARIABLE_MESSAGE, ConfigError, Settings, load_settings
 from sustenido_sdr.logging import configure_logging
-from sustenido_sdr.startup import StartupError
+from sustenido_sdr.startup import UNEXPECTED_ERROR_MESSAGE, StartupError
 
 if TYPE_CHECKING:
     from sustenido_sdr.agent import Agent, AgentReply
 
+logger = logging.getLogger(__name__)
+
+LOG_FILE_VARIABLE = "CHAT_LOG_FILE"
 EXIT_OK = 0
 EXIT_FAILURE = 1
 EXIT_SESSION_NOT_FOUND = 2
@@ -171,10 +175,19 @@ def run(args: argparse.Namespace, *, agent_factory: AgentFactory | None = None) 
         settings = load_settings()
     except ConfigError as error:
         return _fail(error.message)
-    log_file = _open_log_file(settings)
+    try:
+        log_file = _open_log_file(settings)
+    except OSError:
+        # A path that cannot be opened is a setting problem, told like the others (F13 spec §5).
+        return _fail(INVALID_VARIABLE_MESSAGE.format(name=LOG_FILE_VARIABLE))
     configure_logging(settings, stream=log_file)
     try:
         return _run_chat(args, settings, agent_factory)
+    except Exception:
+        # The last line of defence of `main`, taken here while the log still goes to the file, so
+        # the stack stays out of the terminal (F13 spec §3, rows "Log" and 16).
+        logger.exception("Unexpected error in the chat")
+        return _fail(UNEXPECTED_ERROR_MESSAGE)
     finally:
         # Back to stderr before closing, so no later line is written to a closed file.
         configure_logging(settings)

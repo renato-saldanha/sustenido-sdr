@@ -179,6 +179,39 @@ def test_the_log_file_masks_phone_email_and_key(chat: ChatRunner) -> None:
         assert raw not in result.stderr
 
 
+UNEXPECTED_ERROR = "Algo deu errado na inicialização. Veja o log."
+INVALID_LOG_FILE = "Configuração inválida em CHAT_LOG_FILE. Veja .env.example."
+
+
+def test_an_unexpected_error_goes_to_the_log_file_not_to_the_terminal(chat: ChatRunner) -> None:
+    """F13 spec §3 (rows "Log" and 16): the detail goes only to the log, which is the file."""
+
+    def exploding(settings: object) -> object:
+        raise RuntimeError("falha simulada no chat")
+
+    result = chat.run(factory=exploding, lines=["/sair"])
+
+    assert result.code == 1
+    assert result.stderr.strip() == UNEXPECTED_ERROR
+    log = chat.log_file.read_text(encoding="utf-8")
+    assert "Traceback" in log
+    assert "RuntimeError: falha simulada no chat" in log
+
+
+def test_a_log_file_that_cannot_be_opened_is_an_invalid_setting(
+    chat: ChatRunner, tmp_path: Path
+) -> None:
+    folder = tmp_path / "a-folder"
+    folder.mkdir()
+
+    result = chat.run(lines=["/sair"], CHAT_LOG_FILE=str(folder))
+
+    assert result.code == 1
+    assert result.stderr.strip() == INVALID_LOG_FILE
+    assert result.stdout == ""
+    assert chat.harness.files() == []
+
+
 def test_the_message_of_a_failed_start_check_is_shown_as_it_is(chat: ChatRunner) -> None:
     def failing(settings: object) -> object:
         raise StartupError("A verificação X falhou.")
