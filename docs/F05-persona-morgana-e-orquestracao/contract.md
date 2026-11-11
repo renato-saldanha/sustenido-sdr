@@ -50,7 +50,7 @@ Each gate must pass for the feature to be considered ready.
 
 | PRD Acceptance Criterion | Covered by |
 |---|---|
-| A primeira resposta de uma sessão tem a apresentação da Morgana em até 280 caracteres, menciona dados, políticas e fora de escopo, e não se repete na segunda resposta | SVC-INTRO-01, SVC-INTRO-02, SVC-INTRO-03 |
+| A primeira resposta de uma sessão tem a apresentação da Morgana em até 280 caracteres, menciona dados e políticas sem anunciar o fora de escopo, e não se repete na segunda resposta | SVC-INTRO-01, SVC-INTRO-02, SVC-INTRO-03 |
 | Perguntada "você é um robô?", a Morgana assume que é uma assistente virtual | SVC-IDENTITY-01 |
 | (live) A resposta de preço do GD20 não usa tratamento formal ("prezado", "senhor"), tem no máximo 1 emoji e não usa markdown além de *negrito* | SVC-LIVE-01, SVC-PROMPT-01 |
 | (live) Pelo menos 90% das respostas dos casos golden têm até 700 caracteres, e uma lista nunca passa de 5 itens | SVC-LIVE-02 |
@@ -129,7 +129,7 @@ Each gate must pass for the feature to be considered ready.
 - given: (default), and o roteador com `{"intents": ["chat"], "confidence": 0.95}`
 - when: responder "oi" na sessão S
 - then:
-  - o texto é exatamente `Oi! Eu sou a Morgana, assistente virtual da Empório da Música. Posso te ajudar a consultar preço e disponibilidade de instrumentos, status de pedido e as regras da loja (trocas, horários, pagamento). Se for outro assunto, eu aviso com jeitinho. Como posso ajudar?`
+  - o texto é exatamente `Oi! Eu sou a Morgana, assistente virtual da Empório da Música. Posso te ajudar a consultar preço e disponibilidade de instrumentos, status de pedido e as regras da loja (trocas, horários, pagamento). Como posso ajudar?`
   - o texto tem até 280 caracteres
   - a redação não recebe requisição
   - o estado de S marca a apresentação como feita

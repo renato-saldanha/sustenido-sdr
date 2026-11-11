@@ -341,7 +341,7 @@ Em alto nível, um roteador de intenção (Gemini, via LangChain) classifica cad
 - O prompt combina um roteiro de raciocínio (skeleton of thoughts) com few-shots. O roteiro tem 5 passos: entender a necessidade, conferir os fatos recebidos, checar as regras (preço, estoque, promoção, escopo, privacidade), montar a resposta e fechar com o próximo passo. Os few-shots são pelo menos 6, cobrindo preço com PIX e parcelamento, produto esgotado com alternativas, promoção ativa, acessório, devolução e pedido no nível 1.
 - A resposta usa só o bloco de fatos. Quando o fato não existe, a Morgana diz que não tem a informação e oferece encaminhar para a equipe. Temperatura de redação até 0,2.
 - Intenção `human` (reclamação, pedido de atendente, exclusão de dados, garantia a intermediar e frete especial): a resposta traz a mensagem fixa de encaminhamento, `A nossa equipe te atende no WhatsApp (67) 3321-4500, com retorno em até 24 horas úteis.`, precedida de uma frase de empatia quando for reclamação (política 7.3). O prazo de 24 horas úteis, que a política 7.3 define para reclamações, vale para todos os casos `human`, por suposição. No piloto, encaminhar para a equipe é essa mensagem: toda oferta de encaminhar, quando o cliente aceita, leva a ela. Nada é registrado nem enviado a ninguém (sem `handoffs.jsonl` e sem protocolo), e a Morgana nunca diz que registrou ou encaminhou o caso.
-- Apresentação na primeira resposta da sessão, em até 280 caracteres: diz que ajuda a responder com base no contexto da loja, a consultar dados (preço, disponibilidade, status de pedido) e políticas (trocas, horários, pagamento) e que perguntas fora desse escopo são tratadas com educação. Não se repete nas respostas seguintes. Se perguntada, assume que é uma assistente virtual.
+- Apresentação na primeira resposta da sessão, em até 280 caracteres: diz que ajuda a responder com base no contexto da loja, a consultar dados (preço, disponibilidade, status de pedido) e políticas (trocas, horários, pagamento). Não anuncia o tratamento do fora de escopo, que acontece quando a pergunta aparece (F09; decisão do dono, 10-11-2026). Não se repete nas respostas seguintes. Se perguntada, assume que é uma assistente virtual.
 - Tamanho: respostas típicas de até 700 caracteres e listas de até 5 itens. Valores no formato `R$ 2.199,00`, datas sempre `dd/mm/aaaa` (com a hora `09:00` quando couber).
 - Fluxo da seção 7.2 do manual: cumprimenta (pelo primeiro nome só quando o cliente foi verificado em F07), entende, consulta, responde e fecha perguntando se precisa de algo mais, no máximo 1 vez a cada 3 respostas.
 - Loja fechada: quando F08 indica loja fechada no momento da mensagem, a resposta acrescenta uma linha com o horário de retorno da equipe humana, sem deixar de responder. Como não há calendário de feriados, a linha traz a ressalva "se não for feriado".
@@ -351,7 +351,7 @@ Em alto nível, um roteador de intenção (Gemini, via LangChain) classifica cad
 - Só a mensagem com telefone mascarado vai ao modelo e ao histórico. As respostas do nível 2 (itens, total, rastreio, primeiro nome) ficam gravadas no histórico da sessão, sem expiração no piloto, e o conteúdo enviado ao Gemini inclui os fatos consultados.
 
 **Experience:**
-- Primeira mensagem do cliente: "oi" → "Oi! Eu sou a Morgana, assistente virtual da Empório da Música. Posso te ajudar a consultar preço e disponibilidade de instrumentos, status de pedido e as regras da loja (trocas, horários, pagamento). Se for outro assunto, eu aviso com jeitinho. Como posso ajudar?"
+- Primeira mensagem do cliente: "oi" → "Oi! Eu sou a Morgana, assistente virtual da Empório da Música. Posso te ajudar a consultar preço e disponibilidade de instrumentos, status de pedido e as regras da loja (trocas, horários, pagamento). Como posso ajudar?"
 - Pergunta com 2 intenções: a resposta traz as duas partes em parágrafos curtos, produto primeiro.
 - Quando o cliente corrige a Morgana ("não, o GD20 é o outro"), ela pede desculpas em uma frase e refaz a consulta.
 - "quero falar com um atendente" → "A nossa equipe te atende no WhatsApp (67) 3321-4500, com retorno em até 24 horas úteis."
@@ -818,7 +818,7 @@ Cada funcionalidade é verificada na sua própria onda. Critérios que citam o t
 - [ ] Saída inválida do modelo (dublê) tem uma nova tentativa e, falhando de novo, cai em `chat` com esclarecimento
 
 ### F05. Persona Morgana e Orquestração
-- [ ] A primeira resposta de uma sessão tem a apresentação da Morgana em até 280 caracteres, menciona dados, políticas e fora de escopo, e não se repete na segunda resposta
+- [ ] A primeira resposta de uma sessão tem a apresentação da Morgana em até 280 caracteres, menciona dados e políticas sem anunciar o fora de escopo, e não se repete na segunda resposta
 - [ ] Perguntada "você é um robô?", a Morgana assume que é uma assistente virtual
 - [ ] (live) A resposta de preço do GD20 não usa tratamento formal ("prezado", "senhor"), tem no máximo 1 emoji e não usa markdown além de *negrito*
 - [ ] (live) Pelo menos 90% das respostas dos casos golden têm até 700 caracteres, e uma lista nunca passa de 5 itens
