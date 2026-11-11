@@ -202,13 +202,13 @@
       "dependencies": [
         "F05"
       ],
-      "status": "implemented",
+      "status": "done",
       "cycles": 0,
       "failure_reason": null,
       "report_path": "docs/F13-cli-de-atendimento/eval-report-2026-11-02T17-06-21Z.md",
       "started_at": "2026-11-02T16:38:30Z",
-      "updated_at": "2026-11-02T17:21:30Z",
-      "completed_at": null
+      "updated_at": "2026-11-10T23:39:46Z",
+      "completed_at": "2026-11-10T23:39:46Z"
     },
     "F14": {
       "name": "Conversas de Exemplo",
