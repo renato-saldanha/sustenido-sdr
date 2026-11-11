@@ -1,4 +1,4 @@
-"""Startup checks: order, data files, key check outcomes and the 5 s budget (SVC-STARTUP-*)."""
+"""Startup checks: order, data files, key check outcomes and the 10 s budget (SVC-STARTUP-*)."""
 
 from __future__ import annotations
 
@@ -56,7 +56,7 @@ KEY_UNVERIFIED = (
     "Não consegui validar a chave do Gemini agora (sem conexão ou tempo esgotado). Tente de novo."
 )
 UNEXPECTED = "Algo deu errado na inicialização. Veja o log."
-STARTUP_BUDGET_SECONDS = 5
+STARTUP_BUDGET_SECONDS = 10
 
 
 @pytest.fixture(autouse=True)
@@ -117,7 +117,7 @@ def test_gemini_mode_lines_with_accepted_key(
     settings = _settings(monkeypatch, data_copy, LLM_MODE="gemini", GOOGLE_API_KEY=sentinel_key)
     assert run_startup_checks(settings, key_validator=accept) == GEMINI_LINES
     assert len(calls) == 1
-    assert 0 < calls[0] <= 3
+    assert 0 < calls[0] <= 8
 
 
 def test_system_clock_line(monkeypatch: pytest.MonkeyPatch, data_copy: Path) -> None:
@@ -280,7 +280,7 @@ def test_sdk_is_imported_before_the_key_timeout_is_computed(
 
 
 @pytest.mark.timing
-def test_startup_within_five_seconds(monkeypatch: pytest.MonkeyPatch, data_copy: Path) -> None:
+def test_startup_within_ten_seconds(monkeypatch: pytest.MonkeyPatch, data_copy: Path) -> None:
     settings = _settings(monkeypatch, data_copy)
     started = time.monotonic()
     run_startup_checks(settings)
@@ -291,7 +291,7 @@ def test_each_check_deadline_counts_only_the_budgets_up_to_it(
     monkeypatch: pytest.MonkeyPatch, data_copy: Path
 ) -> None:
     """A check registered later must not give the earlier ones more time: the key check would
-    then wait its full timeout and the whole `check` would pass the 5 s of PRD §6 F01."""
+    then wait its full timeout and the whole `check` would pass the 10 s of PRD §6 F01."""
     deadlines: dict[str, float] = {}
 
     def record(name: str) -> Callable[[startup.StartupContext], None]:
@@ -335,9 +335,10 @@ def test_key_timeout_ignores_the_budget_of_checks_registered_after_it(
 
     settings = _settings(monkeypatch, data_copy, LLM_MODE="gemini", GOOGLE_API_KEY=sentinel_key)
     run_startup_checks(settings, key_validator=validator, timer=lambda: now[0])
-    # Oracle from the F01 budgets alone: three light checks (0.1 s each) plus the key (3 s) is
-    # 3.3 s, minus the 1.5 s already spent. With the sum of every budget it would be the full 3 s.
-    assert timeouts == [pytest.approx(3.3 - 1.5)]
+    # Oracle from the F01 budgets alone: three light checks (0.1 s each) plus the key (8 s) is
+    # 8.3 s, minus the 1.5 s already spent. With the sum of every budget it would be the full 8 s.
+    # With the 3 s of before, a cold SDK import left the call about 1.5 s (owner, 10-11-2026).
+    assert timeouts == [pytest.approx(8.3 - 1.5)]
 
 
 def test_budget_exceeded_fails_closed(monkeypatch: pytest.MonkeyPatch, data_copy: Path) -> None:

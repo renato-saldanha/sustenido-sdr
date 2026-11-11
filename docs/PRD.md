@@ -218,7 +218,7 @@ Em alto nível, um roteador de intenção (Gemini, via LangChain) classifica cad
 - **Identificadores de código em inglês** (pacotes, funções, campos da API, valores de enumeração, nomes de arquivo gerados e flags da CLI), conforme o CLAUDE.md. Só o texto exibido ao cliente está em português do Brasil.
 - Configuração por `.env`: `GOOGLE_API_KEY` (obrigatória no modo `gemini`), ID dos modelos de chat e de embeddings, `LLM_MODE` (`gemini`, padrão, ou `fake`), `REFERENCE_DATE` (opcional, ISO 8601), diretório do histórico (padrão `.history`), limites de taxa e host/porta da API (padrão `127.0.0.1:8000`). O `.env.example` traz `GOOGLE_API_KEY` sem valor e as demais variáveis comentadas com o valor padrão.
 - Provedores injetáveis: no modo `fake`, o chat e os embeddings são dublês determinísticos, e a aplicação inteira roda sem chave e sem rede. É o que permite a camada de testes sem LLM.
-- Validação na partida em até 5 s: chave presente (modo `gemini`), 6 CSVs e o PDF de políticas existentes e legíveis em UTF-8. Qualquer falha encerra o processo com código 1 e mensagem em português.
+- Validação na partida em até 10 s (5 s até 10-11-2026; decisão do dono, porque o import do SDK dentro do prazo deixava a validação da chave sem tempo com a máquina fria): chave presente (modo `gemini`), 6 CSVs e o PDF de políticas existentes e legíveis em UTF-8. Qualquer falha encerra o processo com código 1 e mensagem em português.
 - A chave nunca aparece em log, exceção, resposta ou saída de terminal, nem parcialmente.
 - Relógio único para toda a aplicação. `REFERENCE_DATE` com data e hora fixa o relógio. Só com data, assume 10:00 do dia. Sem a variável, usa o relógio do sistema no fuso America/Campo_Grande.
 - Contrato de fatos: cada fato tem tipo (`price`, `stock`, `promotion`, `deadline`, `percent`, `date`, `time`, `contact`, `order_status`, `tracking`, `name`, `policy`, `protocol`), valor exato, rótulo e origem (arquivo/linha ou seção do manual). A lista de valores permitidos é o conjunto das formas canônicas desses valores (por exemplo, `R$ 2.199,00`, `12x`, `7 dias`).
@@ -587,7 +587,7 @@ Em alto nível, um roteador de intenção (Gemini, via LangChain) classifica cad
 **Capabilities:**
 - A CLI chama o agente (o pipeline de F05) no mesmo processo, sem HTTP: não precisa de API no ar.
 - Comando único: abre o chat com `--session <id>` (opcional) e `--save <caminho.md>` (opcional).
-- Ao abrir, monta o agente com a mesma partida da aplicação (verificações de F01 em até 5 s, dados e índices em até 30 s). Uma falha mostra a mensagem da verificação que falhou (por exemplo, `Faltou definir GOOGLE_API_KEY no arquivo .env (veja .env.example).`) e sai com código 1.
+- Ao abrir, monta o agente com a mesma partida da aplicação (verificações de F01 em até 10 s, dados e índices em até 30 s). Uma falha mostra a mensagem da verificação que falhou (por exemplo, `Faltou definir GOOGLE_API_KEY no arquivo .env (veja .env.example).`) e sai com código 1.
 - Sem `--session`, abre uma sessão nova pelo pipeline de F05 (ID emitido por F11) e mostra `Sessão: <id> (use --session <id> para retomar)`. Com `--session` desconhecido, mostra `Não encontrei essa conversa.` e sai com código 2.
 - Comandos: `/novo` (nova sessão), `/sair` (encerra, também Ctrl+C e Ctrl+D) e `/ajuda`.
 - Enquanto espera a resposta, mostra `Morgana está digitando...`. A espera é limitada pelo prazo de 45 s por mensagem de F05.

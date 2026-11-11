@@ -20,15 +20,17 @@ from sustenido_sdr.logging import register_secret
 
 logger = logging.getLogger(__name__)
 
-# Validation must finish in 5 s of wall clock (PRD §6 F01; .claude/rules/limites-criticos.md).
+# Validation must finish in 10 s of wall clock (PRD §6 F01; .claude/rules/limites-criticos.md).
 # The clock below starts after the interpreter and the CLI imports (~0.5 s) and the process takes
 # ~0.5 s to exit after a failure, and the key check can overshoot its budget by ~0.15 s (measured
-# with an SDK that never gets an answer). So the F01 budgets add up to 3.4 s, not to the 5 s;
+# with an SDK that never gets an answer). So the F01 budgets add up to 8.4 s, not to the 10 s;
 # checks added later extend the total with their own budget. Each check only sees the budgets
-# registered up to itself: the key check sees 3.3 s, and the clock check, registered after it,
-# completes the 3.4 s of the total.
+# registered up to itself: the key check sees 8.3 s, and the clock check, registered after it,
+# completes the 8.4 s of the total. The SDK import (1.6 to 1.9 s warm, more on a cold machine)
+# comes off the key check's time: with the 3 s of before, the call was left about 1.5 s, and the
+# owner's first run on 10-11-2026 failed on a cold start; 8 s leave it about 6 s.
 LIGHT_CHECK_BUDGET_SECONDS = 0.1
-KEY_CHECK_BUDGET_SECONDS = 3.0
+KEY_CHECK_BUDGET_SECONDS = 8.0
 PDF_MAGIC = b"%PDF-"
 UNICODE_REPLACEMENT_CHARACTER = "�"
 

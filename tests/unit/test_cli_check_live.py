@@ -10,7 +10,7 @@ from tests.conftest import REAL_GOOGLE_API_KEY, leaks_secret, run_cli, run_cli_s
 
 pytestmark = pytest.mark.live
 
-MAX_SECONDS = 5
+MAX_SECONDS = 10
 # The 5 s of the F01 cover its own checks, up to the clock line; the checks after it have budgets
 # of their own: data 5 s (F02 spec §5), manual 3 s and index 20 s (F03 spec §3) and the product
 # index 2 s (F06 spec §3).

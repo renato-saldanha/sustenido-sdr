@@ -251,7 +251,7 @@ Each gate must pass for the feature to be considered ready.
   - stdout traz `Chave do Gemini: definida` e `Chave do Gemini: aceita`
   - stdout termina com `Inicialização concluída.`
   - o valor da chave não aparece em stdout nem em stderr
-  - a execução termina em até 5 segundos
+  - a execução termina em até 10 segundos (eram 5 até 10-11-2026; PRD §6 F01)
 - notes: live; exige uma chave válida e rede
 
 #### `CLI-CHECK-03` — chave ausente no modo gemini
