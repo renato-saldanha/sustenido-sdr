@@ -19,6 +19,9 @@ __pycache__/
 *.sqlite3
 .history/
 
+# Log do chat (F13)
+.logs/
+
 # Relatórios da avaliação (F15)
 eval/reports/
 

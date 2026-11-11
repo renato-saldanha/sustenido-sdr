@@ -37,6 +37,8 @@ DEFAULT_CHAT_MODEL = "gemini-3.5-flash-lite"
 DEFAULT_EMBEDDING_MODEL = "gemini-embedding-001"
 DEFAULT_DATA_DIR = Path("data")
 DEFAULT_HISTORY_DIR = Path(".history")
+# Outside the history folder: a rejected session ID must leave it without any file (Regra 15).
+DEFAULT_CHAT_LOG_FILE = Path(".logs/chat.log")
 DEFAULT_API_HOST = "127.0.0.1"
 DEFAULT_API_PORT = 8000
 MAX_TCP_PORT = 65535
@@ -122,15 +124,16 @@ class Settings(BaseSettings):
     rate_limit_session_per_minute: int = Field(default=DEFAULT_RATE_LIMIT_SESSION_PER_MINUTE, ge=1)
     rate_limit_ip_per_minute: int = Field(default=DEFAULT_RATE_LIMIT_IP_PER_MINUTE, ge=1)
     log_level: LogLevel = LogLevel.INFO
+    chat_log_file: Path = DEFAULT_CHAT_LOG_FILE
     policy_min_similarity: float = Field(
         default=DEFAULT_POLICY_MIN_SIMILARITY, ge=0.0, le=1.0, allow_inf_nan=False
     )
 
-    @field_validator("data_dir", "history_dir", mode="before")
+    @field_validator("data_dir", "history_dir", "chat_log_file", mode="before")
     @classmethod
     def _blank_directory_is_the_default(cls, value: object, info: ValidationInfo) -> object:
         # An empty `DATA_DIR=` would become `.`, the repository root, and a blank `HISTORY_DIR=`
-        # would write session history there.
+        # would write session history there; a blank `CHAT_LOG_FILE=` would be a directory.
         if isinstance(value, str) and not value.strip():
             return cls.model_fields[str(info.field_name)].default
         return value

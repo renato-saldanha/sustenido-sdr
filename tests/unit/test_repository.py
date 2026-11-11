@@ -27,6 +27,7 @@ EXPECTED_DEFAULTS = {
     "RATE_LIMIT_SESSION_PER_MINUTE": "20",
     "RATE_LIMIT_IP_PER_MINUTE": "60",
     "LOG_LEVEL": "INFO",
+    "CHAT_LOG_FILE": ".logs/chat.log",
     "POLICY_MIN_SIMILARITY": "0.69",
 }
 
@@ -71,6 +72,10 @@ def test_env_example_and_lockfile_are_tracked() -> None:
 
 def test_eval_reports_is_gitignored() -> None:
     assert _git("check-ignore", "-q", "eval/reports/x").returncode == 0
+
+
+def test_chat_log_is_gitignored() -> None:
+    assert _git("check-ignore", "-q", ".logs/chat.log").returncode == 0
 
 
 def test_env_example_has_empty_key_and_commented_defaults() -> None:

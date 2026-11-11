@@ -43,6 +43,10 @@ def test_chat_starts_for_real_without_api(tmp_path: Path, data_copy: Path) -> No
         f"{session_id}.state.json",
     ]
     assert "Traceback" not in result.stderr
+    # The log goes to the default file (relative to the working directory), not to the terminal.
+    assert result.stderr == ""
+    default_log = tmp_path / ".logs" / "chat.log"
+    assert "WARNING sustenido_sdr.data.quality" in default_log.read_text(encoding="utf-8")
 
 
 def test_chat_output_and_input_are_utf8(tmp_path: Path, data_copy: Path) -> None:

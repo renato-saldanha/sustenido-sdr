@@ -232,6 +232,7 @@ Não há banco de dados. Os modelos são a configuração e o contrato de fatos.
 | `RATE_LIMIT_SESSION_PER_MINUTE` | `rate_limit_session_per_minute` | `int` | `20` | ≥ 1 |
 | `RATE_LIMIT_IP_PER_MINUTE` | `rate_limit_ip_per_minute` | `int` | `60` | ≥ 1 |
 | `LOG_LEVEL` | `log_level` | enum `DEBUG`, `INFO`, `WARNING`, `ERROR` | `INFO` | Só esses valores |
+| `CHAT_LOG_FILE` | `chat_log_file` | caminho | `.logs/chat.log` | Vazio vira o padrão; arquivo do log do `chat` (F13), fora do `HISTORY_DIR` (acrescentado em 10-11-2026, etapa 1.54 do DEVLOG) |
 
 Arquivos de dados derivados de `data_dir`: `desafio_tecnico_ai_eng - products.csv`, `... - categories.csv`, `... - promotions.csv`, `... - customers.csv`, `... - orders.csv`, `... - order_items.csv` e `políticas_da_loja.pdf`.
 

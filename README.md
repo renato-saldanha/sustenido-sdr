@@ -54,7 +54,7 @@ uv run sustenido-sdr chat --session k3f9a2x7qm   # resume a session ID the chat 
 uv run sustenido-sdr chat --save conversa.md     # write the transcript, rewritten after every turn
 ```
 
-The chat prints the session ID, `Você: ` is your line and `Morgana: ` the reply. `/novo` opens a new session, `/sair` quits (so do Ctrl+C and Ctrl+D; in the Windows console, Ctrl+Z and Enter) and `/ajuda` lists the commands. `--session` accepts only an ID the application issued; anything else prints `Não encontrei essa conversa.`, exits with code 2 and creates no file. The `--save` transcript keeps the phone number masked. Logs go to stderr, so `LOG_LEVEL=ERROR` leaves only the conversation. For a scripted run: `printf 'oi\n/sair\n' | LLM_MODE=fake LOG_LEVEL=ERROR HISTORY_DIR="$(mktemp -d)" uv run sustenido-sdr chat`.
+The chat prints the session ID, `Você: ` is your line and `Morgana: ` the reply. `/novo` opens a new session, `/sair` quits (so do Ctrl+C and Ctrl+D; in the Windows console, Ctrl+Z and Enter) and `/ajuda` lists the commands. `--session` accepts only an ID the application issued; anything else prints `Não encontrei essa conversa.`, exits with code 2 and creates no file. The `--save` transcript keeps the phone number masked. While the chat runs, its log (masked like every log line) is appended to `.logs/chat.log` (`CHAT_LOG_FILE`), so the terminal shows only the conversation and the error messages. For a scripted run: `printf 'oi\n/sair\n' | LLM_MODE=fake HISTORY_DIR="$(mktemp -d)" uv run sustenido-sdr chat`.
 
 | Variable | Default | Purpose |
 |---|---|---|
@@ -66,6 +66,7 @@ The chat prints the session ID, `Você: ` is your line and `Morgana: ` the reply
 | `POLICY_MIN_SIMILARITY` | `0.69` | minimum similarity for a manual section to be returned |
 | `HISTORY_DIR`, `DATA_DIR` | `.history`, `data` | where sessions are written, and where the data is read from |
 | `LOG_LEVEL` | `INFO` | `DEBUG`, `INFO`, `WARNING` or `ERROR` |
+| `CHAT_LOG_FILE` | `.logs/chat.log` | where `chat` writes its log; `check` keeps logging to stderr |
 
 `.env.example` also lists `API_HOST`, `API_PORT`, `MESSAGE_MAX_CHARS` and `RATE_LIMIT_*`. They belong to the optional HTTP API, which I did not build: the settings still load and validate them, but no feature uses them.
 
