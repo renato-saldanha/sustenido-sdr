@@ -44,7 +44,7 @@ Manda o que as fontes pedem, pelo caminho mais simples. Vale para código, teste
 
 ## Requisitos do agente
 
-- **Persona Morgana**, atendente da Empório da Música, alinhada à loja: tom "informal mas profissional", como um amigo que entende de música (política 7.1). O prompt combina roteiro de raciocínio (skeleton of thoughts) com few-shots. Ela se apresenta dizendo que ajuda a responder mensagens com base no contexto da loja, consultar dados (preço, disponibilidade, status de pedido) e políticas (regras de troca, horários, formas de pagamento), e que trata perguntas fora de escopo de forma educada e leve.
+- **Persona Morgana**, atendente da Empório da Música, alinhada à loja: tom "informal mas profissional", como um amigo que entende de música (política 7.1). O prompt combina roteiro de raciocínio (skeleton of thoughts) com few-shots. Ela se apresenta dizendo que ajuda a responder mensagens com base no contexto da loja, consultar dados (preço, disponibilidade, status de pedido) e políticas (regras de troca, horários, formas de pagamento). O fora de escopo é tratado de forma educada e leve quando aparece, sem anúncio na apresentação (decisão do dono, 10-11-2026).
 - **Saber o que consultar:** dados (disponibilidade, preço, status de pedido) vs. políticas (troca, horários, pagamento, frete, garantia).
 - **Escopo:** a loja vende *somente instrumentos musicais*. Acessórios (cordas, palhetas, cabos, cases, pedais, amplificadores) devem ser redirecionados com educação (política 7.1).
 - Nunca informar preço, estoque ou prazo sem consultar os dados; nunca prometer desconto que não está vigente (políticas 7.1 e 7.3).
