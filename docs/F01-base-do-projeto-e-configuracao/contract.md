@@ -251,7 +251,7 @@ Each gate must pass for the feature to be considered ready.
   - stdout traz `Chave do Gemini: definida` e `Chave do Gemini: aceita`
   - stdout termina com `Inicialização concluída.`
   - o valor da chave não aparece em stdout nem em stderr
-  - a execução termina em até 5 segundos
+  - a execução termina em até 10 segundos (eram 5 até 10-11-2026; PRD §6 F01)
 - notes: live; exige uma chave válida e rede
 
 #### `CLI-CHECK-03` — chave ausente no modo gemini
@@ -341,7 +341,7 @@ Each gate must pass for the feature to be considered ready.
 - when: ler o `.env.example`
 - then:
   - há uma linha `GOOGLE_API_KEY=` sem valor
-  - cada uma das outras 11 variáveis com valor padrão aparece comentada com esse valor (por exemplo, `# LLM_MODE=gemini` e `# API_PORT=8000`)
+  - cada uma das outras 13 variáveis com valor padrão aparece comentada com esse valor (por exemplo, `# LLM_MODE=gemini` e `# API_PORT=8000`)
   - `REFERENCE_DATE`, que não tem padrão, aparece comentada e sem valor
   - não há nenhum valor de chave no arquivo
 

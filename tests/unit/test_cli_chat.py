@@ -7,6 +7,7 @@ tests that need a real subprocess are in `test_cli_chat_subprocess.py`.
 
 from __future__ import annotations
 
+import logging
 import re
 import shutil
 from pathlib import Path
@@ -138,6 +139,76 @@ def test_a_data_check_that_fails_exits_1_with_its_message(
     assert result.code == 1
     assert DATA_MISSING in result.stderr
     assert "Sessão:" not in result.stdout
+    assert chat.harness.files() == []
+
+
+def test_the_log_goes_to_the_log_file_and_the_terminal_shows_only_the_chat(
+    chat: ChatRunner, isolated_startup: None
+) -> None:
+    # Owner's test (10-11-2026): the start warnings and the INFO lines interrupted the chat.
+    result = chat.run_real()
+
+    assert result.code == 0
+    assert result.stderr == ""
+    assert "Data quality" not in result.stdout
+    log = chat.log_file.read_text(encoding="utf-8")
+    assert "WARNING sustenido_sdr.data.quality" in log
+
+
+SENTINEL_KEY = "chave-sentinela-0000000000000000"
+RAW_PHONE = "(67) 99999-0123"
+RAW_EMAIL = "fulano.teste@exemplo.com"
+
+
+def test_the_log_file_masks_phone_email_and_key(chat: ChatRunner) -> None:
+    """Zona vermelha (Regras 10, 11 and 14): the file gets the same masked lines as the terminal."""
+
+    def logging_factory(settings: object) -> object:
+        logging.getLogger("tests.chat").warning(
+            "phone %s email %s key %s", RAW_PHONE, RAW_EMAIL, SENTINEL_KEY
+        )
+        return chat.harness.agent
+
+    result = chat.run(factory=logging_factory, lines=["/sair"], GOOGLE_API_KEY=SENTINEL_KEY)
+
+    assert result.code == 0
+    log = chat.log_file.read_text(encoding="utf-8")
+    assert "phone (67) *****-0123 email f***@exemplo.com key ***" in log
+    for raw in ("99999-0123", RAW_EMAIL, SENTINEL_KEY):
+        assert raw not in log
+        assert raw not in result.stderr
+
+
+UNEXPECTED_ERROR = "Algo deu errado na inicialização. Veja o log."
+INVALID_LOG_FILE = "Configuração inválida em CHAT_LOG_FILE. Veja .env.example."
+
+
+def test_an_unexpected_error_goes_to_the_log_file_not_to_the_terminal(chat: ChatRunner) -> None:
+    """F13 spec §3 (rows "Log" and 16): the detail goes only to the log, which is the file."""
+
+    def exploding(settings: object) -> object:
+        raise RuntimeError("falha simulada no chat")
+
+    result = chat.run(factory=exploding, lines=["/sair"])
+
+    assert result.code == 1
+    assert result.stderr.strip() == UNEXPECTED_ERROR
+    log = chat.log_file.read_text(encoding="utf-8")
+    assert "Traceback" in log
+    assert "RuntimeError: falha simulada no chat" in log
+
+
+def test_a_log_file_that_cannot_be_opened_is_an_invalid_setting(
+    chat: ChatRunner, tmp_path: Path
+) -> None:
+    folder = tmp_path / "a-folder"
+    folder.mkdir()
+
+    result = chat.run(lines=["/sair"], CHAT_LOG_FILE=str(folder))
+
+    assert result.code == 1
+    assert result.stderr.strip() == INVALID_LOG_FILE
+    assert result.stdout == ""
     assert chat.harness.files() == []
 
 

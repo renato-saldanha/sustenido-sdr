@@ -84,7 +84,7 @@ graph TD
 | ID recusado | `InvalidSessionIdError` e `SessionNotFoundError` dão a mesma mensagem e o código 2 | Mensagens diferentes | O PRD tem uma mensagem só; para quem digita, malformado e inexistente são o mesmo problema |
 | Transcrição | Módulo próprio que guarda os turnos em memória e reescreve o arquivo inteiro a cada turno (arquivo temporário na mesma pasta e troca atômica); cada sessão é uma seção | Acrescentar no fim do arquivo | Uma interrupção nunca deixa o arquivo pela metade, e o arquivo sempre bate com o que foi exibido |
 | O que vai para a transcrição | `AgentReply.customer_text` (mascarada pelo F04/F05) e `AgentReply.text`; os comandos não entram | A linha digitada | O telefone completo nunca vai para o disco (Regra 10), e a transcrição bate com o histórico do F11, que guarda a mesma mensagem mascarada |
-| Log | Mantém o `LOG_LEVEL` configurado; o log vai para o `stderr` e a conversa para o `stdout` | Silenciar o log no chat | Não muda a semântica da configuração do F01; para uma tela limpa, `LOG_LEVEL=WARNING` (README) |
+| Log | Mantém o `LOG_LEVEL` configurado; durante o chat, o log vai para o arquivo `CHAT_LOG_FILE` (padrão `.logs/chat.log`, acrescentado), a conversa para o `stdout` e as falhas para o `stderr` | Log no `stderr` (a decisão original, revista em 10-11-2026: no teste do dono, os avisos de qualidade e as linhas INFO apareciam no meio da conversa); silenciar o log; arquivo dentro do `HISTORY_DIR` (um ID recusado não pode deixar arquivo lá, Regra 15) | Decisão do dono (etapa 1.54 do DEVLOG); o log continua mascarado, porque a máscara vale na criação de cada registro |
 
 ### Convenções fixadas para o F13
 
@@ -130,7 +130,7 @@ graph TD
 | 13 | Data da geração | `Gerada em: dd/mm/aaaa HH:MM`, pelo relógio do sistema do F01 no fuso da loja (`SystemClock`), e não pela data de referência | Partial PRD specifications |
 | 14 | Turno de instabilidade | Exibido e gravado na transcrição como foi exibido; o F05 não o grava no histórico, e a diferença fica documentada (o F14 confere exemplos sem instabilidade) | Partial PRD specifications |
 | 15 | Ctrl+C durante a espera | Despedida e código 0; o turno interrompido não é exibido nem gravado na transcrição | Partial PRD specifications |
-| 16 | Erro inesperado no laço | Vai para a última linha de defesa do `main` (mensagem genérica do F01 e código 1), com o detalhe só no log | Multiple conflicting patterns in the codebase (padrão existente) |
+| 16 | Erro inesperado no laço | O `run` do chat faz o papel da última linha de defesa do `main` enquanto o log ainda vai para o arquivo: mensagem genérica do F01 no `stderr` e código 1, com o detalhe só no arquivo de log (revisto em 10-11-2026, etapa 1.54 do DEVLOG; antes, a pilha saía no terminal) | Multiple conflicting patterns in the codebase (padrão existente) |
 | 17 | Saída em UTF-8 | O `main` já reconfigura `stdout` e `stderr`; o `chat` reconfigura também o `stdin` | Technical decisions with a clear recommendation |
 | 18 | Superfície do contrato | Só `## CLI`: o F13 é um comando de terminal; o consumidor da transcrição (F14) está fora do fecho, e o critério de integração F13 → F14 é do F14 | Contract surface set ambiguous |
 | 19 | Testes no mesmo processo | A função do subcomando com a fábrica do agente substituível, `stdin` trocado por texto e `stdout`/`stderr` capturados; subprocesso só para a partida real em modo `fake` e para o UTF-8 sem `PYTHONIOENCODING` | Technical decisions with a clear recommendation |
@@ -160,7 +160,7 @@ graph TD
 | `tests/unit/test_cli_chat_transcript.py` | New | `--save` | Cabeçalho, turnos, reescrita a cada turno, máscara, caminho inválido |
 | `tests/unit/test_cli_chat_subprocess.py` | New | Partida real e UTF-8 | 2 subprocessos em modo `fake`, rede bloqueada, sem `PYTHONIOENCODING` |
 | `tests/conftest.py` | Modified | Helper do subprocesso | `run_cli` aceita a entrada padrão (bytes) |
-| `README.md`, `DEVLOG.md`, `CHECKLIST.md` | Modified | Documentação | Como rodar o chat (comandos, `--session`, `--save`, `LOG_LEVEL=WARNING` para tela limpa, Ctrl+Z no Windows), decisões e limitações |
+| `README.md`, `DEVLOG.md`, `CHECKLIST.md` | Modified | Documentação | Como rodar o chat (comandos, `--session`, `--save`, o log em `CHAT_LOG_FILE`, Ctrl+Z no Windows), decisões e limitações |
 
 ## 5. API Contracts
 
@@ -221,7 +221,8 @@ sustenido-sdr chat [--session ID] [--save CAMINHO.md]
 | Gemini indisponível | `Morgana: ` + a mensagem de instabilidade do F05, sem reescrita; o laço continua |
 | `--save` sem gravação na abertura / durante a conversa | Código 1 antes da conversa / mensagem no `stderr` e a conversa segue |
 | Ctrl+C no prompt ou na espera; fim da entrada | Despedida, código 0, sem rastro de pilha |
-| Erro inesperado | Última linha de defesa do `main`: `Algo deu errado na inicialização. Veja o log.` e código 1 (detalhe só no log mascarado) |
+| Erro inesperado | `Algo deu errado na inicialização. Veja o log.` e código 1, com o detalhe só no arquivo de log (`CHAT_LOG_FILE`), mascarado |
+| `CHAT_LOG_FILE` que não pode ser aberto | `Configuração inválida em CHAT_LOG_FILE. Veja .env.example.` e código 1, antes de qualquer sessão |
 
 ## 6. Data Model
 

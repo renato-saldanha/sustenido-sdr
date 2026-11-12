@@ -4,22 +4,22 @@
 
 - **Scenario:** On a Saturday afternoon, after closing time, a customer asks for the address and whether the store is open, then asks for guitar strings and for a football prediction.
 - **Reference date (`REFERENCE_DATE`):** `2026-11-07T14:00` (Saturday, 14:00, America/Campo_Grande)
-- **Session ID:** `zmvkb16bkx`
+- **Session ID:** `q517rvg054`
 - **Non-trivial:** Yes — applies the opening-hours rule to the reference date (the store is closed)
 - **How it was generated:** `uv run python scripts/generate_examples.py 04`, which sends the customer messages to `sustenido-sdr chat --save` with `LLM_MODE=gemini` and the reference date above. The transcript below is the file the CLI saved, unedited.
 
 # Conversa com a Morgana
 
-## Sessão zmvkb16bkx
+## Sessão q517rvg054
 
 - Data de referência (REFERENCE_DATE): 07/11/2026 14:00
-- Gerada em: 06/11/2026 14:37
+- Gerada em: 10/11/2026 20:22
 
 **Cliente:** Qual é o endereço da loja? Vocês estão abertos agora?
 
-**Morgana:** Oi! Eu sou a Morgana, assistente virtual da Empório da Música. Posso te ajudar a consultar preço e disponibilidade de instrumentos, status de pedido e as regras da loja (trocas, horários, pagamento). Se for outro assunto, eu aviso com jeitinho.
+**Morgana:** Oi! Eu sou a Morgana, assistente virtual da Empório da Música. Posso te ajudar a consultar preço e disponibilidade de instrumentos, status de pedido e as regras da loja (trocas, horários, pagamento).
 
-A nossa loja fica na Rua 14 de Maio, 3200, Centro, Campo Grande/MS. No momento estamos fechados, e a próxima abertura é no dia 09/11/2026 às 09:00.
+A nossa loja fica na Rua 14 de Maio, 3200, Centro, em Campo Grande. Estamos fechados agora, mas voltamos a atender no dia 09/11/2026, a partir das 09:00.
 
 Agora a loja está fechada, e a equipe volta segunda-feira, 09/11/2026, às 09:00 (se não for feriado).
 

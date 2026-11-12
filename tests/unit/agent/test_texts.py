@@ -99,18 +99,25 @@ def test_introduction_limits_and_topics(with_question: bool) -> None:
 
     assert len(text) <= texts.INTRODUCTION_MAX_CHARS
     lowered = text.lower()
-    for topic in ("preço", "disponibilidade", "pedido", "regras da loja", "outro assunto"):
+    for topic in ("preço", "disponibilidade", "pedido", "regras da loja"):
         assert topic in lowered
     assert "Morgana" in text
     assert "assistente virtual" in text
+
+
+def test_introduction_does_not_announce_out_of_scope_handling() -> None:
+    # Owner's decision (10-11-2026): out-of-scope is handled when it happens, not announced.
+    lowered = texts.INTRODUCTION_TEXT.lower()
+
+    assert "outro assunto" not in lowered
+    assert "jeitinho" not in lowered
 
 
 def test_introduction_with_the_question_is_the_prd_text() -> None:
     assert f"{texts.INTRODUCTION_TEXT} {texts.INTRODUCTION_QUESTION}" == (
         "Oi! Eu sou a Morgana, assistente virtual da Empório da Música. Posso te ajudar a "
         "consultar preço e disponibilidade de instrumentos, status de pedido e as regras da "
-        "loja (trocas, horários, pagamento). Se for outro assunto, eu aviso com jeitinho. "
-        "Como posso ajudar?"
+        "loja (trocas, horários, pagamento). Como posso ajudar?"
     )
 
 

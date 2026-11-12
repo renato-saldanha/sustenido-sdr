@@ -6,25 +6,31 @@ directly, with no HTTP. Everything the customer reads comes from the agent as it
 only frames it (F13 spec §5).
 
 Red zone adjacent (Regras 10 and 15): the session is resumed only by the ID that the agent validates
-(an ID it refuses creates no file), and nothing here decides what is safe to show.
+(an ID it refuses creates no file), and nothing here decides what is safe to show. While the chat
+runs, the (masked) log goes to `CHAT_LOG_FILE`, outside the history folder, so the terminal shows
+only the conversation and the error messages (F13 spec §3, decision revised on 10-11-2026).
 """
 
 from __future__ import annotations
 
 import argparse
+import logging
 import sys
 from collections.abc import Callable
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Any, TextIO
 
 from sustenido_sdr.cli.transcript import Transcript, TranscriptWriteError
 from sustenido_sdr.clock import SystemClock
-from sustenido_sdr.config import ConfigError, Settings, load_settings
+from sustenido_sdr.config import INVALID_VARIABLE_MESSAGE, ConfigError, Settings, load_settings
 from sustenido_sdr.logging import configure_logging
-from sustenido_sdr.startup import StartupError
+from sustenido_sdr.startup import UNEXPECTED_ERROR_MESSAGE, StartupError
 
 if TYPE_CHECKING:
     from sustenido_sdr.agent import Agent, AgentReply
 
+logger = logging.getLogger(__name__)
+
+LOG_FILE_VARIABLE = "CHAT_LOG_FILE"
 EXIT_OK = 0
 EXIT_FAILURE = 1
 EXIT_SESSION_NOT_FOUND = 2
@@ -151,18 +157,50 @@ def _fail(message: str, code: int = EXIT_FAILURE) -> int:
     return code
 
 
+def _open_log_file(settings: Settings) -> TextIO:
+    """The file that gets the log while the chat runs, so the terminal shows only the chat.
+
+    Its lines are the masked ones the terminal used to get: the mask is applied when each record
+    is created (Regras 10, 11 and 14). The file is appended to and never rotated.
+    """
+    path = settings.chat_log_file
+    path.parent.mkdir(parents=True, exist_ok=True)
+    return path.open("a", encoding="utf-8")
+
+
 def run(args: argparse.Namespace, *, agent_factory: AgentFactory | None = None) -> int:
     """Run the chat; `agent_factory` builds the agent (`start_agent` unless a test passes one)."""
-    # Imported here and not at the top: the agent loads pandas and the vector indexes, and the
-    # executable's `--help` and `check` must not pay for that (a test guards the import of the CLI).
-    from sustenido_sdr.agent import InvalidSessionIdError, SessionNotFoundError, start_agent
-
     _use_utf8_input()
     try:
         settings = load_settings()
     except ConfigError as error:
         return _fail(error.message)
-    configure_logging(settings)
+    try:
+        log_file = _open_log_file(settings)
+    except OSError:
+        # A path that cannot be opened is a setting problem, told like the others (F13 spec §5).
+        return _fail(INVALID_VARIABLE_MESSAGE.format(name=LOG_FILE_VARIABLE))
+    configure_logging(settings, stream=log_file)
+    try:
+        return _run_chat(args, settings, agent_factory)
+    except Exception:
+        # The last line of defence of `main`, taken here while the log still goes to the file, so
+        # the stack stays out of the terminal (F13 spec §3, rows "Log" and 16).
+        logger.exception("Unexpected error in the chat")
+        return _fail(UNEXPECTED_ERROR_MESSAGE)
+    finally:
+        # Back to stderr before closing, so no later line is written to a closed file.
+        configure_logging(settings)
+        log_file.close()
+
+
+def _run_chat(
+    args: argparse.Namespace, settings: Settings, agent_factory: AgentFactory | None
+) -> int:
+    # Imported here and not at the top: the agent loads pandas and the vector indexes, and the
+    # executable's `--help` and `check` must not pay for that (a test guards the import of the CLI).
+    from sustenido_sdr.agent import InvalidSessionIdError, SessionNotFoundError, start_agent
+
     try:
         agent = (agent_factory or start_agent)(settings)
     except StartupError as error:

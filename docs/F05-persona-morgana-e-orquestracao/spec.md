@@ -284,7 +284,7 @@ Mudar uma lista é mudança de comportamento, com teste.
 | Constante | Texto |
 |---|---|
 | `INSTABILITY_MESSAGE` | `Estou com uma instabilidade aqui no momento. Tenta de novo em instantes ou chama a equipe no WhatsApp (67) 3321-4500.` (PRD §6 F05, literal) |
-| `INTRODUCTION_TEXT` | `Oi! Eu sou a Morgana, assistente virtual da Empório da Música. Posso te ajudar a consultar preço e disponibilidade de instrumentos, status de pedido e as regras da loja (trocas, horários, pagamento). Se for outro assunto, eu aviso com jeitinho.` |
+| `INTRODUCTION_TEXT` | `Oi! Eu sou a Morgana, assistente virtual da Empório da Música. Posso te ajudar a consultar preço e disponibilidade de instrumentos, status de pedido e as regras da loja (trocas, horários, pagamento).` |
 | `INTRODUCTION_QUESTION` | `Como posso ajudar?` |
 | `IDENTITY_TEXT` | `Eu sou a Morgana, a assistente virtual da Empório da Música. Posso te ajudar com preço e disponibilidade de instrumentos, status de pedido e as regras da loja.` |
 | `EMPATHY_TEXT` | `Sinto muito mesmo por isso.` (PRD §6 F05, Experience) |
@@ -432,7 +432,7 @@ Sem LLM, sem chave e sem rede, com os componentes reais montados uma vez (cópia
 |---------------|-------------|------------|
 | `test_fixed_texts_pass_the_validator` | Cada texto fixo, com os fatos e extras que renderiza | Sem violação |
 | `test_fixed_texts_have_no_formal_address_markdown_or_extra_emoji` | Todos os textos fixos | Sem "prezado"/"senhor", sem markdown, ≤ 1 emoji |
-| `test_introduction_limits_and_topics` | Apresentação com e sem a pergunta | ≤ 280; cita preço, disponibilidade, pedido, regras da loja e outro assunto |
+| `test_introduction_limits_and_topics` | Apresentação com e sem a pergunta | ≤ 280; cita preço, disponibilidade, pedido e regras da loja, sem anunciar o fora de escopo (decisão do dono, 10-11-2026) |
 | `test_complaint_and_identity_cues` | Exemplos dentro e fora das listas | Só os da lista disparam |
 | `test_policy_retries_with_waits_then_gives_up` | Operação que falha sempre | 3 tentativas, esperas 1 e 2, `ModelUnavailableError` |
 | `test_policy_times_out_a_hanging_call` | Operação que não responde, política reduzida | Para no tempo da chamada, sem esperar a thread |

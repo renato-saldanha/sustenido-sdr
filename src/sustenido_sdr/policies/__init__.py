@@ -1,7 +1,7 @@
 """Policies manual and vector index (F03).
 
 Importing this package registers nothing and loads neither `pypdf` nor the vector store: the
-`check` command imports it just to register the startup checks, inside the 5 s of the F01.
+`check` command imports it just to register the startup checks, inside the 10 s of the F01.
 """
 
 from sustenido_sdr.policies.checks import (

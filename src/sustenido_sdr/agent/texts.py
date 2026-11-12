@@ -22,7 +22,7 @@ INSTABILITY_MESSAGE = (
 INTRODUCTION_TEXT = (
     "Oi! Eu sou a Morgana, assistente virtual da Empório da Música. Posso te ajudar a consultar "
     "preço e disponibilidade de instrumentos, status de pedido e as regras da loja (trocas, "
-    "horários, pagamento). Se for outro assunto, eu aviso com jeitinho."
+    "horários, pagamento)."
 )
 INTRODUCTION_QUESTION = "Como posso ajudar?"
 IDENTITY_TEXT = (

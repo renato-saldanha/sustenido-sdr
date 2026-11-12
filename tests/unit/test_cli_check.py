@@ -48,8 +48,11 @@ DATA_FILE_ERROR = (
 KEY_UNVERIFIED = (
     "Não consegui validar a chave do Gemini agora (sem conexão ou tempo esgotado). Tente de novo."
 )
-MAX_SECONDS = 5
-MIN_WAIT_ON_SILENT_PROXY_SECONDS = 2.5
+MAX_SECONDS = 10
+# CLI-CHECK-01: in fake mode there is no key call, and the start keeps its 5 s.
+FAKE_MODE_MAX_SECONDS = 5
+# Above the 4.6 to 4.8 s of the old 3 s key budget: proves the call now gets the longer window.
+MIN_WAIT_ON_SILENT_PROXY_SECONDS = 7.0
 
 
 @pytest.mark.timing
@@ -61,7 +64,7 @@ def test_check_succeeds_in_fake_mode(tmp_path: Path, data_copy: Path) -> None:
     stderr_lines = result.stderr.splitlines()
     assert len(stderr_lines) == 6
     assert all(" WARNING " in line and "Data quality [" in line for line in stderr_lines)
-    assert result.elapsed <= MAX_SECONDS
+    assert result.elapsed <= FAKE_MODE_MAX_SECONDS
 
 
 def test_check_reports_data_quality_on_stderr(tmp_path: Path, data_copy: Path) -> None:
@@ -182,10 +185,10 @@ def test_key_never_in_outputs(tmp_path: Path, data_copy: Path, sentinel_key: str
 
 
 @pytest.mark.timing
-def test_check_ends_within_five_seconds_when_gemini_never_answers(
+def test_check_ends_within_ten_seconds_when_gemini_never_answers(
     tmp_path: Path, data_copy: Path, sentinel_key: str
 ) -> None:
-    """The worst case of the 5 s start-up limit (PRD F01): the connection is accepted and nothing
+    """The worst case of the 10 s start-up limit (PRD F01): the connection is accepted and nothing
     ever comes back. The limit is wall clock, process start and exit included."""
     silent = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
     silent.bind(("127.0.0.1", 0))

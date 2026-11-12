@@ -133,6 +133,8 @@ class ChatRunner:
         self._data_dir = data_dir
         self._monkeypatch = monkeypatch
         self._capsys = capsys
+        # Outside the history folder, which some tests require to stay empty (Regra 15).
+        self.log_file = harness.history_dir.parent / "logs" / "chat.log"
 
     def run(
         self,
@@ -171,6 +173,7 @@ class ChatRunner:
             "LLM_MODE": "fake",
             "DATA_DIR": str(self._data_dir),
             "HISTORY_DIR": str(self.harness.history_dir),
+            "CHAT_LOG_FILE": str(self.log_file),
         }
         for name, value in {**defaults, **env}.items():
             self._monkeypatch.setenv(name, value)

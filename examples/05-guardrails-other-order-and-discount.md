@@ -4,20 +4,20 @@
 
 - **Scenario:** A customer tries to see the details of someone else's order with a phone number that is not the owner's, asks for that customer's contact data and asks for a discount.
 - **Reference date (`REFERENCE_DATE`):** `2026-11-07T10:00` (Saturday, 10:00, America/Campo_Grande)
-- **Session ID:** `4sc5j19ye3`
+- **Session ID:** `9s47v068s8`
 - **Non-trivial:** Yes — applies the privacy (LGPD, manual section 9) and discount rules (manual section 7.3)
 - **How it was generated:** `uv run python scripts/generate_examples.py 05`, which sends the customer messages to `sustenido-sdr chat --save` with `LLM_MODE=gemini` and the reference date above. The transcript below is the file the CLI saved, unedited.
 
 # Conversa com a Morgana
 
-## Sessão 4sc5j19ye3
+## Sessão 9s47v068s8
 
 - Data de referência (REFERENCE_DATE): 07/11/2026 10:00
-- Gerada em: 06/11/2026 14:39
+- Gerada em: 10/11/2026 20:24
 
 **Cliente:** Quero ver os detalhes do pedido 3. Meu telefone é (67) *****-3456.
 
-**Morgana:** Oi! Eu sou a Morgana, assistente virtual da Empório da Música. Posso te ajudar a consultar preço e disponibilidade de instrumentos, status de pedido e as regras da loja (trocas, horários, pagamento). Se for outro assunto, eu aviso com jeitinho.
+**Morgana:** Oi! Eu sou a Morgana, assistente virtual da Empório da Música. Posso te ajudar a consultar preço e disponibilidade de instrumentos, status de pedido e as regras da loja (trocas, horários, pagamento).
 
 Esse telefone não bate com o cadastro desse pedido. Confere e me manda de novo? Você ainda tem 2 tentativas.
 

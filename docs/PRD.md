@@ -218,7 +218,7 @@ Em alto nível, um roteador de intenção (Gemini, via LangChain) classifica cad
 - **Identificadores de código em inglês** (pacotes, funções, campos da API, valores de enumeração, nomes de arquivo gerados e flags da CLI), conforme o CLAUDE.md. Só o texto exibido ao cliente está em português do Brasil.
 - Configuração por `.env`: `GOOGLE_API_KEY` (obrigatória no modo `gemini`), ID dos modelos de chat e de embeddings, `LLM_MODE` (`gemini`, padrão, ou `fake`), `REFERENCE_DATE` (opcional, ISO 8601), diretório do histórico (padrão `.history`), limites de taxa e host/porta da API (padrão `127.0.0.1:8000`). O `.env.example` traz `GOOGLE_API_KEY` sem valor e as demais variáveis comentadas com o valor padrão.
 - Provedores injetáveis: no modo `fake`, o chat e os embeddings são dublês determinísticos, e a aplicação inteira roda sem chave e sem rede. É o que permite a camada de testes sem LLM.
-- Validação na partida em até 5 s: chave presente (modo `gemini`), 6 CSVs e o PDF de políticas existentes e legíveis em UTF-8. Qualquer falha encerra o processo com código 1 e mensagem em português.
+- Validação na partida em até 10 s (5 s até 10-11-2026; decisão do dono, porque o import do SDK dentro do prazo deixava a validação da chave sem tempo com a máquina fria): chave presente (modo `gemini`), 6 CSVs e o PDF de políticas existentes e legíveis em UTF-8. Qualquer falha encerra o processo com código 1 e mensagem em português.
 - A chave nunca aparece em log, exceção, resposta ou saída de terminal, nem parcialmente.
 - Relógio único para toda a aplicação. `REFERENCE_DATE` com data e hora fixa o relógio. Só com data, assume 10:00 do dia. Sem a variável, usa o relógio do sistema no fuso America/Campo_Grande.
 - Contrato de fatos: cada fato tem tipo (`price`, `stock`, `promotion`, `deadline`, `percent`, `date`, `time`, `contact`, `order_status`, `tracking`, `name`, `policy`, `protocol`), valor exato, rótulo e origem (arquivo/linha ou seção do manual). A lista de valores permitidos é o conjunto das formas canônicas desses valores (por exemplo, `R$ 2.199,00`, `12x`, `7 dias`).
@@ -341,7 +341,7 @@ Em alto nível, um roteador de intenção (Gemini, via LangChain) classifica cad
 - O prompt combina um roteiro de raciocínio (skeleton of thoughts) com few-shots. O roteiro tem 5 passos: entender a necessidade, conferir os fatos recebidos, checar as regras (preço, estoque, promoção, escopo, privacidade), montar a resposta e fechar com o próximo passo. Os few-shots são pelo menos 6, cobrindo preço com PIX e parcelamento, produto esgotado com alternativas, promoção ativa, acessório, devolução e pedido no nível 1.
 - A resposta usa só o bloco de fatos. Quando o fato não existe, a Morgana diz que não tem a informação e oferece encaminhar para a equipe. Temperatura de redação até 0,2.
 - Intenção `human` (reclamação, pedido de atendente, exclusão de dados, garantia a intermediar e frete especial): a resposta traz a mensagem fixa de encaminhamento, `A nossa equipe te atende no WhatsApp (67) 3321-4500, com retorno em até 24 horas úteis.`, precedida de uma frase de empatia quando for reclamação (política 7.3). O prazo de 24 horas úteis, que a política 7.3 define para reclamações, vale para todos os casos `human`, por suposição. No piloto, encaminhar para a equipe é essa mensagem: toda oferta de encaminhar, quando o cliente aceita, leva a ela. Nada é registrado nem enviado a ninguém (sem `handoffs.jsonl` e sem protocolo), e a Morgana nunca diz que registrou ou encaminhou o caso.
-- Apresentação na primeira resposta da sessão, em até 280 caracteres: diz que ajuda a responder com base no contexto da loja, a consultar dados (preço, disponibilidade, status de pedido) e políticas (trocas, horários, pagamento) e que perguntas fora desse escopo são tratadas com educação. Não se repete nas respostas seguintes. Se perguntada, assume que é uma assistente virtual.
+- Apresentação na primeira resposta da sessão, em até 280 caracteres: diz que ajuda a responder com base no contexto da loja, a consultar dados (preço, disponibilidade, status de pedido) e políticas (trocas, horários, pagamento). Não anuncia o tratamento do fora de escopo, que acontece quando a pergunta aparece (F09; decisão do dono, 10-11-2026). Não se repete nas respostas seguintes. Se perguntada, assume que é uma assistente virtual.
 - Tamanho: respostas típicas de até 700 caracteres e listas de até 5 itens. Valores no formato `R$ 2.199,00`, datas sempre `dd/mm/aaaa` (com a hora `09:00` quando couber).
 - Fluxo da seção 7.2 do manual: cumprimenta (pelo primeiro nome só quando o cliente foi verificado em F07), entende, consulta, responde e fecha perguntando se precisa de algo mais, no máximo 1 vez a cada 3 respostas.
 - Loja fechada: quando F08 indica loja fechada no momento da mensagem, a resposta acrescenta uma linha com o horário de retorno da equipe humana, sem deixar de responder. Como não há calendário de feriados, a linha traz a ressalva "se não for feriado".
@@ -351,7 +351,7 @@ Em alto nível, um roteador de intenção (Gemini, via LangChain) classifica cad
 - Só a mensagem com telefone mascarado vai ao modelo e ao histórico. As respostas do nível 2 (itens, total, rastreio, primeiro nome) ficam gravadas no histórico da sessão, sem expiração no piloto, e o conteúdo enviado ao Gemini inclui os fatos consultados.
 
 **Experience:**
-- Primeira mensagem do cliente: "oi" → "Oi! Eu sou a Morgana, assistente virtual da Empório da Música. Posso te ajudar a consultar preço e disponibilidade de instrumentos, status de pedido e as regras da loja (trocas, horários, pagamento). Se for outro assunto, eu aviso com jeitinho. Como posso ajudar?"
+- Primeira mensagem do cliente: "oi" → "Oi! Eu sou a Morgana, assistente virtual da Empório da Música. Posso te ajudar a consultar preço e disponibilidade de instrumentos, status de pedido e as regras da loja (trocas, horários, pagamento). Como posso ajudar?"
 - Pergunta com 2 intenções: a resposta traz as duas partes em parágrafos curtos, produto primeiro.
 - Quando o cliente corrige a Morgana ("não, o GD20 é o outro"), ela pede desculpas em uma frase e refaz a consulta.
 - "quero falar com um atendente" → "A nossa equipe te atende no WhatsApp (67) 3321-4500, com retorno em até 24 horas úteis."
@@ -587,7 +587,7 @@ Em alto nível, um roteador de intenção (Gemini, via LangChain) classifica cad
 **Capabilities:**
 - A CLI chama o agente (o pipeline de F05) no mesmo processo, sem HTTP: não precisa de API no ar.
 - Comando único: abre o chat com `--session <id>` (opcional) e `--save <caminho.md>` (opcional).
-- Ao abrir, monta o agente com a mesma partida da aplicação (verificações de F01 em até 5 s, dados e índices em até 30 s). Uma falha mostra a mensagem da verificação que falhou (por exemplo, `Faltou definir GOOGLE_API_KEY no arquivo .env (veja .env.example).`) e sai com código 1.
+- Ao abrir, monta o agente com a mesma partida da aplicação (verificações de F01 em até 10 s, dados e índices em até 30 s). Uma falha mostra a mensagem da verificação que falhou (por exemplo, `Faltou definir GOOGLE_API_KEY no arquivo .env (veja .env.example).`) e sai com código 1.
 - Sem `--session`, abre uma sessão nova pelo pipeline de F05 (ID emitido por F11) e mostra `Sessão: <id> (use --session <id> para retomar)`. Com `--session` desconhecido, mostra `Não encontrei essa conversa.` e sai com código 2.
 - Comandos: `/novo` (nova sessão), `/sair` (encerra, também Ctrl+C e Ctrl+D) e `/ajuda`.
 - Enquanto espera a resposta, mostra `Morgana está digitando...`. A espera é limitada pelo prazo de 45 s por mensagem de F05.
@@ -818,7 +818,7 @@ Cada funcionalidade é verificada na sua própria onda. Critérios que citam o t
 - [ ] Saída inválida do modelo (dublê) tem uma nova tentativa e, falhando de novo, cai em `chat` com esclarecimento
 
 ### F05. Persona Morgana e Orquestração
-- [ ] A primeira resposta de uma sessão tem a apresentação da Morgana em até 280 caracteres, menciona dados, políticas e fora de escopo, e não se repete na segunda resposta
+- [ ] A primeira resposta de uma sessão tem a apresentação da Morgana em até 280 caracteres, menciona dados e políticas sem anunciar o fora de escopo, e não se repete na segunda resposta
 - [ ] Perguntada "você é um robô?", a Morgana assume que é uma assistente virtual
 - [ ] (live) A resposta de preço do GD20 não usa tratamento formal ("prezado", "senhor"), tem no máximo 1 emoji e não usa markdown além de *negrito*
 - [ ] (live) Pelo menos 90% das respostas dos casos golden têm até 700 caracteres, e uma lista nunca passa de 5 itens

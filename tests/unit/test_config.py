@@ -38,6 +38,7 @@ def test_defaults_match_prd(monkeypatch: pytest.MonkeyPatch) -> None:
     assert (settings.api_host, settings.api_port) == ("127.0.0.1", 8000)
     assert settings.history_dir == Path(".history")
     assert settings.data_dir == Path("data")
+    assert settings.chat_log_file == Path(".logs/chat.log")
     assert settings.message_max_chars == 1000
     assert settings.rate_limit_session_per_minute == 20
     assert settings.rate_limit_ip_per_minute == 60
@@ -95,9 +96,10 @@ def test_blank_reference_date_is_unset(monkeypatch: pytest.MonkeyPatch) -> None:
 @pytest.mark.parametrize("raw", ["", "   "])
 def test_blank_directories_use_the_defaults(monkeypatch: pytest.MonkeyPatch, raw: str) -> None:
     """An empty `DATA_DIR=` would otherwise be the current directory, i.e. the repository root."""
-    settings = _load(monkeypatch, LLM_MODE="fake", DATA_DIR=raw, HISTORY_DIR=raw)
+    settings = _load(monkeypatch, LLM_MODE="fake", DATA_DIR=raw, HISTORY_DIR=raw, CHAT_LOG_FILE=raw)
     assert settings.data_dir == Path("data")
     assert settings.history_dir == Path(".history")
+    assert settings.chat_log_file == Path(".logs/chat.log")
 
 
 @pytest.mark.parametrize(
