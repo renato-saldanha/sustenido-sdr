@@ -125,7 +125,7 @@ def run_startup_checks(
     for check in checks:
         # The deadline a check sees counts only the budgets up to and including it. With the sum of
         # all of them, a check added later (data, policy index) would hand the key check its full
-        # timeout and push the `check` past the 5 s when the Gemini never answers.
+        # timeout and push the `check` past the 10 s when the Gemini never answers.
         allowed += check.budget_seconds
         context = StartupContext(settings, key_validator, deadline=started + allowed, timer=timer)
         unexpected = False

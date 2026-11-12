@@ -28,8 +28,9 @@ FAKE_DEFAULT_RESPONSE = "Resposta de teste do modo fake."
 
 MILLISECONDS_PER_SECOND = 1000
 MIN_TIMEOUT_MS = 1
-# The key check's whole budget in startup.py: the 5 s start-up limit is wall clock (F01 spec §5).
-# The SDK import (~1.6-1.9 s) comes out of the same budget, so the call itself gets ~1.5 s.
+# The key check's whole budget in startup.py: the 10 s start-up limit is wall clock (F01 spec §5).
+# The SDK import (~1.6-1.9 s, more on a cold machine) comes out of the same budget, so the call
+# itself gets ~6.5 s.
 GEMINI_KEY_CHECK_TIMEOUT_SECONDS = 8.0
 _KEY_REJECTED_STATUSES = frozenset({401, 403})
 _BAD_REQUEST_STATUS = 400

@@ -11,7 +11,7 @@ from tests.conftest import REAL_GOOGLE_API_KEY, leaks_secret, run_cli, run_cli_s
 pytestmark = pytest.mark.live
 
 MAX_SECONDS = 10
-# The 5 s of the F01 cover its own checks, up to the clock line; the checks after it have budgets
+# The 10 s of the F01 cover its own checks, up to the clock line; the checks after it have budgets
 # of their own: data 5 s (F02 spec §5), manual 3 s and index 20 s (F03 spec §3) and the product
 # index 2 s (F06 spec §3).
 DATA_BUDGET_SECONDS = 5
@@ -27,7 +27,7 @@ def _fail_without_showing(message: str) -> None:
 def test_check_with_valid_key_succeeds(tmp_path: Path, data_copy: Path) -> None:
     if not REAL_GOOGLE_API_KEY:
         pytest.skip("GOOGLE_API_KEY is not set: live check with a valid key skipped")
-    # Read in real time: the 5 s limit counts up to the clock line, the last F01 check.
+    # Read in real time: the 10 s limit counts up to the clock line, the last F01 check.
     result = run_cli_streaming(
         tmp_path,
         "check",
