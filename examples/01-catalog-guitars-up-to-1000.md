@@ -41,4 +41,4 @@ Quer saber mais detalhes sobre algum deles?
 
 ## What it demonstrates
 
-Data source: the exact catalog query over `products.csv`, not the vector index. Only products with status `active` and stock above zero count as available: Morgana lists the 5 cheapest acoustic guitars up to R$ 1.000 (a list shows at most 5 items). The Giannini GF-3D is `active` but has no stock, so it is not offered as available; Morgana offers up to three alternatives of the same category within 30% of its price, and the stock quantity is never revealed.
+Data source: the exact catalog query over `products.csv`, not the vector index. Only products with status `active` and stock above zero count as available: Morgana lists the 5 cheapest acoustic guitars up to R$ 1.000 (a list shows at most 5 items). The data have 12 such guitars, and the PRD asks Morgana to say how many more there are; this reply does not (see the README limitations). The Giannini GF-3D is `active` but has no stock, so it is not offered as available; Morgana offers up to three alternatives of the same category within 30% of its price, and the stock quantity is never revealed.

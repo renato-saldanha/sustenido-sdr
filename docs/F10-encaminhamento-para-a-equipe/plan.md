@@ -1,5 +1,7 @@
 # Implementation Plan: F10. Encaminhamento para a Equipe
 
+> **Fora do piloto (ADR-001, aprovada em 02-11-2026).** Esta funcionalidade não foi implementada: no piloto, a intenção `human` responde com a mensagem fixa do F05 (WhatsApp `(67) 3321-4500`, retorno em até 24 horas úteis), sem `handoffs.jsonl` e sem protocolo. Este documento fica como registro do próximo passo (PRD §7).
+
 **Prerequisites:**
 - F01 entregue na `main`: configuração com `history_dir`, relógio da aplicação, contrato de fatos e máscara de telefone do logger
 - Python 3.11 ou superior e `uv`; GNU make para `make check` (sem make, os comandos `uv run` equivalentes do README)

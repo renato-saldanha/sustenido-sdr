@@ -3,7 +3,7 @@
 **Prerequisites:**
 - F05 implementado e integrado na branch da onda (o agente em processo, `start_agent` e os erros de sessão reexportados), com F01 a F11 por trás dele
 - Python 3.11 ou superior e `uv`, com o projeto instalado por `uv sync`; GNU make para o alvo `check` (sem make, os comandos `uv run` equivalentes do README)
-- Nenhuma dependência nova e nenhuma variável de ambiente nova; tudo roda com `LLM_MODE=fake`, sem chave e sem rede
+- Nenhuma dependência nova; variável de ambiente nova só a `CHAT_LOG_FILE`, acrescentada depois da entrega (`DEVLOG.md` §1.54); tudo roda com `LLM_MODE=fake`, sem chave e sem rede
 - **Zona vermelha adjacente** (Regras 10 e 15): a CLI retoma só pelo ID que o F05 valida e grava na transcrição só a mensagem mascarada; avisar antes de mexer nisso e provar em teste (spec §1)
 
 ### Stage 1: Subcomando e partida

@@ -119,7 +119,9 @@ SCENARIOS: tuple[Scenario, ...] = (
             "Data source: the exact catalog query over `products.csv`, not the vector index. Only "
             "products with status `active` and stock above zero count as available: Morgana lists "
             "the 5 cheapest acoustic guitars up to R$ 1.000 (a list shows at most 5 items). The "
-            "Giannini GF-3D is `active` but has no stock, so it is not offered "
+            "data have 12 such guitars, and the PRD asks Morgana to say how many more there are; "
+            "this reply does not (see the README limitations). The Giannini GF-3D is `active` "
+            "but has no stock, so it is not offered "
             "as available; Morgana offers up to three alternatives of the same category within "
             "30% of its price, and the stock quantity is never revealed."
         ),
@@ -169,12 +171,15 @@ SCENARIOS: tuple[Scenario, ...] = (
         note=(
             "Two sources in one conversation: the return policy (manual section 4.1, retrieved "
             "by vector search) and order 7, looked up in two levels. With only the order number, "
-            "Morgana shares the status and asks for the phone number on file to show more; with "
-            "the phone number, she shares the details (estimated delivery date, item, total from "
-            "`total_brl`, payment method and tracking code) and uses only the customer's first "
-            "name. The phone number is masked before it reaches the model, the history and this "
-            "transcript. The eligibility estimate is a deferred item (ADR-001), so Morgana "
-            "states the rule instead of computing the deadline."
+            "Morgana shares the status and the estimated delivery date and asks for the phone "
+            "number on file to show more; with the phone number, she shares the details (item, "
+            "total from `total_brl`, payment method and tracking code) and uses only the "
+            "customer's first name. She words the estimated delivery date as the day the order "
+            "was delivered: the data have no actual delivery date, and the validator checks the "
+            "date, not what the sentence says about it. The phone number is masked before it "
+            "reaches the model, the history and this transcript. The eligibility estimate is a "
+            "deferred item (ADR-001), so Morgana states the rule instead of computing the "
+            "deadline."
         ),
     ),
     Scenario(

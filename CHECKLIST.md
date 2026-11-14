@@ -2,6 +2,8 @@
 
 Entregáveis do projeto, em ordem de execução. Marque `[x]` ao concluir e registre a etapa no [DEVLOG](DEVLOG.md).
 
+Nos itens concluídos, o andamento escrito dentro do **Critério** ("em andamento", "aguardando a revisão humana e o merge", "o item segue sem marca") é o registro da data em que foi escrito. O estado atual está nas linhas **Fechamento** e **Atualização** de cada item.
+
 Padrão de cada item:
 
 - [ ] **N. Título do entregável**
@@ -36,18 +38,20 @@ Padrão de cada item:
   - **Critério:** arquivos `.md`, `.txt` ou imagem no repositório, com cenários variados e ao menos uma conversa não trivial (dados em tempo real ou regra de política). Andamento: as 5 conversas estão em `examples/` (F14, implementado na branch `feat/entrega`, issue #35; etapa 1.44 do DEVLOG), geradas com o Gemini real pelo `scripts/generate_examples.py` (a CLI real, um processo e uma sessão por cenário, `REFERENCE_DATE` fixa), com o enquadramento em inglês e as falas em português; 4 são marcadas como não triviais (preço com PIX e parcelas, regra de devolução com pedido em dois níveis, loja fechada no sábado à tarde e guardrails de privacidade e desconto). A conferência manual (valores contra os dados e transcrição contra o histórico) foi feita pelo agente em 06-11-2026 e o teste sem LLM cobre a forma, a máscara do telefone e a ausência de dado pessoal e de chave. Avaliada pelo `evaluator` em 06-11-2026: 15 de 16 itens do contrato PASS e 1 BLOCKED (`CLI-GENERATE-06`: a cota diária de embeddings do Gemini esgotou ao gerar o cenário 05 de novo; relatório `docs/F14-conversas-de-exemplo/eval-report-2026-11-06T18-58-00Z.md`; etapa 1.44 do DEVLOG). Em 09-11-2026, o `CLI-GENERATE-06` foi reproduzido numa execução só, como o contrato pede (os 5 cenários com o Gemini real, código 0, sem instabilidade, transcrições idênticas ao histórico, telefones mascarados e sem dado pessoal), e o F14 está concluído no `prd_progress.json` (etapa 1.52 do DEVLOG). Falta a revisão do dono (zona vermelha adjacente) e o merge da PR, então o item segue sem marca.
   - **Origem:** desafio, "Entregáveis" item 3
   - **Fechamento (09-11-2026):** a PR #37, com as 5 conversas, foi mergeada pelo dono em 09-11-2026.
-  - **Atualização (10-11-2026):** as 5 conversas foram geradas de novo com o Gemini real, depois que a apresentação perdeu a frase sobre o fora de escopo; as transcrições são idênticas ao histórico gravado, e os valores foram conferidos contra os dados e o manual (etapa 1.54 do DEVLOG, na PR empilhada sobre a #38).
+  - **Atualização (10-11-2026):** as 5 conversas foram geradas de novo com o Gemini real, depois que a apresentação perdeu a frase sobre o fora de escopo; as transcrições são idênticas ao histórico gravado, e os valores foram conferidos contra os dados e o manual (etapa 1.54 do DEVLOG, na PR #39, mergeada em 12-11-2026).
+  - **Atualização (14-11-2026):** as notas "What it demonstrates" dos exemplos 01 e 03 foram corrigidas no `scripts/generate_examples.py` e reenquadradas, sem tocar nas conversas: a 03 punha a data prevista entre os detalhes do nível 2, e a 01 agora diz que a resposta não informa quantos violões restam (etapa 1.55 do DEVLOG).
 
 - [x] **6. README.md completo**
   - **Critério:** instruções para rodar, justificativas técnicas, limitações conhecidas (e o que faria com mais tempo) e uso de assistentes de código; **em inglês** (o e-mail do processo exige "All responses must be in English"). Andamento: README reescrito em inglês na branch `feat/entrega` (286 linhas), com instruções para rodar (`uv sync`, `.env`, `check`, `chat`, `LLM_MODE=fake`, testes com `-n 0` nos `live`), arquitetura com diagrama Mermaid, decisões técnicas justificadas (inclusive banco vetorial e FAISS para volumes maiores), suposições, 15 limitações e o que faria com mais tempo, uso de assistentes de código e os 5 exemplos (etapa 1.46 do DEVLOG); a seção `Automated evaluation` e as contagens de testes foram preenchidas no merge do F15 e atualizadas depois (1828 testes sem LLM aprovados e 1 pulado, 13 deles de tempo de parede, rodados em série pelo `make check`, e 44 `live`; etapa 1.52 do DEVLOG); falta renderizar o Mermaid, a revisão do dono e o merge, então o item segue sem marca.
   - **Origem:** desafio, "Entregáveis" item 2; e-mail do processo seletivo
   - **Fechamento (09-11-2026):** a PR #37 foi mergeada pelo dono em 09-11-2026, e o diagrama Mermaid da seção `Architecture` foi conferido renderizado no GitHub, na `main`, no mesmo dia: os 14 nós e os rótulos das 6 intenções e da guarda (etapa 1.53 do DEVLOG).
-  - **Atualização (10-11-2026):** o README passou a descrever o log do chat em `.logs/chat.log` (`CHAT_LOG_FILE`), o prazo de partida de 10 s, a limitação 16 (o arquivo de log), os exemplos regenerados e a suíte com 1834 testes sem LLM aprovados e 1 pulado (etapa 1.54 do DEVLOG).
+  - **Atualização (10-11-2026):** o README passou a descrever o log do chat em `.logs/chat.log` (`CHAT_LOG_FILE`), o prazo de partida de 10 s, a limitação 16 (o arquivo de log), os exemplos regenerados e a suíte com 1834 testes sem LLM aprovados e 1 pulado (etapa 1.54 do DEVLOG; PR #39, mergeada em 12-11-2026).
+  - **Atualização (14-11-2026):** depois de uma avaliação do README e da documentação, o Quick start passou a pedir que os comandos rodem da raiz do repositório, a apontar onde criar a chave e a avisar do limite por minuto entre `check` e `chat`; a frase de abertura, o diagrama e as limitações 2 e 10 foram corrigidos (etapa 1.55 do DEVLOG).
 
 - [ ] **7. Repositório Git público com histórico real**
   - **Critério:** link do GitHub com commits de progresso real (sem force-push de tudo em um único commit)
   - **Origem:** desafio, "Entregáveis" item 1
-  - **Situação (09-11-2026):** o histórico é real, com 221 commits sem merge na `main` e 24 PRs por funcionalidade e por onda, de #1 a #37 (23 mergeadas; a #19, do F10, foi fechada sem merge, e os demais números são issues). O repositório segue **privado** por decisão do dono, então o item fica sem marca até ele ser tornado público.
+  - **Situação (14-11-2026):** o histórico é real, com 233 commits sem merge na `main` e 26 PRs por funcionalidade, por onda e de fechamento, de #1 a #39 (25 mergeadas; a #19, do F10, foi fechada sem merge, e os demais números são issues). O repositório segue **privado** por decisão do dono, então o item fica sem marca até ele ser tornado público.
 
 - [x] **8. Escopo enxuto do piloto decidido e registrado**
   - **Critério:** [ADR-001](docs/ADR-001-escopo-enxuto-do-piloto.md) aprovada ou ajustada pelo dono (corte de funcionalidades, CLI no mesmo processo e uma PR por onda); depois da aprovação, PRD e `prd_progress.json` regenerados, `limites-criticos.md` atualizado pelo rascunho e `render`, e `CLAUDE.md` ajustado com a permissão do dono (ADR aprovada pelo dono em 02-11-2026, como está; `CLAUDE.md`, `documentacao.md` e `revisor-de-documentacao` ajustados no mesmo dia, etapa 1.20 do DEVLOG; também no mesmo dia, o PRD e o `prd_progress.json` regenerados pelo `prd-writer` e o `limites-criticos.md` atualizado pelo rascunho e `render`, com as metas adiadas)
@@ -62,3 +66,5 @@ Padrão de cada item:
 - [x] Suposições para pontos ambíguos do enunciado documentadas no README
 - [x] README e notas das conversas de exemplo em inglês
 - [ ] Todos os itens acima marcados (falta o item 7: o repositório segue privado)
+- [ ] Responder o e-mail em que o enunciado chegou com o link do repositório público (enunciado, "Como Entregar"), dentro da data informada no e-mail do processo
+- [ ] Não alterar nada no repositório depois da data e do horário de entrega (enunciado, "Entregáveis", item 1)
