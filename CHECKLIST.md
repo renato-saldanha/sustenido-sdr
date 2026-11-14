@@ -2,7 +2,7 @@
 
 Entregáveis do projeto, em ordem de execução. Marque `[x]` ao concluir e registre a etapa no [DEVLOG](DEVLOG.md).
 
-Nos itens concluídos, o andamento escrito dentro do **Critério** ("em andamento", "aguardando a revisão humana e o merge", "o item segue sem marca") é o registro da data em que foi escrito. O estado atual está nas linhas **Fechamento** e **Atualização** de cada item.
+Nos itens concluídos, o andamento escrito dentro do **Critério** ("em andamento", "aguardando a revisão humana e o merge", "o item segue sem marca") é o registro da data em que foi escrito. O estado atual está nas linhas **Fechamento** e **Atualização**, nos itens que as têm.
 
 Padrão de cada item:
 
@@ -65,6 +65,6 @@ Padrão de cada item:
 - [x] Nenhum segredo ou dado sensível versionado
 - [x] Suposições para pontos ambíguos do enunciado documentadas no README
 - [x] README e notas das conversas de exemplo em inglês
-- [ ] Todos os itens acima marcados (falta o item 7: o repositório segue privado)
 - [ ] Responder o e-mail em que o enunciado chegou com o link do repositório público (enunciado, "Como Entregar"), dentro da data informada no e-mail do processo
 - [ ] Não alterar nada no repositório depois da data e do horário de entrega (enunciado, "Entregáveis", item 1)
+- [ ] Todos os itens acima marcados (falta o item 7: o repositório segue privado)
