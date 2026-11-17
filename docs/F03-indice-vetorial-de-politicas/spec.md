@@ -19,7 +19,7 @@
 - Busca de até 4 trechos (texto, seção, título, página e similaridade), ordenados por similaridade, com limiar mínimo configurável (`POLICY_MIN_SIMILARITY`) e lista vazia quando nenhum trecho passa dele.
 - Calibração ao vivo do limiar padrão e registro do valor.
 - Duas verificações de partida ("Manual de políticas" e "Índice de políticas"), registradas de forma explícita e chamadas pelo `sustenido-sdr check`; o resultado (manual e índice) fica num contêiner passado por parâmetro, para o `lifespan` do F12 reaproveitar.
-- Ajustes no que o F01 fixou para o `check` (lista de linhas esperadas e medição dos 5 s no teste live), consequência direta das linhas novas.
+- Ajustes no que o F01 fixou para o `check` (lista de linhas esperadas e medição do limite da validação no teste live: 5 s na época, 10 s desde 10-11-2026, `DEVLOG.md` §1.54), consequência direta das linhas novas.
 - Atualização do `README.md` (decisões: leitor de PDF, índice em RAM e a recomendação de banco vetorial com FAISS para volumes maiores, limiar e calibração, variável nova).
 
 **Excluded (owned by other features):**
@@ -95,7 +95,7 @@ Direção das dependências: `policies` importa só módulos do F01 (`config`, `
 | Ordem e quantidade | Calcula a similaridade de todos os trechos, filtra por `score >= limiar`, ordena por similaridade decrescente e, no empate, pela ordem do manual; corta em `k` (padrão 4, aceito de 1 a 4) | `similarity_search_with_score(k=4)` direto | Desempate determinístico; `k` limitado a 4 segue o limite de recuperação e impede que uma chamada devolva o manual inteiro (Regra 13) |
 | Limiar | Variável `POLICY_MIN_SIMILARITY` (0 a 1), padrão fixado pela calibração ao vivo abaixo e registrado em `config.py`, `.env.example` e `README.md` | Limiar fixo no código; sem limiar | O PRD pede limiar configurável com padrão fixado na implementação; o valor depende do modelo de embeddings e só pode ser medido com o Gemini real |
 | Partida | Duas verificações, registradas depois das do F01: "Manual de políticas" (local, orçamento de 3 s) e "Índice de políticas" (orçamento de 20 s, nunca acima dos 30 s do PRD) | Uma verificação só; registrar no import do módulo | Separar mostra qual etapa falhou. O registro é explícito (`register_policy_checks`), chamado pelo `check` e, depois, pelo `lifespan` do F12: registrar no import mudaria a saída do `check` e o registro global conforme a ordem dos imports nos testes |
-| Imports pesados | `pypdf`, `langchain_core.vectorstores` e `providers` só são importados dentro das verificações e das funções que os usam | Import no topo do módulo | O `check` importa o pacote para registrar as verificações; o pior caso medido do F01 já fica em 4,6 a 4,8 s dos 5 s, e um import a mais no início estouraria o limite quando a validação da chave falha |
+| Imports pesados | `pypdf`, `langchain_core.vectorstores` e `providers` só são importados dentro das verificações e das funções que os usam | Import no topo do módulo | O `check` importa o pacote para registrar as verificações; o pior caso medido do F01 já fica em 4,6 a 4,8 s dos 5 s, e um import a mais no início estouraria o limite quando a validação da chave falha (medição da época; o limite passou a 10 s em 10-11-2026, `DEVLOG.md` §1.54) |
 | Prazo duro do índice | Cada tentativa de construção roda numa thread daemon com `join(timeout = mín(15 s, tempo restante da partida))`; falha transitória (sem rede, tempo esgotado, HTTP 429 ou 5xx) tem até 2 novas tentativas, com espera de 1 s e 2 s, se houver tempo; chave recusada e modelo inválido não têm nova tentativa | `ThreadPoolExecutor`; confiar no timeout do SDK | O `ThreadPoolExecutor` junta as threads na saída do interpretador e prenderia o processo; a integração LangChain 4.x não repassa timeout por chamada aos embeddings. A thread pendurada não impede a saída com código 1 |
 | Erros da busca | `search` converte a falha do provedor em erro tipado (`EmbeddingUnavailableError`, `EmbeddingKeyRejectedError`, `EmbeddingModelError`), classificado pelo status HTTP e pelo código de motivo, nunca pelo texto, e levantado fora do `except` | Repassar a exceção da integração | A mensagem da integração interpola o corpo da resposta (Regra 14). Timeout e novas tentativas durante a conversa ficam com o chamador (F05), que já aplica a regra das chamadas ao modelo |
 | Log do `pypdf` | Logger `pypdf` em ERROR durante a extração | Deixar os avisos | O `pypdf` avisa em WARNING sobre PDF malformado ("EOF marker not found"); a mensagem que importa é a do F03 |
@@ -388,7 +388,7 @@ Os testes vêm antes do código (TDD, Regra 21), não leem o `.env` real e não 
 | `tests/unit/test_cli_check_policies.py` | Integration (subprocesso) | `sustenido-sdr check` com o F03 | Caminhos de sucesso e de falha do F03 |
 | `tests/unit/test_policy_live.py` | Live (`live`) | Índice e busca com o Gemini real | Consultas do PRD e calibração |
 | `tests/unit/test_config.py` | Unit (ajuste) | `POLICY_MIN_SIMILARITY` | Padrão e validação |
-| `tests/unit/test_cli_check.py`, `tests/unit/test_cli_check_live.py` | Ajuste | Saída e tempo do `check` | Linhas novas; 5 s da validação |
+| `tests/unit/test_cli_check.py`, `tests/unit/test_cli_check_live.py` | Ajuste | Saída e tempo do `check` | Linhas novas; limite da validação (5 s na época, 10 s desde 10-11-2026) |
 
 **`test_policy_extraction.py`:**
 

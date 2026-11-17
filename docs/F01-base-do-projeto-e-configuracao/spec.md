@@ -25,7 +25,7 @@
 - Carga, limpeza e consulta dos CSVs (F02); o F01 só confere que os arquivos existem e são legíveis.
 - Extração do PDF e índice vetorial (F03). O leitor de PDF entra como dependência no F03 (ver §3).
 - Subcomandos `serve` (F12) e `chat` (F13), e o servidor HTTP.
-- Alvos `make golden` e `make adversarial`, e os runners em `tests/eval/` (F15). Os nomes ficam fixados aqui.
+- Alvos `make golden` e `make adversarial`, e os runners em `tests/eval/` (F15). Os nomes ficam fixados aqui. **Superado pelo F15:** os casos são JSON, o executor fica em `tests/unit/eval/` e não há alvos `make golden` nem `make adversarial`; as camadas `live` rodam por `uv run pytest -m "live and golden" -n 0` e `uv run pytest -m "live and adversarial" -n 0` (`docs/F15-avaliacao-automatizada/spec.md`).
 - Limite de chamadas simultâneas ao modelo (F12, Full Scope), que entra na mesma classe de configuração quando for implementado.
 
 **Input contracts (Consumes):** nenhum; F01 não depende de outra funcionalidade.
@@ -97,14 +97,14 @@ Valores definitivos, para outras funcionalidades e para a configuração do assi
 | Item | Valor |
 |---|---|
 | Pacote da aplicação | `src/sustenido_sdr/` (import `sustenido_sdr`) |
-| Testes | `tests/`; testes unitários em `tests/unit/` espelhando o pacote; runners de avaliação em `tests/eval/` (F15) |
-| Casos golden e adversariais | `eval/cases/golden/*.yaml` e `eval/cases/adversarial/*.yaml` |
+| Testes | `tests/`; testes unitários em `tests/unit/` espelhando o pacote; runners de avaliação em `tests/eval/` (F15; superado: o F15 os pôs em `tests/unit/eval/`) |
+| Casos golden e adversariais | `eval/cases/golden/*.yaml` e `eval/cases/adversarial/*.yaml` (superado: o F15 usa `*.json`) |
 | Relatórios de avaliação | `eval/reports/` (no `.gitignore`) |
 | Fixtures de teste | `tests/fixtures/`; dados reais de exemplo vêm de `data/` copiado para diretório temporário |
 | Marcadores | `live` (exige `GOOGLE_API_KEY` e rede), `golden`, `adversarial`; padrão `-m "not live"` |
 | Verificação completa | `make check` |
 | Testes sem LLM | `uv run pytest` |
-| Golden e adversarial (F15) | `make golden` = `uv run pytest -m "live and golden"`; `make adversarial` = `uv run pytest -m "live and adversarial"` |
+| Golden e adversarial (F15) | `make golden` = `uv run pytest -m "live and golden"`; `make adversarial` = `uv run pytest -m "live and adversarial"` (superado: o F15 não criou os alvos, e os comandos levam `-n 0`) |
 | Instalação | `uv sync` (ou `make install`) |
 | Partida | `uv run sustenido-sdr check` |
 | Dependência de fuso | `tzdata` |
@@ -130,7 +130,7 @@ Valores definitivos, para outras funcionalidades e para a configuração do assi
 | `src/sustenido_sdr/clock.py` | New | Relógio da aplicação | Interface `Clock` (`now()` sempre com fuso); `SystemClock` em America/Campo_Grande; `FixedClock` para `REFERENCE_DATE` e para testes, com avanço explícito; `build_clock(settings)` |
 | `src/sustenido_sdr/facts.py` | New | Contrato de fatos | Enum `FactKind`; modelo imutável `Fact` com validação de valor por tipo; formas canônicas (`format_brl`, percentual, data, horário, parcelas); `allowed_values(facts, extra)` |
 | `src/sustenido_sdr/providers.py` | New | Provedores injetáveis | `build_chat_model(settings, temperature)` e `build_embeddings(settings)`; `FakeChatModel` roteirizado que registra requisições; embeddings determinísticos; validação leve da chave do Gemini |
-| `src/sustenido_sdr/logging.py` | New | Logger com máscara | `configure_logging(settings)`; máscara de telefone, e-mail e segredos registrados aplicada na criação do registro de log (fábrica de `LogRecord`, mais o `Logger.makeRecord` para o texto de `extra=`) e de novo no formatter, para valer em qualquer handler; `httpx` e `httpcore` silenciados abaixo de WARNING; ID da requisição por `contextvars` |
+| `src/sustenido_sdr/logging.py` | New | Logger com máscara | `configure_logging(settings, *, stream=None)` (o `stream` existe desde a implementação do F01; desde o `DEVLOG.md` §1.54, o `chat` passa por ele o arquivo `CHAT_LOG_FILE`); máscara de telefone, e-mail e segredos registrados aplicada na criação do registro de log (fábrica de `LogRecord`, mais o `Logger.makeRecord` para o texto de `extra=`) e de novo no formatter, para valer em qualquer handler; `httpx` e `httpcore` silenciados abaixo de WARNING; ID da requisição por `contextvars` |
 | `src/sustenido_sdr/startup.py` | New | Verificações de partida | Tipo `StartupCheck` e registro extensível; verificações do F01 (modo, chave definida, arquivos de dados, chave aceita, relógio); `StartupError` com mensagem pronta; limite de 10 s de relógio (orçamento interno de 8,4 s) |
 | `src/sustenido_sdr/cli/__init__.py` | New | Executável `sustenido-sdr` | `main()` com argparse e subcomandos; saída em UTF-8 em qualquer terminal; erro vira mensagem em português e código de saída |
 | `src/sustenido_sdr/cli/check.py` | New | Subcomando `check` | Roda as verificações de partida e imprime uma linha por verificação |
@@ -192,7 +192,7 @@ Inicialização concluída.
 | `format_brl(Decimal)` e demais formatadores canônicos | `facts` | Formas da tabela da §6, sem `locale` |
 | `build_chat_model(settings, temperature)`, `build_embeddings(settings)` | `providers` | Objetos `BaseChatModel` e `Embeddings` do LangChain; nenhuma chamada de rede na construção |
 | `FakeChatModel` | `providers` | Respostas roteirizadas (fila ou resposta padrão), registro das mensagens recebidas, determinístico |
-| `configure_logging(settings)`, `bind_request_id(id)`, `register_secret(value)` | `logging` | Formato e máscara da §6; segredo registrado é substituído por `***` em toda saída de log |
+| `configure_logging(settings, *, stream=None)` (o `chat` passa o arquivo `CHAT_LOG_FILE` como `stream` desde o `DEVLOG.md` §1.54), `bind_request_id(id)`, `register_secret(value)` | `logging` | Formato e máscara da §6; segredo registrado é substituído por `***` em toda saída de log |
 | `StartupCheck`, `register_check(check)`, `run_startup_checks(settings)` | `startup` | Verificações em ordem de registro; devolve as linhas de resultado ou levanta `StartupError(message)` |
 
 ### Error Handling

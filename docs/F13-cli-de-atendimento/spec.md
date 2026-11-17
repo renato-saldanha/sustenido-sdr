@@ -108,7 +108,7 @@ graph TD
 | Ponto de entrada | `sustenido-sdr chat [--session ID] [--save CAMINHO.md]` (também `python -m sustenido_sdr chat`) |
 | Testes | `tests/unit/test_cli_chat.py`, `tests/unit/test_cli_chat_transcript.py` (no mesmo processo) e `tests/unit/test_cli_chat_subprocess.py` (2 testes em subprocesso), no padrão de `tests/unit/test_cli_check*.py` |
 | Fixtures | Nenhum arquivo novo em `tests/fixtures/`; o subprocesso usa o bloqueio de rede de `tests/fixtures/no_network/` |
-| Variáveis de ambiente novas | nenhuma |
+| Variáveis de ambiente novas | `CHAT_LOG_FILE` (padrão `.logs/chat.log`), acrescentada depois da entrega (`DEVLOG.md` §1.54): o log do chat vai para esse arquivo, e não para o terminal |
 | Dependências novas | nenhuma |
 
 ### Suposições e decisões (o dono não respondeu às perguntas; respostas tiradas das fontes)
