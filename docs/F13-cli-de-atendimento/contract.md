@@ -30,7 +30,7 @@ execution until it is restored.
 - execução no mesmo processo: a função do subcomando `chat`, com os argumentos analisados pelo parser do próprio executável, a entrada padrão trocada pelas linhas do item e as saídas capturadas; o subcomando aceita uma fábrica do agente no lugar da partida real (`start_agent`), entregue pelo F13 como mecanismo de teste
 - agente de teste: a fábrica que monta o agente do F05 sobre os componentes reais da cópia de `data/` (armazém, manual e índices com os embeddings dublê, catálogo, loja, consulta de pedido, guardrails e sessão no `HISTORY_DIR` do item), com o roteador e a redação sobre dublês de chat roteirizados (as saídas JSON e os rascunhos escritos no item, em ordem, e o registro de cada requisição) e a política de chamadas sem espera real; "o agente não é chamado" quer dizer que nenhuma mensagem nova é gravada no histórico e nenhum dublê registra requisição
 - agente que falha: a mesma fábrica, com o roteador sobre o dublê de chat que falha em toda chamada
-- partida real no mesmo processo (CLI-START-02, CLI-START-03): o registro de verificações de partida isolado, só com as do F01 antes da execução e restaurado no fim do item
+- partida real no mesmo processo (CLI-START-02, CLI-START-03, CLI-LOG-01): o registro de verificações de partida isolado, só com as do F01 antes da execução e restaurado no fim do item
 - agente interrompido: a mesma fábrica, com a resposta do agente levantando `KeyboardInterrupt` (o Ctrl+C durante a espera)
 - fim da entrada: a entrada padrão acaba depois das linhas do item (Ctrl+D; Ctrl+Z e Enter no console do Windows); "Ctrl+C no prompt": a leitura da linha levanta `KeyboardInterrupt`
 - telefone fictício citado no PRD: `(67) 99654-7821`, do cliente 2 (dono do pedido 8); os dígitos `99654` são o marcador de vazamento
@@ -297,7 +297,7 @@ Each gate must pass for the feature to be considered ready.
 
 **Common given:** o ambiente padrão, no mesmo processo, com o arquivo de log da configuração.
 
-Itens acrescentados à mão em 17-11-2026 (`DEVLOG.md` §1.56), sem regenerar o contrato. Vêm da spec do F13 (§3, linha "Log", e a tabela de erros), não de um critério do PRD §9, e descrevem testes que existem desde a etapa 1.54 em `tests/unit/test_cli_chat.py`.
+Itens acrescentados à mão em 17-11-2026 (`DEVLOG.md` §1.56), sem regenerar o contrato. Vêm da spec do F13 (§3, linha "Log", e a tabela de erros), não de um critério do PRD §9, e descrevem testes que existem desde a etapa 1.54 em `tests/unit/test_cli_chat.py`. Regenerar o contrato pelo `spec-writer` apaga estes itens: recoloque-os depois.
 
 #### `CLI-LOG-01` — o log vai para o arquivo, e o terminal mostra só a conversa
 - given: a partida real no mesmo processo, que registra no log os avisos de qualidade dos dados; a entrada `/sair`

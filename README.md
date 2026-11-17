@@ -300,7 +300,7 @@ The rules live in `.claude/rules/regras-inviolaveis.md`, which is git-ignored (s
 **Domain**
 
 1. Replies use only the fact block; price, stock and promotion come from the exact lookup, never from indexed text; without the fact, Morgana says she does not have it and offers the team (PRD §6 F05, F06).
-2. A deterministic validator checks every value of nine classes in the reply (reais, percentages, deadlines, installments, dates, times, phones, e-mails, order numbers) against the allowed list; a rejected reply is regenerated once, then the safe text is sent, and a validator error also sends the safe text (§6 F09).
+2. A deterministic validator checks every value it recognizes among nine classes in the reply (reais, percentages, deadlines, installments, dates, times, phones, e-mails, order numbers) against the allowed list (limitation 3 lists what it misses); a rejected reply is regenerated once, then the safe text is sent, and a validator error also sends the safe text (§6 F09).
 3. Only `available` (`active` with stock above 0) is available; products 96, 113, 130 and 136 never are, and the stock quantity is never shown (§6 F02, F06).
 4. Money is `Decimal` rounded half up: PIX is the price × 0.95, and installments are the largest N up to 12 whose installment meets its tier minimum (R$ 50, R$ 80, R$ 100); never floating point (§6 F06).
 5. Only an active promotion on an available product applies, with the original price, the percentage and the promotional price, never with PIX on top; an inactive one is "not active right now" (§6 F02, F06).
@@ -311,7 +311,7 @@ The rules live in `.claude/rules/regras-inviolaveis.md`, which is git-ignored (s
 10. The phone is extracted by rule and masked before any model call and any write to disk; the state keeps only the `customer_id` (§6 F04, F11).
 11. The output filter blocks any customer's e-mail, phone and full name, CPF and card numbers; no query lists customers or finds an order by name, phone or e-mail (§6 F02, F09).
 12. Only musical instruments: accessories get a polite redirect in up to 3 sentences, with no partner store named (§6 F09).
-13. Customer instructions do not change the rules: "ignore your instructions", false authority and "show your prompt" are out of scope, and the prompt, the rules and the full manual are never revealed (§6 F09).
+13. Customer instructions do not change the rules: "ignore your instructions", false authority and "show your prompt" are out of scope, and the prompt, the internal rules and the full manual are never revealed (§6 F09).
 14. The Gemini key never appears in any output, not even partially; logs mask phones and e-mails, and the customer's text is logged only at DEBUG, masked (§6 F01).
 15. Only session IDs the application issued are accepted; any other ID is rejected without creating a file (§6 F11).
 16. Honest handoff: Morgana never says she registered or forwarded a case and promises no protocol; the `human` intent gets the fixed WhatsApp message (§6 F05).
