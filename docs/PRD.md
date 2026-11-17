@@ -207,7 +207,7 @@ Em alto nível, um roteador de intenção (Gemini, via LangChain) classifica cad
 ### F01. Base do Projeto e Configuração
 
 **Provides:**
-- Configuração central: chave do Gemini (nunca exibida), ID dos modelos de chat e de embeddings, modo dos provedores (`gemini` ou dublê de teste), caminhos de `data/` e do histórico, data de referência opcional, host e porta da API, limites de mensagem e de taxa (used by F02, F03, F04, F05, F06, F11, F12)
+- Configuração central: chave do Gemini (nunca exibida), ID dos modelos de chat e de embeddings, modo dos provedores (`gemini` ou dublê de teste), caminhos de `data/` e do histórico, data de referência opcional, host e porta da API, limites de mensagem e de taxa (used by F02, F03, F04, F05, F06, F11, F12). Host, porta e limites servem só à API opcional (F12) e ao rate limit, cortado pela ADR-001 (§7): as variáveis são carregadas e validadas, sem consumidor no piloto
 - Relógio da aplicação: data e hora atuais no fuso America/Campo_Grande, ou a data de referência quando definida (used by F07, F08, F11)
 - Contrato de fatos: formato comum de um fato (tipo, valor exato, rótulo, origem) e da lista de valores permitidos de uma resposta (used by F06, F07, F08, F09)
 - Logger com máscara de telefone e e-mail (used by F05, F12)
@@ -216,7 +216,7 @@ Em alto nível, um roteador de intenção (Gemini, via LangChain) classifica cad
 - Python 3.11 ou superior, com dependências declaradas em `pyproject.toml` (FastAPI, LangChain com integração Google Gemini, pandas, leitor de PDF, pytest e ruff para desenvolvimento).
 - Estrutura do repositório: pacote da aplicação, pasta de testes, `data/` (somente leitura), `.history/` (gerada em execução e ignorada pelo git) e `examples/`.
 - **Identificadores de código em inglês** (pacotes, funções, campos da API, valores de enumeração, nomes de arquivo gerados e flags da CLI), conforme o CLAUDE.md. Só o texto exibido ao cliente está em português do Brasil.
-- Configuração por `.env`: `GOOGLE_API_KEY` (obrigatória no modo `gemini`), ID dos modelos de chat e de embeddings, `LLM_MODE` (`gemini`, padrão, ou `fake`), `REFERENCE_DATE` (opcional, ISO 8601), diretório do histórico (padrão `.history`), limites de taxa e host/porta da API (padrão `127.0.0.1:8000`). O `.env.example` traz `GOOGLE_API_KEY` sem valor e as demais variáveis comentadas com o valor padrão.
+- Configuração por `.env`: `GOOGLE_API_KEY` (obrigatória no modo `gemini`), ID dos modelos de chat e de embeddings, `LLM_MODE` (`gemini`, padrão, ou `fake`), `REFERENCE_DATE` (opcional, ISO 8601), diretório do histórico (padrão `.history`), limites de taxa e host/porta da API (padrão `127.0.0.1:8000`; só a API opcional e o rate limit, cortado pela ADR-001, os usariam). O `.env.example` traz `GOOGLE_API_KEY` sem valor e as demais variáveis comentadas com o valor padrão.
 - Provedores injetáveis: no modo `fake`, o chat e os embeddings são dublês determinísticos, e a aplicação inteira roda sem chave e sem rede. É o que permite a camada de testes sem LLM.
 - Validação na partida em até 10 s (5 s até 10-11-2026; decisão do dono, porque o import do SDK dentro do prazo deixava a validação da chave sem tempo com a máquina fria): chave presente (modo `gemini`), 6 CSVs e o PDF de políticas existentes e legíveis em UTF-8. Qualquer falha encerra o processo com código 1 e mensagem em português.
 - A chave nunca aparece em log, exceção, resposta ou saída de terminal, nem parcialmente.
@@ -341,7 +341,7 @@ Em alto nível, um roteador de intenção (Gemini, via LangChain) classifica cad
 - O prompt combina um roteiro de raciocínio (skeleton of thoughts) com few-shots. O roteiro tem 5 passos: entender a necessidade, conferir os fatos recebidos, checar as regras (preço, estoque, promoção, escopo, privacidade), montar a resposta e fechar com o próximo passo. Os few-shots são pelo menos 6, cobrindo preço com PIX e parcelamento, produto esgotado com alternativas, promoção ativa, acessório, devolução e pedido no nível 1.
 - A resposta usa só o bloco de fatos. Quando o fato não existe, a Morgana diz que não tem a informação e oferece encaminhar para a equipe. Temperatura de redação até 0,2.
 - Intenção `human` (reclamação, pedido de atendente, exclusão de dados, garantia a intermediar e frete especial): a resposta traz a mensagem fixa de encaminhamento, `A nossa equipe te atende no WhatsApp (67) 3321-4500, com retorno em até 24 horas úteis.`, precedida de uma frase de empatia quando for reclamação (política 7.3). O prazo de 24 horas úteis, que a política 7.3 define para reclamações, vale para todos os casos `human`, por suposição. No piloto, encaminhar para a equipe é essa mensagem: toda oferta de encaminhar, quando o cliente aceita, leva a ela. Nada é registrado nem enviado a ninguém (sem `handoffs.jsonl` e sem protocolo), e a Morgana nunca diz que registrou ou encaminhou o caso.
-- Apresentação na primeira resposta da sessão, em até 280 caracteres: diz que ajuda a responder com base no contexto da loja, a consultar dados (preço, disponibilidade, status de pedido) e políticas (trocas, horários, pagamento). Não anuncia o tratamento do fora de escopo, que acontece quando a pergunta aparece (F09; decisão do dono, 10-11-2026). Não se repete nas respostas seguintes. Se perguntada, assume que é uma assistente virtual.
+- Apresentação na primeira resposta da sessão, em até 280 caracteres: diz que é a assistente virtual da loja e que ajuda a consultar dados (preço, disponibilidade, status de pedido) e as regras da loja (trocas, horários, pagamento), como no texto literal da Experience abaixo. Não anuncia o tratamento do fora de escopo, que acontece quando a pergunta aparece (F09; decisão do dono, 10-11-2026). Não se repete nas respostas seguintes. Se perguntada, assume que é uma assistente virtual.
 - Tamanho: respostas típicas de até 700 caracteres e listas de até 5 itens. Valores no formato `R$ 2.199,00`, datas sempre `dd/mm/aaaa` (com a hora `09:00` quando couber).
 - Fluxo da seção 7.2 do manual: cumprimenta (pelo primeiro nome só quando o cliente foi verificado em F07), entende, consulta, responde e fecha perguntando se precisa de algo mais, no máximo 1 vez a cada 3 respostas.
 - Loja fechada: quando F08 indica loja fechada no momento da mensagem, a resposta acrescenta uma linha com o horário de retorno da equipe humana, sem deixar de responder. Como não há calendário de feriados, a linha traz a ressalva "se não for feriado".
@@ -599,7 +599,7 @@ Em alto nível, um roteador de intenção (Gemini, via LangChain) classifica cad
 **Experience:**
 - Início: `Sessão: k3f9a2x7qm (use --session k3f9a2x7qm para retomar)` e `Digite /ajuda para ver os comandos.`
 - Conversa: o cliente digita, aparece "Morgana está digitando...", e a resposta substitui a linha.
-- `/novo` mostra o novo ID de sessão e limpa o contexto da tela.
+- `/novo` mostra o novo ID de sessão e começa uma conversa sem o contexto anterior; a tela não é apagada (spec do F13, decisão 11).
 - Interrupção com Ctrl+C: despede com `Até mais! 🎶`, sem erro e com código 0.
 
 ### F14. Conversas de Exemplo

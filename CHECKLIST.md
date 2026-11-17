@@ -47,6 +47,7 @@ Padrão de cada item:
   - **Fechamento (09-11-2026):** a PR #37 foi mergeada pelo dono em 09-11-2026, e o diagrama Mermaid da seção `Architecture` foi conferido renderizado no GitHub, na `main`, no mesmo dia: os 14 nós e os rótulos das 6 intenções e da guarda (etapa 1.53 do DEVLOG).
   - **Atualização (10-11-2026):** o README passou a descrever o log do chat em `.logs/chat.log` (`CHAT_LOG_FILE`), o prazo de partida de 10 s, a limitação 16 (o arquivo de log), os exemplos regenerados e a suíte com 1834 testes sem LLM aprovados e 1 pulado (etapa 1.54 do DEVLOG; PR #39, mergeada em 12-11-2026).
   - **Atualização (14-11-2026):** depois de uma avaliação do README e da documentação, o Quick start passou a pedir que os comandos rodem da raiz do repositório, a apontar onde criar a chave e a avisar do limite por minuto entre `check` e `chat`; a frase de abertura, o diagrama e as limitações 2 e 10 foram corrigidos (etapa 1.55 do DEVLOG).
+  - **Atualização (17-11-2026):** o README ganhou um apêndice com as 29 regras numeradas, uma linha cada, porque o código, o DEVLOG e `docs/` citam "Regra N" e o `.claude/` fica fora do git (etapa 1.56 do DEVLOG).
 
 - [ ] **7. Repositório Git público com histórico real**
   - **Critério:** link do GitHub com commits de progresso real (sem force-push de tudo em um único commit)

@@ -171,7 +171,7 @@ Telefones dos cenários, fictícios, do `customers.csv`: `(67) 99789-0123` é do
 
 - **PRD §6 F14 × tarefa:** o PRD põe toda a conferência como manual, e a tarefa pede que o contrato separe o que um teste sem LLM pode conferir. Ficaram automáticos só os itens que não exigem julgamento e que o PRD §7 não corta (a forma, o cabeçalho e a privacidade); valores e transcrição contra o histórico seguem manuais.
 - **PRD §6 F14, cenário 1:** "12 opções, 5 mostradas" é o que o F06 devolve (`tests/unit/catalog/test_service_lists.py`); a redação pode não citar o número 12, e a conferência manual aceita "e mais 7 opções" como equivalente. Nas gerações reais, a resposta não citou nenhum dos dois; ficou como limitação no `README.md` (`DEVLOG.md` §1.55).
-- **`.claude/rules/core.md`, "Estrutura":** não lista a pasta `scripts/`. Proposta ao dono, sem edição nesta entrega: acrescentá-la pelo rascunho e pelo `render`, nunca à mão.
+- **`.claude/rules/core.md`, "Estrutura":** não lista a pasta `scripts/`. Proposta ao dono, sem edição nesta entrega: acrescentá-la pelo rascunho e pelo `render`, nunca à mão. Feito em 17-11-2026, pelo rascunho e pelo `render` (`DEVLOG.md` §1.56).
 - **`README.md`:** a seção "Exemplos de interação" ainda diz "_A preencher_"; é preenchida na implementação.
 
 ## 4. Component Overview

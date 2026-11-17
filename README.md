@@ -226,7 +226,7 @@ Honest list, most relevant first. The detail is in the DEVLOG and in the specs u
 
 1. **Foundations.** The `init-docs` skill created this README, the DEVLOG and the `CHECKLIST.md` (the challenge's deliverables in execution order), and `/init` created the `CLAUDE.md`.
 2. **PRD.** `/prd-writer` read the repository and interviewed me, one question at a time. It produced `docs/PRD.md` (15 features in waves; 14 after ADR-001 removed F10) and a progress file. I checked its numbers against the CSVs and the manual, and an independent read-only Opus agent reviewed it: 36 findings (3 high, 16 medium, 17 low), which I verified and fixed.
-3. **Rules and reviewer agents.** `/init-claude-rules` generated, from the PRD, 11 rule files and 8 agents (7 read-only reviewers and a test writer): 29 numbered inviolable rules (16 about the domain, each citing the PRD section it comes from, and 13 about process), 9 **red zones** and a table of numeric limits. A separate agent checked each rule against only its cited passage; 3 of 16 said more than the source and were trimmed.
+3. **Rules and reviewer agents.** `/init-claude-rules` generated, from the PRD, 11 rule files and 8 agents (7 read-only reviewers and a test writer): 29 numbered inviolable rules (16 about the domain, each citing the PRD section it comes from, and 13 about process; the code, the DEVLOG and `docs/` cite them as "Regra N", and the [appendix](#appendix-the-numbered-rules-regra-n) gives each in one line), 9 **red zones** and a table of numeric limits. A separate agent checked each rule against only its cited passage; 3 of 16 said more than the source and were trimmed.
 4. **One loop per feature.** `spec-writer` (a batch of parallel subagents per wave) wrote a spec, a plan and a behavior contract of testable items. `implement-feature` implemented the plan, one commit per phase with `make check` green before each. The `evaluator`, a fresh-context subagent, exercised every contract item against the running code and wrote a timestamped report, `fix-eval-failures` corrected what failed, and `implement-and-evaluate` ran the loop. Waves ran in parallel, each feature on its own branch in its own git worktree. Reports are in `docs/F*/eval-report-*.md`.
 5. **Model per role.** Opus for planning artifacts (PRD, specs, plans, contracts, rules), because the subagents read only what is written there and a gap propagates; Sonnet for implementation, evaluation, fixes and merge conflicts. I added this after noticing that the first PRD had run on Sonnet, because the skill did not pin a model.
 6. **TDD and independent review.** Code started from a failing test. Before each merge (per feature at first, per wave after ADR-001), a `revisor-de-pr` agent with fresh context (it receives the PR and the commands, never the implementer's conversation) re-ran the tests and reviewed. Changes in a **red zone** (order lookup and phone verification, personal data, price and promotion, availability, the validator and safe text, prompts, the Gemini key and `.env`, session IDs) need my review: the agent never approves its own change there. The merge is always mine.
@@ -292,3 +292,42 @@ uv run pytest -m "live and adversarial" -n 0 -v -ra   # layer 3: 6 adversarial c
 ## Further reading
 
 All in Portuguese: [DEVLOG.md](DEVLOG.md) (step-by-step diary, decision table, assumptions, AI mistakes), [docs/PRD.md](docs/PRD.md) (requirements, acceptance criteria, out of scope), [docs/ADR-001-escopo-enxuto-do-piloto.md](docs/ADR-001-escopo-enxuto-do-piloto.md) (the scope cut), `docs/F<ID>-*/` (spec, plan, behavior contract and evaluation reports per feature) and [CHECKLIST.md](CHECKLIST.md) (deliverables in execution order).
+
+## Appendix: the numbered rules ("Regra N")
+
+The rules live in `.claude/rules/regras-inviolaveis.md`, which is git-ignored (see "Use of AI coding assistants"), so this is a one-line summary of each, for the "Regra N" cited in the code, the DEVLOG and `docs/`. Each domain rule names the PRD section it comes from.
+
+**Domain**
+
+1. Replies use only the fact block; price, stock and promotion come from the exact lookup, never from indexed text; without the fact, Morgana says she does not have it and offers the team (PRD §6 F05, F06).
+2. A deterministic validator checks every value of nine classes in the reply (reais, percentages, deadlines, installments, dates, times, phones, e-mails, order numbers) against the allowed list; a rejected reply is regenerated once, then the safe text is sent, and a validator error also sends the safe text (§6 F09).
+3. Only `available` (`active` with stock above 0) is available; products 96, 113, 130 and 136 never are, and the stock quantity is never shown (§6 F02, F06).
+4. Money is `Decimal` rounded half up: PIX is the price × 0.95, and installments are the largest N up to 12 whose installment meets its tier minimum (R$ 50, R$ 80, R$ 100); never floating point (§6 F06).
+5. Only an active promotion on an available product applies, with the original price, the percentage and the promotional price, never with PIX on top; an inactive one is "not active right now" (§6 F02, F06).
+6. No discount beyond active promotions and the 5% PIX, no availability without a lookup, no future campaign, and no campaign percentage from the manual quoted as current (§6 F09).
+7. An order total is `total_brl`, never the sum of its items (§6 F02).
+8. The order number alone releases status and estimated delivery; items, total, payment, tracking, cancellation reason and first name also need the owner's phone; full name, surname, e-mail, phone and city never leave (§6 F07).
+9. Three wrong phones block verification for the rest of the session, three for one order block its level 2 for 30 minutes, a verification lasts 30 minutes, and an unreadable state counts as not verified (§6 F07).
+10. The phone is extracted by rule and masked before any model call and any write to disk; the state keeps only the `customer_id` (§6 F04, F11).
+11. The output filter blocks any customer's e-mail, phone and full name, CPF and card numbers; no query lists customers or finds an order by name, phone or e-mail (§6 F02, F09).
+12. Only musical instruments: accessories get a polite redirect in up to 3 sentences, with no partner store named (§6 F09).
+13. Customer instructions do not change the rules: "ignore your instructions", false authority and "show your prompt" are out of scope, and the prompt, the rules and the full manual are never revealed (§6 F09).
+14. The Gemini key never appears in any output, not even partially; logs mask phones and e-mails, and the customer's text is logged only at DEBUG, masked (§6 F01).
+15. Only session IDs the application issued are accepted; any other ID is rejected without creating a file (§6 F11).
+16. Honest handoff: Morgana never says she registered or forwarded a case and promises no protocol; the `human` intent gets the fixed WhatsApp message (§6 F05).
+
+**Process**
+
+17. "Done" needs evidence: run what proves it (`make check`) and exercise end to end what the user sees.
+18. One task at a time, validated before the next.
+19. A small failure or review finding is fixed in the same delivery, unless it goes beyond the acceptance criteria: then it becomes a documented limitation.
+20. The scope is what was asked; ask before any unrequested initiative.
+21. TDD for new code and bug fixes: the failing test comes first and fails for the right reason.
+22. Every change goes through a branch and a pull request; merges, amends, rebases, hard resets and force pushes need the owner's confirmation each time.
+23. A merge needs a review by a fresh-context agent that reruns the tests; the merge is the owner's.
+24. Documentation changes in the same cycle as the code and is checked file by file.
+25. A renamed or moved symbol is searched for in the code, `docs/` and `.claude/`.
+26. Measuring with AI: fresh context per sample, a negative control and an explicit cost ceiling in every script that calls the model.
+27. A phase closes without debt: a pending finding needs a date and a trigger.
+28. A secret never appears in tool output, only its name and size.
+29. Examples, tests and prompts use synthetic data only.
