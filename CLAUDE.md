@@ -31,7 +31,7 @@ Manda o que as fontes pedem, pelo caminho mais simples. Vale para código, teste
 - **Achado de revisão além do critério de aceite vira limitação documentada** no README, não código, salvo decisão explícita do dono (exceção explícita à Regra 19, que manda corrigir achado pequeno na mesma entrega). O que viola regra inviolável ou critério de aceite continua sendo corrigido (Regra 19).
 - **Sem fonte, pergunte** antes de decidir (Regra 20).
 
-## Stack decidida (a implementar)
+## Stack decidida
 
 - **Python** (única restrição obrigatória do desafio) + **LangChain**; **FastAPI** só como camada fina opcional (ADR-001).
 - **Modelo e provedor: Gemini** (API do Google). A chave vai em variável de ambiente/`.env` fora do git.
@@ -75,7 +75,7 @@ Pontos que exigem tratamento ou cuidado (verificados nos dados):
 
 ## Workflow de IA em `.claude/`
 
-O diretório `.claude/skills/` traz skills reaproveitáveis do dono (PRD → spec → implementação → avaliação), em pt-BR: `prd-writer`, `init-claude-rules`, `spec-writer`, `implement-feature`, `evaluator`, `fix-eval-failures`, `implement-and-evaluate`, `implement-and-evaluate-wt` (ondas paralelas em worktrees, só Windows com Windows Terminal + Git Bash) e `resolve-merge-conflicts`. Modelo fixo por papel: Sonnet como base, Opus só no planejamento. O PRD está em `docs/PRD.md` (14 funcionalidades em 6 ondas, progresso em `docs/prd_progress.json`). O `settings.json` só libera os scripts de `implement-and-evaluate-wt`.
+O diretório `.claude/skills/` traz skills reaproveitáveis do dono (PRD → spec → implementação → avaliação), em pt-BR: `prd-writer`, `init-claude-rules`, `spec-writer`, `implement-feature`, `evaluator`, `fix-eval-failures`, `implement-and-evaluate`, `implement-and-evaluate-wt` (ondas paralelas em worktrees, só Windows com Windows Terminal + Git Bash), `resolve-merge-conflicts`, `init-docs` (README, DEVLOG e CHECKLIST a partir de modelos) e `pr-review-linus` (review de PR contra as regras invioláveis). Modelo fixo por papel: Sonnet como base, Opus só no planejamento. O PRD está em `docs/PRD.md` (14 funcionalidades em 6 ondas, progresso em `docs/prd_progress.json`). O `settings.json` só libera os scripts de `implement-and-evaluate-wt`.
 
 ### Regras e agentes (`.claude/rules/` e `.claude/agents/`)
 
