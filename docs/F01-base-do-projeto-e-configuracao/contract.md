@@ -242,6 +242,7 @@ Each gate must pass for the feature to be considered ready.
   - stdout traz, nesta ordem, `Modo dos provedores: fake`, `Chave do Gemini: não exigida no modo fake`, `Dados: 6 arquivos CSV e o PDF de políticas encontrados`, `Relógio: 31/10/2026 10:00 (REFERENCE_DATE)` e `Inicialização concluída.`
   - stderr está vazio
   - a execução termina em até 5 segundos
+- notes: vale para o F01 isolado. Na partida integrada, o stdout tem 9 linhas (as do F02, do F03 e do F06 entram antes de `Inicialização concluída.`) e o stderr traz os 6 avisos de qualidade dos dados do F02; o teste em vigor é `test_check_succeeds_in_fake_mode`, em `tests/unit/test_cli_check.py` (`DEVLOG.md` §1.57)
 
 #### `CLI-CHECK-02` — partida completa no modo gemini
 - given: diretório do projeto com `.env` contendo uma `GOOGLE_API_KEY` válida e `LLM_MODE=gemini`; rede disponível

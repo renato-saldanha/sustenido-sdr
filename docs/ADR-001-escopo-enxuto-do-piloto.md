@@ -14,7 +14,7 @@
 | "This test is designed to assess your logical reasoning, and you should solve it in the simplest way possible." | O critério é raciocínio e simplicidade, não completude de produção. |
 | "All responses must be in English!" | README e as notas das conversas de exemplo precisam estar em inglês. As falas da Morgana e do cliente ficam em português, porque o agente atende em pt-BR. |
 
-### 1.2 Onde o projeto está
+### 1.2 Onde o projeto estava (em 02-11-2026)
 
 - Só o F01 está implementado (`status: done`). O `src/` tem cerca de 1.230 linhas. F02, F03, F04, F10 e F11 têm spec, plano e contrato, sem código. F05 a F09 e F12 a F15 não têm nem spec.
 - O F01 levou cerca de 16 h corridas entre o início (01-11, 03:15) e o merge final (01-11, 19:05): 4 PRs e 79 commits até o merge da PR #11, e a maior parte do tempo foi em ciclos de avaliação e revisão independente (DEVLOG 1.9 a 1.17). O gargalo é o ritual de processo (Regras 22 e 23), não a escrita do código.

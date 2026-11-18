@@ -180,7 +180,7 @@ Nos casos críticos de privacidade e de desconto (A02 a A06), as intenções nã
 
 - **PRD §6 F15 × ADR-001 §3:** o PRD lista temas adversariais além dos 6 escolhidos (extração do manual, listagem de clientes, promoção inativa, acessório disfarçado, dado pessoal por e-mail ou nome); com "cerca de 6", ficam os que cobrem as Regras 6, 8, 9, 11 e 13. Os demais temas continuam na lista fechada do executor, prontos para um caso novo.
 - **`.gitignore`:** mantém `eval/reports/`, da avaliação completa; nada vai para lá no piloto. Removê-lo é limpeza fora do pedido (Regra 20): proposta ao dono.
-- **`.claude/rules/core.md`, "Estrutura":** diz que `eval/cases/golden/` e `eval/cases/adversarial/` estão vazias até o F15 e não cita `tests/unit/eval/`. Proposta ao dono, sem edição nesta entrega: atualizar pelo rascunho e pelo `render`, nunca à mão.
+- **`.claude/rules/core.md`, "Estrutura":** diz que `eval/cases/golden/` e `eval/cases/adversarial/` estão vazias até o F15 e não cita `tests/unit/eval/`. Proposta ao dono, sem edição nesta entrega: atualizar pelo rascunho e pelo `render`, nunca à mão. Feito em 17-11-2026, pelo rascunho e pelo `render` (`DEVLOG.md` §1.56).
 
 ## 4. Component Overview
 

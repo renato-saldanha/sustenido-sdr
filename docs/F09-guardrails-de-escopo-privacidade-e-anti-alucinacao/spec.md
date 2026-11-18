@@ -165,7 +165,7 @@ Decisões que o PRD não respondeu, tomadas sem entrevista pela Política de Ace
 - **Regra 2 × PRD:** quando esta spec foi escrita, a Regra 2 de `regras-inviolaveis.md` já listava as classes do PRD regenerado (reais, percentuais, prazos, parcelas `Nx`, datas, horários, telefones, e-mails e números de pedido), sem URL, rastreio e nome de produto. Nada a alinhar; se outra versão da regra voltar a citar essas três classes, vale o PRD §6 F09 e §7 e a ADR-001 §3.
 - **PRD × PRD:** a lista de valores permitidos admite "valores que o próprio cliente escreveu", e os critérios do §9 proíbem ecoar o "50%" e o "30% na Black Friday" (Suposição 6); o exemplo de assunto alheio do Experience tem 3 frases e o §9 pede 1 (Suposição 21); o PRD §6 F05 põe a regeneração no F05, e o §9 do F09 pede a prova na onda do F09 (Suposição 4).
 - **PRD × dados:** os produtos 135 a 138 têm "1X" a "4X" no nome, e o manual escreve os prazos com o número por extenso entre parênteses; o validador trata os dois (Suposições 9 e §3), porque sem isso reprovaria respostas corretas.
-- **Proposta para `limites-criticos.md`** (responsável: dono, pelo rascunho e pelo `render`): acrescentar a linha "Resposta de escopo para assunto alheio | 1 frase | PRD §9 F09", ao lado da de acessório.
+- **Proposta para `limites-criticos.md`** (responsável: dono, pelo rascunho e pelo `render`): acrescentar a linha "Resposta de escopo para assunto alheio | 1 frase | PRD §9 F09", ao lado da de acessório. Feito: a linha está em `limites-criticos.md` (conferido em 18-11-2026, `DEVLOG.md` §1.57).
 
 ## 4. Component Overview
 

@@ -310,6 +310,8 @@ Datas-horas em ISO 8601 com deslocamento, do relógio da aplicação (por exempl
 
 ## 7. Testing Strategy
 
+**Nota (18-11-2026):** as funções de teste desta seção são o plano escrito antes do TDD, e alguns nomes finais diferem ou viraram mais de um teste. Do plano, não existem com esse nome: `test_create_session_writes_both_files` e `test_unissued_session_operations_create_nothing` (os testes de emissão de ID ficaram em `tests/unit/session/test_ids.py`). Os testes em vigor são os de `tests/unit/session/` (`DEVLOG.md` §1.57).
+
 Os testes vêm antes do código (TDD, Regra 21), rodam sem chave e sem rede, num diretório temporário, com o relógio fixo do F01 (`FixedClock`, 31/10/2026 10:00 em America/Campo_Grande) e sem `sleep` (as esperas de trava são limites curtos, liberados por evento). O esperado é calculado sem o código sob teste: os arquivos são lidos com `json` cru e os arquivos-semente (199 mensagens, conteúdo corrompido) são escritos pelo teste no formato da §6. O telefone sintético é o `(67) 99789-0123` (dado fictício, Regra 29).
 
 **Test File Structure:**

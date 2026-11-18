@@ -331,7 +331,7 @@ Each gate must pass for the feature to be considered ready.
 - then:
   - o código de saída é 0
   - stdout traz, nesta ordem, `Relógio: 31/10/2026 10:00 (REFERENCE_DATE)`, `Manual de políticas: 25 trechos e 4 tabelas conferidas`, `Índice de políticas: pronto, em memória` e `Inicialização concluída.`
-  - stderr está vazio
+  - stderr está vazio (vale para o F03 isolado: na partida integrada, o stderr traz os 6 avisos de qualidade dos dados do F02, e o teste em vigor é `test_check_succeeds_in_fake_mode`, em `tests/unit/test_cli_check.py`; `DEVLOG.md` §1.57)
   - a execução termina em até 5 segundos
   - o diretório de trabalho não ganha nenhum arquivo além da cópia de `data/`
 

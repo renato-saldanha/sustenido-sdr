@@ -40,6 +40,7 @@ Padrão de cada item:
   - **Fechamento (09-11-2026):** a PR #37, com as 5 conversas, foi mergeada pelo dono em 09-11-2026.
   - **Atualização (10-11-2026):** as 5 conversas foram geradas de novo com o Gemini real, depois que a apresentação perdeu a frase sobre o fora de escopo; as transcrições são idênticas ao histórico gravado, e os valores foram conferidos contra os dados e o manual (etapa 1.54 do DEVLOG, na PR #39, mergeada em 12-11-2026).
   - **Atualização (14-11-2026):** as notas "What it demonstrates" dos exemplos 01 e 03 foram corrigidas no `scripts/generate_examples.py` e reenquadradas, sem tocar nas conversas: a 03 punha a data prevista entre os detalhes do nível 2, e a 01 agora diz que a resposta não informa quantos violões restam (etapa 1.55 do DEVLOG).
+  - **Atualização (18-11-2026):** a nota do exemplo 05 passou a citar as seções 3, 6.2 e 7.3 do manual para o PIX e as promoções, em vez de só a 7.3, no script e no exemplo reenquadrado, sem tocar na conversa (etapa 1.57 do DEVLOG).
 
 - [x] **6. README.md completo**
   - **Critério:** instruções para rodar, justificativas técnicas, limitações conhecidas (e o que faria com mais tempo) e uso de assistentes de código; **em inglês** (o e-mail do processo exige "All responses must be in English"). Andamento: README reescrito em inglês na branch `feat/entrega` (286 linhas), com instruções para rodar (`uv sync`, `.env`, `check`, `chat`, `LLM_MODE=fake`, testes com `-n 0` nos `live`), arquitetura com diagrama Mermaid, decisões técnicas justificadas (inclusive banco vetorial e FAISS para volumes maiores), suposições, 15 limitações e o que faria com mais tempo, uso de assistentes de código e os 5 exemplos (etapa 1.46 do DEVLOG); a seção `Automated evaluation` e as contagens de testes foram preenchidas no merge do F15 e atualizadas depois (1828 testes sem LLM aprovados e 1 pulado, 13 deles de tempo de parede, rodados em série pelo `make check`, e 44 `live`; etapa 1.52 do DEVLOG); falta renderizar o Mermaid, a revisão do dono e o merge, então o item segue sem marca.
@@ -48,11 +49,12 @@ Padrão de cada item:
   - **Atualização (10-11-2026):** o README passou a descrever o log do chat em `.logs/chat.log` (`CHAT_LOG_FILE`), o prazo de partida de 10 s, a limitação 16 (o arquivo de log), os exemplos regenerados e a suíte com 1834 testes sem LLM aprovados e 1 pulado (etapa 1.54 do DEVLOG; PR #39, mergeada em 12-11-2026).
   - **Atualização (14-11-2026):** depois de uma avaliação do README e da documentação, o Quick start passou a pedir que os comandos rodem da raiz do repositório, a apontar onde criar a chave e a avisar do limite por minuto entre `check` e `chat`; a frase de abertura, o diagrama e as limitações 2 e 10 foram corrigidos (etapa 1.55 do DEVLOG).
   - **Atualização (17-11-2026):** o README ganhou um apêndice com as 29 regras numeradas, uma linha cada, porque o código, o DEVLOG e `docs/` citam "Regra N" e o `.claude/` fica fora do git (etapa 1.56 do DEVLOG).
+  - **Atualização (18-11-2026):** depois de uma segunda avaliação, o README corrigiu a frase do `--session` inválido e a do exemplo 04, explicou "SDR" e "ADR", contou a divergência dos telefones e do e-mail no manual e trocou "the owner" pela primeira pessoa onde o dono é o do projeto (etapa 1.57 do DEVLOG).
 
 - [ ] **7. Repositório Git público com histórico real**
   - **Critério:** link do GitHub com commits de progresso real (sem force-push de tudo em um único commit)
   - **Origem:** desafio, "Entregáveis" item 1
-  - **Situação (14-11-2026):** o histórico é real, com 233 commits sem merge na `main` e 26 PRs por funcionalidade, por onda e de fechamento, de #1 a #39 (25 mergeadas; a #19, do F10, foi fechada sem merge, e os demais números são issues). O repositório segue **privado** por decisão do dono, então o item fica sem marca até ele ser tornado público.
+  - **Situação (18-11-2026):** o histórico é real, com 239 commits sem merge na `main` e 28 PRs por funcionalidade, por onda e de fechamento, de #1 a #41 (27 mergeadas; a #19, do F10, foi fechada sem merge, e os demais números são issues). O repositório segue **privado** por decisão do dono, então o item fica sem marca até ele ser tornado público.
 
 - [x] **8. Escopo enxuto do piloto decidido e registrado**
   - **Critério:** [ADR-001](docs/ADR-001-escopo-enxuto-do-piloto.md) aprovada ou ajustada pelo dono (corte de funcionalidades, CLI no mesmo processo e uma PR por onda); depois da aprovação, PRD e `prd_progress.json` regenerados, `limites-criticos.md` atualizado pelo rascunho e `render`, e `CLAUDE.md` ajustado com a permissão do dono (ADR aprovada pelo dono em 02-11-2026, como está; `CLAUDE.md`, `documentacao.md` e `revisor-de-documentacao` ajustados no mesmo dia, etapa 1.20 do DEVLOG; também no mesmo dia, o PRD e o `prd_progress.json` regenerados pelo `prd-writer` e o `limites-criticos.md` atualizado pelo rascunho e `render`, com as metas adiadas)
@@ -62,10 +64,10 @@ Padrão de cada item:
 
 ## Antes da entrega
 
-- [x] README e DEVLOG revisados, sem `_a preencher_` restantes (nenhum `_a preencher_`, conferido em 09-11-2026; leitura inteira como o avaliador em 10-11-2026, por um agente de contexto novo, com os 12 pontos de fato conferidos e corrigidos ou justificados: etapa 1.54 do DEVLOG)
+- [x] README e DEVLOG revisados, sem `_a preencher_` restantes (nenhum `_a preencher_`, conferido em 09-11-2026; leitura inteira como o avaliador em 10-11-2026, por um agente de contexto novo, com os 12 pontos de fato conferidos e corrigidos ou justificados: etapa 1.54 do DEVLOG; novas avaliações do README e de `docs/` em 14-11 e 18-11-2026, etapas 1.55 e 1.57)
 - [x] Nenhum segredo ou dado sensível versionado
 - [x] Suposições para pontos ambíguos do enunciado documentadas no README
 - [x] README e notas das conversas de exemplo em inglês
 - [ ] Responder o e-mail em que o enunciado chegou com o link do repositório público (enunciado, "Como Entregar"), dentro da data informada no e-mail do processo
 - [ ] Não alterar nada no repositório depois da data e do horário de entrega (enunciado, "Entregáveis", item 1)
-- [ ] Todos os itens acima marcados (falta o item 7: o repositório segue privado)
+- [ ] Todos os itens acima marcados (faltam o item 7, porque o repositório segue privado, e os dois itens acima, que só fecham na entrega)
