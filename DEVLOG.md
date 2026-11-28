@@ -493,6 +493,13 @@ Formato de cada entrada:
 - **Documentos conferidos (Regra 24):** atualizados: o `README.md`, este `DEVLOG.md` e o `CHECKLIST.md`. No CHECKLIST, a atualização de 27-11 do README tinha entrado por engano no item 5 (exemplos) na etapa 1.59, porque o script pegou a primeira linha de 18-11 do arquivo; ela foi movida para o item 6 e ganhou esta etapa (Regra 19). Sem mudança: `docs/`, que não descreve o Quick start; o `CLAUDE.md`, cujas seções obrigatórias do README continuam todas lá.
 - **Commit:** "docs: explica no README como usar o projeto, passo a passo (etapas 1.62 e 1.63)" e "docs: corrige os achados da revisão da PR #46 (etapa 1.63)".
 
+### 1.64 CHECKLIST sem os itens de prazo e entrega
+- **O que fiz:** a pedido do dono ("pode tirar"), saíram da seção "Antes da entrega" do `CHECKLIST.md` as três linhas abertas sobre a entrega do desafio: responder o e-mail com o link dentro da data informada, não alterar o repositório depois da data e do horário de entrega, e "todos os itens acima marcados", que dependia das duas. Os quatro itens já marcados da seção ficam.
+- **Por quê:** o projeto virou portfólio e não há mais entrega. Além disso, na etapa 1.42 o dono já tinha pedido para tirar dos arquivos versionados os registros de prazo e de envio; as duas linhas voltaram na etapa 1.55, o que contrariava esse pedido.
+- **Resultado / ajuste:** uma busca na `main` remota por prazo e entrega do desafio só achou essas linhas como registro explícito, sem nenhuma data. O README não fala de prazo nem de entrega. O que resta com a palavra "entrega" no sentido do desafio é histórico (o nome da branch `feat/entrega`, títulos de etapas deste DEVLOG, a ADR-001, a persona "Avaliador técnico" do PRD e a frase sobre o idioma da entrega no PRD e no `CLAUDE.md`) e fica como está. O item 7 (repositório público) continua aberto, porque vale para o portfólio.
+- **Documentos conferidos (Regra 24):** atualizados: o `CHECKLIST.md` e este `DEVLOG.md`. Sem mudança: o `README.md`, que não cita prazo nem entrega; o PRD, a ADR-001 e o `CLAUDE.md`, pelo motivo acima (o `CLAUDE.md` só muda com permissão).
+- **Commit:** "docs: tira do CHECKLIST os itens de prazo e entrega do desafio (etapa 1.64)".
+
 ---
 
 ## Decisões técnicas
