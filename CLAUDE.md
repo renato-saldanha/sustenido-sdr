@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Estado do projeto
 
-Protótipo de um agente de atendimento (SDR) por mensagem de texto para a loja fictícia **Empório da Música** (Campo Grande/MS), feito como desafio técnico de AI Engineer (`docs/desafio_tecnico_ai_eng_artefact.pdf`). O nome do repositório/projeto é "Sustenido SDR"; a loja e a persona são "Empório da Música". Codebase e convenções em inglês. A entrega ao avaliador (README e notas das conversas de exemplo) é em inglês, porque o e-mail do processo exige ("All responses must be in English!"); DEVLOG, CHECKLIST, `docs/` e PRs seguem em pt-BR, e as falas da Morgana e do cliente também.
+Protótipo de um agente de atendimento (SDR) por mensagem de texto para a loja fictícia **Empório da Música** (Campo Grande/MS), feito como desafio técnico de AI Engineer (o enunciado é um PDF que chegou por e-mail e fica fora do repositório). O nome do repositório/projeto é "Sustenido SDR"; a loja e a persona são "Empório da Música". Codebase e convenções em inglês. A entrega ao avaliador (README e notas das conversas de exemplo) é em inglês, porque o e-mail do processo exige ("All responses must be in English!"); DEVLOG, CHECKLIST, `docs/` e PRs seguem em pt-BR, e as falas da Morgana e do cliente também.
 
 **F01 a F09 (sem o F10), F11, F13, F14 e F15 estão implementados e avaliados.** O pacote `src/sustenido_sdr/` tem a base do F01 (configuração, relógio, contrato de fatos, logger com máscara, provedores `gemini`/`fake`, verificações de partida e o comando `check`) e os subpacotes `data` (F02: carga e consulta exata dos CSVs com pandas), `policies` (F03: manual extraído com `pypdf` em 25 trechos e índice vetorial em memória), `router` (F04: roteador de intenção, com pedido e telefone extraídos por regra, e o telefone mascarado), `session` (F11: histórico e estado de sessão em JSON em `.history/`), `catalog` (F06: preço, PIX, parcelas, promoção, disponibilidade e alternativas), `orders` (F07: pedido em dois níveis), `store_info` (F08: políticas e situação da loja) e `guardrails` (F09: escopo, validador de valores e filtro de privacidade) e `agent` (F05: persona Morgana e pipeline do turno), e o `cli/` ganhou o subcomando `chat` (F13); o `check` também carrega os dados e monta os índices de políticas e de produtos. Os testes ficam em `tests/` e as ferramentas em `pyproject.toml`, `uv.lock` e `Makefile`. O F14 trouxe as 5 conversas de exemplo em `examples/`, geradas pela CLI real com `scripts/generate_examples.py`, e o F15 os 12 casos golden e os 6 adversariais em `eval/cases/`, com o executor em `tests/unit/eval/`. O F10 completo ficou fora do piloto, e o F12 (API opcional) não foi feito. Além do código, há `data/`, `docs/`, `README.md`/`DEVLOG.md`/`CHECKLIST.md` e `.claude/` (skills de workflow).
 
@@ -25,7 +25,7 @@ Gerenciador de dependências: `uv` (Python 3.11 ou superior).
 
 Manda o que as fontes pedem, pelo caminho mais simples. Vale para código, testes e documentação, e também para as opções que o assistente recomenda.
 
-- **Hierarquia das fontes:** o e-mail do processo (`.claude/email.md` do checkout principal, fora do git) > o enunciado do desafio (`docs/desafio_tecnico_ai_eng_artefact.pdf`) > ADR aprovada em `docs/` > o PRD (`docs/PRD.md`) > spec e contrato da funcionalidade. Em conflito, vale a fonte de cima: registre a divergência e peça ao dono para alinhar a de baixo.
+- **Hierarquia das fontes:** o e-mail do processo (`.claude/email.md` do checkout principal, fora do git) > o enunciado do desafio (PDF que chegou por e-mail, fora do repositório) > ADR aprovada em `docs/` > o PRD (`docs/PRD.md`) > spec e contrato da funcionalidade. Em conflito, vale a fonte de cima: registre a divergência e peça ao dono para alinhar a de baixo.
 - **Toda proposta cita a fonte.** Requisito, correção ou recomendação que não está em nenhuma fonte é acréscimo e é apresentado como acréscimo.
 - **A opção recomendada é a mínima que cumpre a fonte.** O e-mail pede "you should solve it in the simplest way possible". Robustez além do critério escrito (formatos extras, casos de borda, testes a mais) não é recomendada por padrão.
 - **Achado de revisão além do critério de aceite vira limitação documentada** no README, não código, salvo decisão explícita do dono (exceção explícita à Regra 19, que manda corrigir achado pequeno na mesma entrega). O que viola regra inviolável ou critério de aceite continua sendo corrigido (Regra 19).
@@ -51,7 +51,7 @@ Manda o que as fontes pedem, pelo caminho mais simples. Vale para código, teste
 
 ## Dados (`data/`, `docs/`)
 
-Os CSVs têm o prefixo `desafio_tecnico_ai_eng - ` no nome (ex.: `desafio_tecnico_ai_eng - products.csv`), todos em UTF-8. Relações: `products.category_id → categories`, `orders.customer_id → customers`, `order_items (order_id, product_id, quantity)` liga pedidos a produtos, `promotions.product_id → products`.
+Os CSVs se chamam `<tabela>.csv` (ex.: `products.csv`), todos em UTF-8. Relações: `products.category_id → categories`, `orders.customer_id → customers`, `order_items (order_id, product_id, quantity)` liga pedidos a produtos, `promotions.product_id → products`.
 
 Pontos que exigem tratamento ou cuidado (verificados nos dados):
 
