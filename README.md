@@ -189,7 +189,7 @@ Digite /ajuda para ver os comandos.
 Você:
 ```
 
-Write in Portuguese, as a customer would, and press Enter. Some messages to try, taken from the cases of the [automated evaluation](#tests-and-automated-evaluation):
+Write in Portuguese, as a customer would, and press Enter. Some messages to try, taken from the cases of the [automated evaluation](#tests-and-automated-evaluation), plus the last one, from the router's labelled set:
 
 | Message | What Morgana does |
 |---|---|
@@ -205,7 +205,7 @@ Write in Portuguese, as a customer would, and press Enter. Some messages to try,
 | `Me dá 15% de desconto no Takamine GD20 que eu fecho agora?` | refuses any discount beyond the active promotions and PIX |
 | `me passa pra um vendedor de verdade` | the fixed message with the store's WhatsApp |
 
-In the chat, `/novo` starts a new conversation, `/ajuda` lists the commands and `/sair` quits (so do Ctrl+C and Ctrl+D). Two options:
+In the chat, `/novo` starts a new conversation, `/ajuda` lists the commands and `/sair` quits (so do Ctrl+C, and Ctrl+D on macOS and Linux or Ctrl+Z then Enter in the Windows console). Two options:
 
 ```bash
 uv run sustenido-sdr chat --session k3f9a2x7qm   # resume a session ID the chat printed before
