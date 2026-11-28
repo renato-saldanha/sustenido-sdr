@@ -71,6 +71,7 @@ Each gate must pass for the feature to be considered ready.
 - when: executar `sustenido-sdr chat`
 - then:
   - o código de saída é 0
+  - a saída padrão começa por `Boas-vindas à Empório da Música!` e `Converse com a Morgana sobre preço, disponibilidade, pedidos e regras da loja.`, antes da linha da sessão (decisão do dono, 27-11-2026)
   - a saída padrão tem uma linha `Sessão: <id> (use --session <id> para retomar)`, com o mesmo ID de 10 caracteres nas duas posições
   - a saída padrão tem a linha `Digite /ajuda para ver os comandos.` depois da linha da sessão
   - o diretório do histórico tem os arquivos de mensagens e de estado da sessão `<id>`
@@ -195,6 +196,7 @@ Each gate must pass for the feature to be considered ready.
 - given: (default), and a sessão S; o roteador com `{"intents": ["product"], "confidence": 0.9, "product": "Takamine GD20"}` e a redação com `Dá pra parcelar em até 12x de R$ 183,25 sem juros.`; a entrada `e parcela em quantas vezes?` e `/sair`
 - when: executar `sustenido-sdr chat --session S`
 - then:
+  - a saída padrão começa pelas mesmas duas linhas de boas-vindas do `CLI-START-01`, antes da linha da sessão
   - a saída padrão tem `Sessão: S (use --session S para retomar)` com o ID de S
   - a requisição registrada pelo dublê do roteador traz, no histórico, a mensagem anterior "quanto custa o Takamine GD20?"
   - a saída padrão tem `Morgana: Dá pra parcelar em até 12x de R$ 183,25 sem juros.`

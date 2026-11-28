@@ -464,6 +464,13 @@ Formato de cada entrada:
 - **Documentos conferidos (Regra 24):** atualizados: o `README.md`, este `DEVLOG.md` e o `CHECKLIST.md` (item 6). Sem mudança: `docs/`, que não cita seções nem limitações do README pelo número; o `CLAUDE.md`, cujas seções obrigatórias do README continuam todas lá.
 - **Commit:** "docs: reescreve o README no formato de portfólio (etapa 1.59)", na branch `refactor/csvs-sem-prefixo`, PR #43, por decisão do dono.
 
+### 1.60 Boas-vindas ao abrir o chat
+- **O que fiz:** a pedido do dono, o `chat` passou a abrir com duas linhas de boas-vindas, uma linha vazia, a linha da sessão e a dica do `/ajuda`, na sessão nova e na retomada. As boas-vindas são da CLI (`WELCOME_LINES` em `cli/chat.py`), não fala da Morgana: ela já se apresenta na primeira resposta (PRD §6 F05), e uma fala dela antes da primeira mensagem duplicaria a apresentação ou exigiria mexer no pipeline, que é zona vermelha. As linhas não entram na transcrição do `--save`, então os exemplos não mudam. TDD: o teste `test_the_welcome_opens_the_chat_before_the_session_line` (nova e retomada) falhou antes, com a linha da sessão no topo.
+- **Por quê:** a tela abria só com o ID da sessão e o prompt `Você:`, sem dizer onde a pessoa está nem o que perguntar; isso pesa numa demo. É acréscimo às fontes (o PRD §6 F13 fixava só as duas linhas), por decisão do dono.
+- **Resultado / ajuste:** o chat em modo `fake` mostra as boas-vindas, a sessão, a dica, a apresentação da Morgana na primeira resposta e a despedida. `make check` sem chave: código 0, ruff limpo, 1823 passed e 1 skipped, mais os 13 `timing` (1836 aprovados, dois a mais que antes); a contagem do README foi atualizada.
+- **Documentos conferidos (Regra 24):** atualizados: o PRD (§6 F13, "Experience"), a spec do F13 (constantes, fluxo, textos exibidos e testes), o contrato do F13 (`CLI-START-01` e `CLI-RESUME-01`), o `README.md` (contagem de testes) e este `DEVLOG.md`. Sem mudança: o plano do F13, que é registro da implementação; os exemplos e o `scripts/generate_examples.py`, porque a transcrição não tem as boas-vindas; o `CLAUDE.md` e o `.claude/`, que não citam as linhas de abertura.
+- **Commit:** "feat(cli): mostra boas-vindas ao abrir o chat (etapa 1.60)", na PR #43.
+
 ---
 
 ## Decisões técnicas

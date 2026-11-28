@@ -30,6 +30,10 @@ from tests.unit.chat_support import (
 )
 
 HELP_HINT = "Digite /ajuda para ver os comandos."
+WELCOME = (
+    "Boas-vindas à Empório da Música!",
+    "Converse com a Morgana sobre preço, disponibilidade, pedidos e regras da loja.",
+)
 NOT_FOUND = "Não encontrei essa conversa."
 MISSING_KEY = "Faltou definir GOOGLE_API_KEY no arquivo .env (veja .env.example)."
 ORDERS_CSV = "orders.csv"
@@ -63,6 +67,18 @@ def test_new_session_line_and_help_hint(chat: ChatRunner) -> None:
     lines = result.stdout.splitlines()
     assert lines.index(HELP_HINT) == lines.index(match[0]) + 1
     assert "Traceback" not in result.stderr
+
+
+@pytest.mark.parametrize("resume", [False, True], ids=["new", "resume"])
+def test_the_welcome_opens_the_chat_before_the_session_line(chat: ChatRunner, resume: bool) -> None:
+    args = ["--session", seed_session(chat.harness)] if resume else []
+
+    result = chat.run(*args, lines=["/sair"])
+
+    lines = result.stdout.splitlines()
+    [match] = session_lines(result.stdout)
+    assert lines[: len(WELCOME)] == list(WELCOME)
+    assert lines.index(match[0]) > len(WELCOME)
 
 
 def test_the_session_of_the_line_is_the_one_on_disk(chat: ChatRunner) -> None:

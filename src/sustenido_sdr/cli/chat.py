@@ -38,6 +38,12 @@ EXIT_SESSION_NOT_FOUND = 2
 CUSTOMER_PROMPT = "Você: "
 REPLY_PREFIX = "Morgana: "
 TYPING_TEXT = "Morgana está digitando..."
+# The CLI's own frame, not a line of Morgana: she introduces herself in her first reply
+# (PRD §6 F05), so the welcome only says where the customer is and what to ask.
+WELCOME_LINES = (
+    "Boas-vindas à Empório da Música!",
+    "Converse com a Morgana sobre preço, disponibilidade, pedidos e regras da loja.",
+)
 SESSION_LINE = "Sessão: {id} (use --session {id} para retomar)"
 HELP_HINT = "Digite /ajuda para ver os comandos."
 FAREWELL = "Até mais! 🎶"
@@ -217,6 +223,9 @@ def _run_chat(
         )
         if not _save(transcript, Transcript.start_session, start.session_id):
             return EXIT_FAILURE
+    for line in WELCOME_LINES:
+        _say(line)
+    _say()
     _say(SESSION_LINE.format(id=start.session_id))
     _say(HELP_HINT)
     _converse(agent, start.session_id, transcript)

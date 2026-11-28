@@ -597,7 +597,7 @@ Em alto nível, um roteador de intenção (Gemini, via LangChain) classifica cad
 - Retomada com `--session` (Full Scope): mostra as últimas 6 mensagens antes do prompt, lidas pelo pipeline de F05.
 
 **Experience:**
-- Início: `Sessão: k3f9a2x7qm (use --session k3f9a2x7qm para retomar)` e `Digite /ajuda para ver os comandos.`
+- Início: as boas-vindas da CLI (`Boas-vindas à Empório da Música!` e `Converse com a Morgana sobre preço, disponibilidade, pedidos e regras da loja.`, decisão do dono em 27-11-2026; não são fala da Morgana, que se apresenta na primeira resposta), uma linha vazia, `Sessão: k3f9a2x7qm (use --session k3f9a2x7qm para retomar)` e `Digite /ajuda para ver os comandos.`
 - Conversa: o cliente digita, aparece "Morgana está digitando...", e a resposta substitui a linha.
 - `/novo` mostra o novo ID de sessão e começa uma conversa sem o contexto anterior; a tela não é apagada (spec do F13, decisão 11).
 - Interrupção com Ctrl+C: despede com `Até mais! 🎶`, sem erro e com código 0.
