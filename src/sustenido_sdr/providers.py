@@ -100,16 +100,30 @@ def build_chat_model(settings: Settings, temperature: float) -> BaseChatModel:
 
 
 def build_embeddings(settings: Settings) -> Embeddings:
-    """The embeddings of the configured mode. No network call happens here."""
+    """The embeddings of the configured mode, behind the file cache when `EMBEDDINGS_CACHE_FILE`
+    is set. No network call happens here."""
+    embeddings, model = _mode_embeddings(settings)
+    if settings.embeddings_cache_file is None:
+        return embeddings
+    from sustenido_sdr.embedding_cache import CachedEmbeddings
+
+    # The cache gets the provider object and the model name, never the key (Regra 14).
+    return CachedEmbeddings(embeddings, settings.embeddings_cache_file, model=model)
+
+
+def _mode_embeddings(settings: Settings) -> tuple[Embeddings, str]:
+    """The provider's embeddings and the model name that keys their cached vectors."""
     if settings.llm_mode is LLMMode.FAKE:
         # Hash-seeded vectors: reproducible, with no semantic meaning.
-        return DeterministicFakeEmbedding(size=FAKE_EMBEDDING_DIMENSION)
+        fake = DeterministicFakeEmbedding(size=FAKE_EMBEDDING_DIMENSION)
+        return fake, f"fake-{FAKE_EMBEDDING_DIMENSION}"
     from langchain_google_genai import GoogleGenerativeAIEmbeddings
 
-    return GoogleGenerativeAIEmbeddings(
+    gemini = GoogleGenerativeAIEmbeddings(
         model=settings.embedding_model,
         google_api_key=_require_key(settings),
     )
+    return gemini, settings.embedding_model
 
 
 def validate_gemini_key(

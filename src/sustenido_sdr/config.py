@@ -128,6 +128,17 @@ class Settings(BaseSettings):
     policy_min_similarity: float = Field(
         default=DEFAULT_POLICY_MIN_SIMILARITY, ge=0.0, le=1.0, allow_inf_nan=False
     )
+    # Off unless set: the file that keeps the manual and catalog vectors between starts (DEVLOG
+    # §1.62, the live demo); the index itself stays in RAM.
+    embeddings_cache_file: Path | None = None
+
+    @field_validator("embeddings_cache_file", mode="before")
+    @classmethod
+    def _blank_cache_file_is_off(cls, value: object) -> object:
+        # A blank `EMBEDDINGS_CACHE_FILE=` would otherwise be the current folder.
+        if isinstance(value, str) and not value.strip():
+            return None
+        return value
 
     @field_validator("data_dir", "history_dir", "chat_log_file", mode="before")
     @classmethod

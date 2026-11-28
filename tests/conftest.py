@@ -45,6 +45,7 @@ APP_ENV_VARS = (
     "LOG_LEVEL",
     "CHAT_LOG_FILE",
     "POLICY_MIN_SIMILARITY",
+    "EMBEDDINGS_CACHE_FILE",
 )
 
 # Read once, before the isolation fixture removes it; only the `live` tests use it.

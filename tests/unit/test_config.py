@@ -93,6 +93,21 @@ def test_blank_reference_date_is_unset(monkeypatch: pytest.MonkeyPatch) -> None:
     assert _load(monkeypatch, LLM_MODE="fake", REFERENCE_DATE="").reference_date is None
 
 
+def test_embeddings_cache_is_off_by_default(monkeypatch: pytest.MonkeyPatch) -> None:
+    assert _load(monkeypatch, LLM_MODE="fake").embeddings_cache_file is None
+
+
+@pytest.mark.parametrize("raw", ["", "   "])
+def test_blank_embeddings_cache_file_is_off(monkeypatch: pytest.MonkeyPatch, raw: str) -> None:
+    settings = _load(monkeypatch, LLM_MODE="fake", EMBEDDINGS_CACHE_FILE=raw)
+    assert settings.embeddings_cache_file is None
+
+
+def test_embeddings_cache_file_is_a_path(monkeypatch: pytest.MonkeyPatch) -> None:
+    settings = _load(monkeypatch, LLM_MODE="fake", EMBEDDINGS_CACHE_FILE="/tmp/vetores.json")
+    assert settings.embeddings_cache_file == Path("/tmp/vetores.json")
+
+
 @pytest.mark.parametrize("raw", ["", "   "])
 def test_blank_directories_use_the_defaults(monkeypatch: pytest.MonkeyPatch, raw: str) -> None:
     """An empty `DATA_DIR=` would otherwise be the current directory, i.e. the repository root."""

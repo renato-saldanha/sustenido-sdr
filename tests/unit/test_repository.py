@@ -29,6 +29,8 @@ EXPECTED_DEFAULTS = {
     "LOG_LEVEL": "INFO",
     "CHAT_LOG_FILE": ".logs/chat.log",
     "POLICY_MIN_SIMILARITY": "0.69",
+    # Off unless set (DEVLOG §1.62): the line is commented with no value.
+    "EMBEDDINGS_CACHE_FILE": "",
 }
 
 
