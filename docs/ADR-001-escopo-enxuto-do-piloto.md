@@ -3,7 +3,7 @@
 - **Data:** 02-11-2026
 - **Status:** Aceita pelo dono em 02-11-2026, como está (seção 8).
 - **Responsável pela decisão:** dono do projeto.
-- **Fontes:** e-mail do processo seletivo (`.claude/email.md`, fora do git), `docs/desafio_tecnico_ai_eng_artefact.pdf`, `docs/PRD.md`, `docs/prd_progress.json`, `DEVLOG.md` e o histórico do Git.
+- **Fontes:** e-mail do processo seletivo (`.claude/email.md`, fora do git), o enunciado do desafio (PDF, fora do repositório), `docs/PRD.md`, `docs/prd_progress.json`, `DEVLOG.md` e o histórico do Git.
 
 ## 1. Contexto
 
