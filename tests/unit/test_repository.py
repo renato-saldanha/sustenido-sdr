@@ -80,6 +80,11 @@ def test_chat_log_is_gitignored() -> None:
     assert _git("check-ignore", "-q", ".logs/chat.log").returncode == 0
 
 
+def test_embeddings_cache_folder_is_gitignored() -> None:
+    # The folder the README suggests for EMBEDDINGS_CACHE_FILE (DEVLOG §1.62).
+    assert _git("check-ignore", "-q", ".cache/embeddings.json").returncode == 0
+
+
 def test_env_example_has_empty_key_and_commented_defaults() -> None:
     lines = (ROOT / ".env.example").read_text(encoding="utf-8").splitlines()
     assert "GOOGLE_API_KEY=" in lines

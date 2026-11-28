@@ -207,7 +207,7 @@ Em alto nível, um roteador de intenção (Gemini, via LangChain) classifica cad
 ### F01. Base do Projeto e Configuração
 
 **Provides:**
-- Configuração central: chave do Gemini (nunca exibida), ID dos modelos de chat e de embeddings, modo dos provedores (`gemini` ou dublê de teste), caminhos de `data/` e do histórico, data de referência opcional, host e porta da API, limites de mensagem e de taxa (used by F02, F03, F04, F05, F06, F11, F12). Host, porta e limites servem só à API opcional (F12) e ao rate limit, cortado pela ADR-001 (§7): as variáveis são carregadas e validadas, sem consumidor no piloto
+- Configuração central: chave do Gemini (nunca exibida), ID dos modelos de chat e de embeddings, modo dos provedores (`gemini` ou dublê de teste), caminhos de `data/` e do histórico, data de referência opcional, arquivo opcional do cache de embeddings (`EMBEDDINGS_CACHE_FILE`, desligado por padrão; ver F03), host e porta da API, limites de mensagem e de taxa (used by F02, F03, F04, F05, F06, F11, F12). Host, porta e limites servem só à API opcional (F12) e ao rate limit, cortado pela ADR-001 (§7): as variáveis são carregadas e validadas, sem consumidor no piloto
 - Relógio da aplicação: data e hora atuais no fuso America/Campo_Grande, ou a data de referência quando definida (used by F07, F08, F11)
 - Contrato de fatos: formato comum de um fato (tipo, valor exato, rótulo, origem) e da lista de valores permitidos de uma resposta (used by F06, F07, F08, F09)
 - Logger com máscara de telefone e e-mail (used by F05, F12)
@@ -283,7 +283,7 @@ Em alto nível, um roteador de intenção (Gemini, via LangChain) classifica cad
 - As tabelas saem desalinhadas na extração (horários, dados da empresa, pagamento, frete). Elas são reconstruídas em texto estruturado e conferidas na carga por comparação normalizada (sem diferenças de travessão, "CEP" ou capitalização) contra valores esperados: segunda a sexta 09:00 às 18:00, sábado 09:00 às 13:00, domingo e feriados fechado, logradouro "Rua 14 de Maio, 3200" com CEP 79202-333, CNPJ e as 4 formas de pagamento. Divergência impede a partida.
 - O trecho 1.2 (dados da empresa) é reconstruído com rótulos corretos, seguindo a suposição de contatos: WhatsApp `(67) 3321-4500`, telefone para ligações `(67) 3341-4444` e e-mail `contato@emporiodamusica.com.br` (versão da capa, sem acento).
 - Divide o manual em exatamente 25 trechos, cada um com seção, título e página: 1, 1.1, 1.2, 2, 3, 3.1, introdução da 4, 4.1 a 4.4, 5.1 a 5.3, 6.1, 6.2, introdução da 7 (que traz o WhatsApp), 7.1 a 7.3, 8.1 a 8.3, 9 e 10.
-- Índice em memória (RAM), com `InMemoryVectorStore` do LangChain e embeddings do Gemini (`GoogleGenerativeAIEmbeddings`), construído na partida em até 30 s. Não há persistência do índice em disco.
+- Índice em memória (RAM), com `InMemoryVectorStore` do LangChain e embeddings do Gemini (`GoogleGenerativeAIEmbeddings`), construído na partida em até 30 s. Não há persistência do índice em disco. **Desvio aprovado pelo dono em 27-11-2026 (DEVLOG §1.62):** com `EMBEDDINGS_CACHE_FILE` definida (desligada por padrão), os vetores dos trechos do manual e dos produtos ficam num arquivo JSON, e a partida seguinte os lê em vez de chamar o Gemini; o índice continua montado em memória, e as perguntas nunca entram no arquivo. Serve à demo ao vivo, que abre um processo por visitante.
 - Recuperação padrão de 4 trechos, com limiar mínimo de similaridade configurável, cujo valor padrão é fixado na implementação e documentado. Se nenhum trecho passar do limiar, devolve lista vazia, e nunca o trecho "menos ruim".
 - Contatos e horário não dependem da busca: F08 também os mantém como fatos estruturais conferidos contra o PDF.
 
@@ -801,7 +801,7 @@ Cada funcionalidade é verificada na sua própria onda. Critérios que citam o t
 - [ ] (live) A consulta "prazo para devolver compra online" devolve a seção 4.1 entre os 2 primeiros trechos
 - [ ] (live) A consulta "aceitam pix?" devolve a seção 3 (formas de pagamento) entre os 2 primeiros
 - [ ] (live) 3 consultas sem relação com as políticas ("previsão do tempo amanhã", "receita de bolo", "resultado do jogo") devolvem lista vazia com o limiar padrão
-- [ ] O índice é construído em até 30 s na partida e não é gravado em disco
+- [ ] O índice é construído em até 30 s na partida e não é gravado em disco (com `EMBEDDINGS_CACHE_FILE` vazia, o padrão; ligada, os vetores dos documentos vão para o arquivo, pelo desvio do §6 F03)
 
 ### F04. Roteador de Intenção
 - [ ] (live) Cada uma das 6 intenções é reconhecida em 3 de 3 mensagens de teste distintas

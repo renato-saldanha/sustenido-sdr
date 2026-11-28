@@ -344,6 +344,7 @@ Each gate must pass for the feature to be considered ready.
   - há uma linha `GOOGLE_API_KEY=` sem valor
   - cada uma das outras 13 variáveis com valor padrão aparece comentada com esse valor (por exemplo, `# LLM_MODE=gemini` e `# API_PORT=8000`)
   - `REFERENCE_DATE`, que não tem padrão, aparece comentada e sem valor
+  - `EMBEDDINGS_CACHE_FILE`, desligada por padrão, aparece comentada e sem valor (acrescentada em 27-11-2026, etapa 1.62 do DEVLOG)
   - não há nenhum valor de chave no arquivo
 
 ### Tooling

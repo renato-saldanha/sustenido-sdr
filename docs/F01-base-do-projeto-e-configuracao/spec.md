@@ -233,6 +233,7 @@ Não há banco de dados. Os modelos são a configuração e o contrato de fatos.
 | `RATE_LIMIT_IP_PER_MINUTE` | `rate_limit_ip_per_minute` | `int` | `60` | ≥ 1 |
 | `LOG_LEVEL` | `log_level` | enum `DEBUG`, `INFO`, `WARNING`, `ERROR` | `INFO` | Só esses valores |
 | `CHAT_LOG_FILE` | `chat_log_file` | caminho | `.logs/chat.log` | Vazio vira o padrão; arquivo do log do `chat` (F13), fora do `HISTORY_DIR` (acrescentado em 10-11-2026, etapa 1.54 do DEVLOG) |
+| `EMBEDDINGS_CACHE_FILE` | `embeddings_cache_file` | caminho ou nada | vazio (desligado) | Vazio desliga; arquivo JSON com os vetores do manual e do catálogo entre partidas, chaveado pelo modelo e pelo SHA-256 de cada texto, sem a chave nem o texto (acrescentado em 27-11-2026, etapa 1.62 do DEVLOG; desvio do PRD §6 F03) |
 
 Arquivos de dados derivados de `data_dir`: `products.csv`, `categories.csv`, `promotions.csv`, `customers.csv`, `orders.csv`, `order_items.csv` e `políticas_da_loja.pdf`.
 

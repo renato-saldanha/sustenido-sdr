@@ -25,6 +25,8 @@ __pycache__/
 # Relatórios da avaliação (F15)
 eval/reports/
 
+# Cache de embeddings (EMBEDDINGS_CACHE_FILE, etapa 1.62 do DEVLOG)
+.cache/
 
 # Editor / SO
 .vscode/

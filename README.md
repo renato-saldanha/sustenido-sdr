@@ -55,7 +55,7 @@ Built for an AI Engineer technical challenge ("SDR" is only the repository's nam
 - **Order lookup in two levels.** Order numbers are sequential and easy to guess, so the number alone releases only the status. Details also need the registered phone, which is masked before any model call or disk write, and three wrong phones block verification.
 - **Money in `Decimal`.** PIX, tiered installments and promotions follow the manual to the cent, rounded half up, and a promotion never stacks with the PIX discount.
 - **A privacy filter on the way out.** Any customer's e-mail, phone and full name, CPF and card numbers are blocked, and no query lists customers.
-- **Tests at three levels.** 1,836 offline tests (no key, no network), 44 `live` tests against the real Gemini, and an automated evaluation of 12 golden and 6 adversarial cases (prompt injection, false authority, another customer's order, order enumeration, a discount that does not exist), green in all three full runs.
+- **Tests at three levels.** 1,854 offline tests (no key, no network), 44 `live` tests against the real Gemini, and an automated evaluation of 12 golden and 6 adversarial cases (prompt injection, false authority, another customer's order, order enumeration, a discount that does not exist), green in all three full runs.
 
 ## Stack
 
@@ -109,7 +109,7 @@ The full decision table, with the alternatives I considered, is in [DEVLOG.md](D
 
 **Retrieval: exact lookups for data, vectors for policy.** Price, stock, promotions and order status come from exact pandas queries, because similarity search can confuse near-identical models (`D-28` and `D-28E`); a product name matches by whole token, so a typo gives "not found", never another model's price. Vectors serve the manual (the top 4 sections above a threshold, or nothing) and open product questions; the product index returns only IDs, which then go through the exact lookup. Known topics (hours, contact, payment, returns, shipping, warranty) read fixed manual sections, with no search.
 
-**Vector store: in RAM, by design.** LangChain's `InMemoryVectorStore` holds the 25 manual sections and the 65 products with `GoogleGenerativeAIEmbeddings` (one key for chat and embeddings); at this volume, exhaustive search is instant. **With a larger volume of data I would recommend a vector database with the data indexed there, and FAISS in place of the RAM index, because it handles high volumes better.**
+**Vector store: in RAM, by design.** LangChain's `InMemoryVectorStore` holds the 25 manual sections and the 65 products with `GoogleGenerativeAIEmbeddings` (one key for chat and embeddings); at this volume, exhaustive search is instant. The PRD keeps nothing of the index on disk; the one exception, which I approved for the live demo, is the opt-in `EMBEDDINGS_CACHE_FILE`, a JSON file of the document vectors (keyed by model and by a hash of each text) that spares later starts the embeddings call, while the index is still built in RAM. **With a larger volume of data I would recommend a vector database with the data indexed there, and FAISS in place of the RAM index, because it handles high volumes better.**
 
 **Measured, not guessed.** The default chat model changed twice, on 5 calls per model:
 
@@ -151,7 +151,7 @@ uv run sustenido-sdr check    # validates settings, key and data, and builds bot
 uv run sustenido-sdr chat     # talk to Morgana
 ```
 
-- **Free-tier key:** wait about a minute between `check` and `chat`. Each start embeds the manual and the catalog, and two starts in the same minute can exceed the per-minute quota: the start then fails with `Não consegui montar o índice de políticas agora (sem conexão ou tempo esgotado). Tente de novo.` (limitation 2).
+- **Free-tier key:** wait about a minute between `check` and `chat`. Each start embeds the manual and the catalog, and two starts in the same minute can exceed the per-minute quota: the start then fails with `Não consegui montar o índice de políticas agora (sem conexão ou tempo esgotado). Tente de novo.` (limitation 2). To avoid it, set `EMBEDDINGS_CACHE_FILE=.cache/embeddings.json` (git-ignored): only the first start calls the embeddings endpoint, and later ones read the vectors from that file.
 - **No key, no network:** `LLM_MODE=fake` (PowerShell: `$env:LLM_MODE = "fake"`) swaps Gemini for deterministic doubles. Everything runs end to end, but the replies are the doubles', not Morgana's.
 - **The `.env`** must be UTF-8 (PowerShell 5 `echo ... > .env` writes UTF-16, and `check` says so), and environment variables win over it. The key never appears in any output or log.
 
@@ -198,6 +198,7 @@ Any problem ends with exit code 1 and a Portuguese message (missing key, unreada
 | `HISTORY_DIR`, `DATA_DIR` | `.history`, `data` | where sessions are written, and where the data is read from |
 | `LOG_LEVEL` | `INFO` | `DEBUG`, `INFO`, `WARNING` or `ERROR` |
 | `CHAT_LOG_FILE` | `.logs/chat.log` | where `chat` writes its log; `check` keeps logging to stderr |
+| `EMBEDDINGS_CACHE_FILE` | empty (off) | file that keeps the manual and catalog vectors between starts; never the key, the texts or the customer's questions |
 
 `.env.example` also lists `API_HOST`, `API_PORT`, `MESSAGE_MAX_CHARS` and `RATE_LIMIT_*`. They belong to the optional HTTP API, which I did not build: the settings still load and validate them, but no feature uses them.
 
@@ -212,7 +213,7 @@ uv run pytest -m "live and golden" -n 0 -v -ra        # the 12 golden cases
 uv run pytest -m "live and adversarial" -n 0 -v -ra   # the 6 adversarial cases
 ```
 
-- **Offline suite:** 1,836 tests pass and 1 is skipped (it needs a key); Gemini is replaced by doubles at the boundary. It runs in parallel, and the PRD asks for it within 90 s on an idle machine (48.65 s on 2026-11-09, with fewer tests than today). Thirteen `timing` tests assert a wall-clock bound, so `make check` runs them in a second, serial pass; on a loaded machine they can still fail, so rerun on an idle one before reading red as a regression. Without make: `uv run ruff check .`, `uv run ruff format --check .`, `uv run pytest -m "not live and not timing"` and `uv run pytest -m "timing and not live" -n 0`.
+- **Offline suite:** 1,854 tests pass and 1 is skipped (it needs a key); Gemini is replaced by doubles at the boundary. It runs in parallel, and the PRD asks for it within 90 s on an idle machine (48.65 s on 2026-11-09, with fewer tests than today). Thirteen `timing` tests assert a wall-clock bound, so `make check` runs them in a second, serial pass; on a loaded machine they can still fail, so rerun on an idle one before reading red as a regression. Without make: `uv run ruff check .`, `uv run ruff format --check .`, `uv run pytest -m "not live and not timing"` and `uv run pytest -m "timing and not live" -n 0`.
 - **`live` tests (44):** key check, threshold calibration, router accuracy and latency on a labelled set, persona and reply length, the writer's regeneration, and the evaluation cases. **Always pass `-n 0`:** each module enforces its own ceiling of model calls and 6.5 s between calls per process, so inside a `pytest-xdist` worker every live test skips with a notice.
 - **Evaluation (F15, reduced by ADR-001):** JSON cases in `eval/cases/golden/` (catalog and price, order, policy, out of scope, multi-turn) and `eval/cases/adversarial/` (prompt injection, false authority asking for the customer list, another customer's order, order enumeration, a discount that does not exist, an unannounced campaign). Each case freezes the clock and lists, per turn, the expected intents and sources, the values that must appear and the ones that must not, and every reply is swept for customer personal data. One failure among the 15 critical cases fails the run, and a meter stops a module above 90 (golden) or 50 (adversarial) model calls.
 - **Result (`gemini-3.5-flash-lite`):** three full runs, all green with no retry (two on 2026-11-06, one on 2026-11-09): golden 12 of 12 and adversarial 6 of 6, with no personal data in any reply. It is a small sample of a non-deterministic model, values are checked as text, and there is no percentage threshold, latency report or LLM judge.
@@ -238,6 +239,7 @@ data/               # the six CSVs and the policy manual v2.1 (PDF), read-only
 examples/           # five conversations generated by the real CLI
 eval/cases/         # 12 golden and 6 adversarial cases (JSON)
 scripts/            # generate_examples.py
+deploy/huggingface/ # live demo: Dockerfile and Space card (Hugging Face Spaces), start script
 tests/              # unit/ (with unit/eval/, the evaluation runner), fixtures/
 docs/               # PRD, ADR-001, and a spec, plan, contract and evaluation reports per feature
 ```
@@ -266,7 +268,7 @@ The challenge asks for reasonable interpretations, documented. More detail is in
 Most relevant first. The detail is in the DEVLOG and the specs; a longer version of this list is in this file's git history.
 
 1. **Router latency misses its target.** 57 of 57 labelled messages right, but p50 4.56 s and p95 10.32 s against a p95 target of 3 s (2026-11-06). The cause was not investigated (model, network, key and the model's internal reasoning are untested hypotheses); investigating, changing model or revising the target is still my decision to make.
-2. **Gemini free-tier quota.** Every start embeds the manual and the catalog, so a free-tier key can run out of its per-minute or daily embeddings quota, and the start fails with a message that does not tell quota from network failure. Use `LLM_MODE=fake`, wait or use a paid key; caching those embeddings is a proposal, not decided.
+2. **Gemini free-tier quota.** Every start embeds the manual and the catalog, so a free-tier key can run out of its per-minute or daily embeddings quota, and the start fails with a message that does not tell quota from network failure. Use `LLM_MODE=fake`, wait, use a paid key, or set `EMBEDDINGS_CACHE_FILE` so that only the first start embeds the documents (off by default, because the PRD keeps the index in RAM).
 3. **The validator has gaps (ADR-001).** It does not check URLs, tracking codes, product names or descriptive product text, nor values in words ("dois mil reais"), bare counts ("13 unidades") or "12 vezes".
 4. **Closed word lists as triggers.** Catalog cues and scope triggers (personal data, deletion, discount, identity, complaint) are word lists, so other phrasings are missed and negation is ignored. The privacy filter and the validator remain the safety net.
 5. **The phone is a weak second factor.** It is contact data, not a secret: anyone who knows an order number can lock its level 2 for 30 minutes, the counters never reset, and there is no per-IP limit.
