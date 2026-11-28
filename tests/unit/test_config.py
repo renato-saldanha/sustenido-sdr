@@ -167,7 +167,7 @@ def test_data_paths_derived_from_data_dir(monkeypatch: pytest.MonkeyPatch, tmp_p
     expected_tables = ["products", "categories", "promotions", "customers", "orders", "order_items"]
     assert list(settings.csv_paths) == expected_tables
     data_dir = tmp_path / "dados"
-    assert settings.csv_paths["orders"] == data_dir / "desafio_tecnico_ai_eng - orders.csv"
+    assert settings.csv_paths["orders"] == data_dir / "orders.csv"
     assert settings.policies_pdf_path == data_dir / "políticas_da_loja.pdf"
 
 

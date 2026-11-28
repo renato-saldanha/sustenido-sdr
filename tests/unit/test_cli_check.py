@@ -78,7 +78,7 @@ def test_check_reports_data_quality_on_stderr(tmp_path: Path, data_copy: Path) -
     assert "ERROR" not in result.stderr
     assert "Traceback" not in result.stderr
     # No personal data of any customer, not even masked: e-mail or phone in any format.
-    customers = (data_copy / "desafio_tecnico_ai_eng - customers.csv").read_text(encoding="utf-8")
+    customers = (data_copy / "customers.csv").read_text(encoding="utf-8")
     assert "@" not in result.stderr
     for row in customers.splitlines()[1:]:
         _, name, phone, *_ = row.split(",")
@@ -107,7 +107,7 @@ def test_check_with_missing_column_exits_1(tmp_path: Path, data_copy: Path) -> N
     result = run_cli(tmp_path, "check", LLM_MODE="fake", REFERENCE_DATE="2026-10-31")
     assert result.returncode == 1
     assert (
-        "Arquivo de dados com formato inesperado: desafio_tecnico_ai_eng - orders.csv. "
+        "Arquivo de dados com formato inesperado: orders.csv. "
         "Confira o cabeçalho do arquivo." in result.stderr
     )
     assert "Dados carregados" not in result.stdout
@@ -154,18 +154,18 @@ def test_check_with_utf16_dotenv_shows_a_message_not_a_traceback(
 
 
 def test_check_with_removed_csv_exits_1(tmp_path: Path, data_copy: Path) -> None:
-    (data_copy / "desafio_tecnico_ai_eng - orders.csv").unlink()
+    (data_copy / "orders.csv").unlink()
     result = run_cli(tmp_path, "check", LLM_MODE="fake")
     assert result.returncode == 1
-    assert DATA_FILE_ERROR.format(name="desafio_tecnico_ai_eng - orders.csv") in result.stderr
+    assert DATA_FILE_ERROR.format(name="orders.csv") in result.stderr
 
 
 def test_check_with_latin1_csv_exits_1(tmp_path: Path, data_copy: Path) -> None:
-    products = data_copy / "desafio_tecnico_ai_eng - products.csv"
+    products = data_copy / "products.csv"
     products.write_bytes(products.read_text(encoding="utf-8").encode("latin-1"))
     result = run_cli(tmp_path, "check", LLM_MODE="fake")
     assert result.returncode == 1
-    assert DATA_FILE_ERROR.format(name="desafio_tecnico_ai_eng - products.csv") in result.stderr
+    assert DATA_FILE_ERROR.format(name="products.csv") in result.stderr
 
 
 def test_check_invalid_reference_date_exits_1(tmp_path: Path, data_copy: Path) -> None:

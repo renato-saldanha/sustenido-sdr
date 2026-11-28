@@ -24,7 +24,7 @@ from tests.conftest import DATA_DIR, REAL_GOOGLE_API_KEY, ROOT, leaks_secret
 from tests.unit.test_generate_examples import script
 
 EXAMPLES_DIR = ROOT / "examples"
-CUSTOMERS_CSV = DATA_DIR / "desafio_tecnico_ai_eng - customers.csv"
+CUSTOMERS_CSV = DATA_DIR / "customers.csv"
 
 EXAMPLE_NAMES = (
     "01-catalog-guitars-up-to-1000.md",

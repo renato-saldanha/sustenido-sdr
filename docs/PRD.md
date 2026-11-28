@@ -249,7 +249,7 @@ Em alto nível, um roteador de intenção (Gemini, via LangChain) classifica cad
 - Conjunto de identificadores pessoais dos clientes (nomes completos, e-mails, telefones normalizados) para detecção de vazamento (used by F09)
 
 **Capabilities:**
-- Carrega os 6 CSVs (`products`, `categories`, `promotions`, `customers`, `orders`, `order_items`) com o prefixo `desafio_tecnico_ai_eng - ` no nome, em UTF-8, uma única vez na partida. Os dados são somente leitura durante a execução.
+- Carrega os 6 CSVs (`products`, `categories`, `promotions`, `customers`, `orders`, `order_items`), nomeados `<tabela>.csv`, em UTF-8, uma única vez na partida. Os dados são somente leitura durante a execução.
 - Conferências na carga: 65 produtos, 9 categorias, 25 promoções, 50 clientes, 20 pedidos e 22 linhas de itens de pedido. Diferenças viram aviso no relatório de qualidade, não erro. Texto com o caractere de substituição (U+FFFD) é erro de codificação.
 - `specs` é um JSON dentro do CSV e é interpretado em dicionário por produto (65 de 65). As chaves variam por categoria (`top`, `back_sides`, `strings`, `scale` nos violões e ukuleles, `shells`, `pieces`, `hardware` na bateria, e assim por diante). JSON inválido gera um aviso e specs vazias, nunca um erro.
 - Situação de disponibilidade (`availability`), combinando `status` e `stock_quantity`:

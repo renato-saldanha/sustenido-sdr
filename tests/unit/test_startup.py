@@ -43,7 +43,7 @@ GEMINI_LINES = [
     "Inicialização concluída.",
 ]
 CSV_NAMES = [
-    f"desafio_tecnico_ai_eng - {table}.csv"
+    f"{table}.csv"
     for table in ("products", "categories", "promotions", "customers", "orders", "order_items")
 ]
 PDF_NAME = "políticas_da_loja.pdf"

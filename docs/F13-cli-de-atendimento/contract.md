@@ -21,7 +21,7 @@ execution until it is restored.
 - sessão S: emitida pelo F11 no diretório do histórico do item, com a apresentação já marcada no estado e um turno já gravado — a mensagem do cliente "quanto custa o Takamine GD20?" e a resposta da Morgana `O Takamine GD20 Dreadnought Natural sai por R$ 2.199,00.` Used by: CLI-RESUME-01.
 
 **Static inputs:**
-- `data/` — os 6 CSVs versionados em UTF-8 e o `políticas_da_loja.pdf`. Os itens usam uma cópia desta pasta em diretório temporário (apontada por `DATA_DIR`), e nenhum item altera os arquivos versionados; em CLI-START-03, a cópia é feita sem `desafio_tecnico_ai_eng - orders.csv`. Used by: CLI-START-01, CLI-START-02, CLI-START-03, CLI-TURN-01, CLI-TURN-02, CLI-COMMANDS-01, CLI-COMMANDS-02, CLI-COMMANDS-03, CLI-COMMANDS-04, CLI-COMMANDS-05, CLI-EXIT-01, CLI-EXIT-02, CLI-EXIT-03, CLI-RESUME-01, CLI-RESUME-02, CLI-RESUME-03, CLI-SAVE-01, CLI-SAVE-02, CLI-SAVE-03, CLI-SAVE-04, CLI-SAVE-05, CLI-UNAVAILABLE-01, CLI-OUTPUT-01, CLI-OUTPUT-02, CLI-LOG-01, CLI-LOG-02, CLI-LOG-03, CLI-LOG-04.
+- `data/` — os 6 CSVs versionados em UTF-8 e o `políticas_da_loja.pdf`. Os itens usam uma cópia desta pasta em diretório temporário (apontada por `DATA_DIR`), e nenhum item altera os arquivos versionados; em CLI-START-03, a cópia é feita sem `orders.csv`. Used by: CLI-START-01, CLI-START-02, CLI-START-03, CLI-TURN-01, CLI-TURN-02, CLI-COMMANDS-01, CLI-COMMANDS-02, CLI-COMMANDS-03, CLI-COMMANDS-04, CLI-COMMANDS-05, CLI-EXIT-01, CLI-EXIT-02, CLI-EXIT-03, CLI-RESUME-01, CLI-RESUME-02, CLI-RESUME-03, CLI-SAVE-01, CLI-SAVE-02, CLI-SAVE-03, CLI-SAVE-04, CLI-SAVE-05, CLI-UNAVAILABLE-01, CLI-OUTPUT-01, CLI-OUTPUT-02, CLI-LOG-01, CLI-LOG-02, CLI-LOG-03, CLI-LOG-04.
 - `tests/fixtures/no_network/` — o `sitecustomize.py` existente que faz toda conexão de rede falhar no subprocesso. Used by: CLI-START-01, CLI-OUTPUT-01, CLI-OUTPUT-02.
 
 **Configuration:**
@@ -86,11 +86,11 @@ Each gate must pass for the feature to be considered ready.
   - o diretório do histórico continua vazio
 
 #### `CLI-START-03` — verificação de dados que falha
-- given: o ambiente padrão, com a cópia de `data/` sem `desafio_tecnico_ai_eng - orders.csv`; a entrada `/sair`
+- given: o ambiente padrão, com a cópia de `data/` sem `orders.csv`; a entrada `/sair`
 - when: executar `sustenido-sdr chat` no mesmo processo, com a partida real
 - then:
   - o código de saída é 1
-  - a saída de erro tem `Arquivo de dados não encontrado ou ilegível: desafio_tecnico_ai_eng - orders.csv. Confira se o arquivo está na pasta de dados.`
+  - a saída de erro tem `Arquivo de dados não encontrado ou ilegível: orders.csv. Confira se o arquivo está na pasta de dados.`
   - a saída padrão não tem `Sessão:`
   - o diretório do histórico continua vazio
 

@@ -18,7 +18,7 @@ execution until it is restored.
 - GNU make, para o quality gate
 
 **Static inputs:**
-- `data/` — os 6 CSVs versionados (`desafio_tecnico_ai_eng - products.csv`, `... - categories.csv`, `... - promotions.csv`, `... - customers.csv`, `... - orders.csv`, `... - order_items.csv`, todos em UTF-8) e `políticas_da_loja.pdf` (um PDF válido). As variações usadas pelos itens (cópia sem um arquivo, CSV recodificado em Latin-1) são derivadas desta pasta em um diretório temporário; os arquivos versionados nunca são alterados. Used by: CLI-CHECK-01, CLI-CHECK-02, CLI-CHECK-03, CLI-CHECK-04, CLI-CHECK-05, CLI-CHECK-06, CLI-CHECK-07, CLI-CHECK-08, CLI-CHECK-09, CLI-CHECK-10, CLI-CHECK-11, SVC-STARTUP-01.
+- `data/` — os 6 CSVs versionados (`products.csv`, `categories.csv`, `promotions.csv`, `customers.csv`, `orders.csv`, `order_items.csv`, todos em UTF-8) e `políticas_da_loja.pdf` (um PDF válido). As variações usadas pelos itens (cópia sem um arquivo, CSV recodificado em Latin-1) são derivadas desta pasta em um diretório temporário; os arquivos versionados nunca são alterados. Used by: CLI-CHECK-01, CLI-CHECK-02, CLI-CHECK-03, CLI-CHECK-04, CLI-CHECK-05, CLI-CHECK-06, CLI-CHECK-07, CLI-CHECK-08, CLI-CHECK-09, CLI-CHECK-10, CLI-CHECK-11, SVC-STARTUP-01.
 
 **Configuration:**
 - ambiente padrão dos itens: sem `GOOGLE_API_KEY` e sem leitura de `.env`, a não ser que o item diga outra coisa
@@ -271,18 +271,18 @@ Each gate must pass for the feature to be considered ready.
   - stderr traz `Faltou definir GOOGLE_API_KEY no arquivo .env (veja .env.example).`
 
 #### `CLI-CHECK-05` — CSV removido
-- given: (default), and `LLM_MODE=fake` e a cópia de `data/` sem `desafio_tecnico_ai_eng - orders.csv`
+- given: (default), and `LLM_MODE=fake` e a cópia de `data/` sem `orders.csv`
 - when: executar `sustenido-sdr check`
 - then:
   - o código de saída é 1
-  - stderr traz `Arquivo de dados não encontrado ou ilegível: desafio_tecnico_ai_eng - orders.csv. Confira se o arquivo está na pasta de dados.`
+  - stderr traz `Arquivo de dados não encontrado ou ilegível: orders.csv. Confira se o arquivo está na pasta de dados.`
 
 #### `CLI-CHECK-06` — CSV fora de UTF-8
-- given: (default), and `LLM_MODE=fake` e, na cópia de `data/`, `desafio_tecnico_ai_eng - products.csv` recodificado em Latin-1
+- given: (default), and `LLM_MODE=fake` e, na cópia de `data/`, `products.csv` recodificado em Latin-1
 - when: executar `sustenido-sdr check`
 - then:
   - o código de saída é 1
-  - stderr traz `Arquivo de dados não encontrado ou ilegível: desafio_tecnico_ai_eng - products.csv. Confira se o arquivo está na pasta de dados.`
+  - stderr traz `Arquivo de dados não encontrado ou ilegível: products.csv. Confira se o arquivo está na pasta de dados.`
 
 #### `CLI-CHECK-07` — data de referência inválida
 - given: (default), and `LLM_MODE=fake` e `REFERENCE_DATE=2026-13-45`

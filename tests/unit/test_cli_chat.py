@@ -32,7 +32,7 @@ from tests.unit.chat_support import (
 HELP_HINT = "Digite /ajuda para ver os comandos."
 NOT_FOUND = "Não encontrei essa conversa."
 MISSING_KEY = "Faltou definir GOOGLE_API_KEY no arquivo .env (veja .env.example)."
-ORDERS_CSV = "desafio_tecnico_ai_eng - orders.csv"
+ORDERS_CSV = "orders.csv"
 DATA_MISSING = (
     f"Arquivo de dados não encontrado ou ilegível: {ORDERS_CSV}. "
     "Confira se o arquivo está na pasta de dados."

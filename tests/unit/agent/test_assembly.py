@@ -18,9 +18,9 @@ from sustenido_sdr.config import Settings, load_settings
 from sustenido_sdr.startup import StartupError
 from tests.conftest import DATA_DIR
 
-ORDERS_CSV = "desafio_tecnico_ai_eng - orders.csv"
+ORDERS_CSV = "orders.csv"
 DATA_MISSING_MESSAGE = (
-    "Arquivo de dados não encontrado ou ilegível: desafio_tecnico_ai_eng - orders.csv. "
+    "Arquivo de dados não encontrado ou ilegível: orders.csv. "
     "Confira se o arquivo está na pasta de dados."
 )
 INTRODUCTION_START = "Oi! Eu sou a Morgana, assistente virtual da Empório da Música."
