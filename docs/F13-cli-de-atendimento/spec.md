@@ -95,6 +95,7 @@ graph TD
 | `CUSTOMER_PROMPT` | `cli.chat` | `Você: ` | PRD §6 F13 |
 | `REPLY_PREFIX` | `cli.chat` | `Morgana: ` | PRD §6 F13 |
 | `TYPING_TEXT` | `cli.chat` | `Morgana está digitando...` | PRD §6 F13 |
+| `WELCOME_LINES` | `cli.chat` | `Boas-vindas à Empório da Música!` e `Converse com a Morgana sobre preço, disponibilidade, pedidos e regras da loja.` | PRD §6 F13 (decisão do dono, 27-11-2026) |
 | `SESSION_LINE` | `cli.chat` | `Sessão: {id} (use --session {id} para retomar)` | PRD §6 F13 |
 | `HELP_HINT` | `cli.chat` | `Digite /ajuda para ver os comandos.` | PRD §6 F13 |
 | `FAREWELL` | `cli.chat` | `Até mais! 🎶` | PRD §6 F13 |
@@ -189,7 +190,7 @@ sustenido-sdr chat [--session ID] [--save CAMINHO.md]
 2. `agent = agent_factory(settings)` (`StartupError` → mensagem no `stderr`, código 1).
 3. Sessão: com `--session`, `agent.resume_session(id)` (`InvalidSessionIdError` ou `SessionNotFoundError` → `Não encontrei essa conversa.` no `stderr`, código 2); sem, `agent.open_session()`.
 4. Com `--save`, abre a transcrição e grava o cabeçalho (falha → mensagem, código 1).
-5. Mostra `Sessão: <id> (use --session <id> para retomar)` e `Digite /ajuda para ver os comandos.`
+5. Mostra as duas linhas de `WELCOME_LINES`, uma linha vazia, `Sessão: <id> (use --session <id> para retomar)` e `Digite /ajuda para ver os comandos.` As boas-vindas são da CLI, não da Morgana, que continua se apresentando na primeira resposta (PRD §6 F05); não entram na transcrição do `--save`.
 6. Laço: `input("Você: ")`.
    - Vazia → próxima linha.
    - `/sair` → despedida, código 0. `/ajuda` → lista. `/novo` → `open_session()`, linha da sessão nova e, com `--save`, nova seção. Outro `/...` → comando desconhecido.
@@ -200,7 +201,7 @@ sustenido-sdr chat [--session ID] [--save CAMINHO.md]
 
 | Momento | Saída | Texto |
 |---|---|---|
-| Sessão aberta ou retomada | `stdout` | `Sessão: <id> (use --session <id> para retomar)` e `Digite /ajuda para ver os comandos.` |
+| Sessão aberta ou retomada | `stdout` | `Boas-vindas à Empório da Música!`, `Converse com a Morgana sobre preço, disponibilidade, pedidos e regras da loja.`, uma linha vazia, `Sessão: <id> (use --session <id> para retomar)` e `Digite /ajuda para ver os comandos.` |
 | Prompt | `stdout` | `Você: ` |
 | Espera | `stdout` | `Morgana está digitando...`, apagado na volta |
 | Resposta | `stdout` | `Morgana: <AgentReply.text>` |
@@ -264,6 +265,7 @@ Não há banco. O único arquivo do F13 é a transcrição de `--save`, em UTF-8
 | Test Function | Description | Assertions |
 |---------------|-------------|------------|
 | `test_new_session_line_and_help_hint` | Abrir e `/sair` | Linha da sessão com o mesmo ID, dica, código 0 |
+| `test_the_welcome_opens_the_chat_before_the_session_line` | Abrir (nova e retomada) e `/sair` | As duas linhas de boas-vindas no topo, antes da linha da sessão |
 | `test_message_shows_typing_then_reply_verbatim` | "oi" | Prompt, indicador antes da resposta, `Morgana: ` + texto do agente |
 | `test_blank_lines_are_ignored` | "", "   " | Agente não chamado |
 | `test_help_lists_the_three_commands` / `test_unknown_command` | `/ajuda`, `/xyz` | Lista; mensagem; agente não chamado |

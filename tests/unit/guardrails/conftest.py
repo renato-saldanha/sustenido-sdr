@@ -22,7 +22,7 @@ from sustenido_sdr.guardrails.models import Violation
 from sustenido_sdr.router.models import Entities, Intent, RoutingResult
 from tests.conftest import DATA_DIR
 
-CUSTOMERS_FILE = "desafio_tecnico_ai_eng - customers.csv"
+CUSTOMERS_FILE = "customers.csv"
 
 
 def price_fact(value: str, label: str, source: str) -> Fact:

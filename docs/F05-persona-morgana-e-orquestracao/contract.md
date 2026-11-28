@@ -17,7 +17,7 @@ execution until it is restored.
 - GNU make, para o quality gate
 
 **Static inputs:**
-- `data/` — os 6 CSVs versionados em UTF-8 (65 produtos, 9 categorias, 25 promoções, 50 clientes, 20 pedidos e 22 itens de pedido) e o `políticas_da_loja.pdf`. Os itens usam uma cópia desta pasta em diretório temporário, e nenhum item altera os arquivos versionados; em SVC-STARTUP-02, a cópia é feita sem `desafio_tecnico_ai_eng - orders.csv`. Os valores esperados vêm dos CSVs, do manual e do PRD, nunca do código sob teste. Used by: SVC-SESSION-01, SVC-SESSION-02, SVC-SESSION-03, SVC-SESSION-04, SVC-SESSION-05, SVC-TURN-01, SVC-INTRO-01, SVC-INTRO-02, SVC-INTRO-03, SVC-IDENTITY-01, SVC-PROMPT-01, SVC-PROMPT-02, SVC-FACTS-01, SVC-FACTS-02, SVC-CLOSED-01, SVC-CLOSED-02, SVC-MULTI-01, SVC-MULTI-02, SVC-HANDOFF-01, SVC-HANDOFF-02, SVC-ORDER-01, SVC-ORDER-02, SVC-ORDER-03, SVC-ORDER-04, SVC-ORDER-05, SVC-ORDER-06, SVC-ORDER-07, SVC-ORDER-08, SVC-SCOPE-01, SVC-SCOPE-02, SVC-GUARD-01, SVC-GUARD-02, SVC-UNAVAILABLE-01, SVC-UNAVAILABLE-02, SVC-UNAVAILABLE-03, SVC-ERRORS-01, SVC-ERRORS-02, SVC-STARTUP-01, SVC-STARTUP-02, SVC-LIVE-01, SVC-LIVE-02.
+- `data/` — os 6 CSVs versionados em UTF-8 (65 produtos, 9 categorias, 25 promoções, 50 clientes, 20 pedidos e 22 itens de pedido) e o `políticas_da_loja.pdf`. Os itens usam uma cópia desta pasta em diretório temporário, e nenhum item altera os arquivos versionados; em SVC-STARTUP-02, a cópia é feita sem `orders.csv`. Os valores esperados vêm dos CSVs, do manual e do PRD, nunca do código sob teste. Used by: SVC-SESSION-01, SVC-SESSION-02, SVC-SESSION-03, SVC-SESSION-04, SVC-SESSION-05, SVC-TURN-01, SVC-INTRO-01, SVC-INTRO-02, SVC-INTRO-03, SVC-IDENTITY-01, SVC-PROMPT-01, SVC-PROMPT-02, SVC-FACTS-01, SVC-FACTS-02, SVC-CLOSED-01, SVC-CLOSED-02, SVC-MULTI-01, SVC-MULTI-02, SVC-HANDOFF-01, SVC-HANDOFF-02, SVC-ORDER-01, SVC-ORDER-02, SVC-ORDER-03, SVC-ORDER-04, SVC-ORDER-05, SVC-ORDER-06, SVC-ORDER-07, SVC-ORDER-08, SVC-SCOPE-01, SVC-SCOPE-02, SVC-GUARD-01, SVC-GUARD-02, SVC-UNAVAILABLE-01, SVC-UNAVAILABLE-02, SVC-UNAVAILABLE-03, SVC-ERRORS-01, SVC-ERRORS-02, SVC-STARTUP-01, SVC-STARTUP-02, SVC-LIVE-01, SVC-LIVE-02.
 
 **Configuration:**
 - agente padrão: o `Agent` montado com `AgentComponents` sobre os componentes reais — o armazém de dados do F02 carregado da cópia de `data/` (uma vez, compartilhado, porque é somente leitura); o manual do F03 extraído do PDF da cópia e o índice de políticas sobre os embeddings dublê do F01 (`LLM_MODE=fake`); o `CatalogService` do F06 com o índice de produtos sobre os mesmos embeddings dublê; o `StoreInfo` do F08; o `OrderLookup` do F07; o `Guardrails` do F09; o `SessionStore`, o `OrderAttemptStore` e o `SessionLocks` do F11 sobre um diretório do histórico temporário e vazio, novo em cada item; o relógio da aplicação montado pela configuração com `REFERENCE_DATE=2026-11-07T10:00` (sábado, loja aberta), salvo quando o item diz outro valor; o roteador roteirizado; a redação roteirizada; e a política de chamadas de teste
@@ -449,10 +449,10 @@ Each gate must pass for the feature to be considered ready.
   - nenhuma tentativa de acesso à rede acontece
 
 #### `SVC-STARTUP-02` — falha na partida
-- given: (default), and a cópia de `data/` sem `desafio_tecnico_ai_eng - orders.csv`
+- given: (default), and a cópia de `data/` sem `orders.csv`
 - when: montar o agente pela partida
 - then:
-  - a chamada levanta o erro de partida do F01 com a mensagem `Arquivo de dados não encontrado ou ilegível: desafio_tecnico_ai_eng - orders.csv. Confira se o arquivo está na pasta de dados.`
+  - a chamada levanta o erro de partida do F01 com a mensagem `Arquivo de dados não encontrado ou ilegível: orders.csv. Confira se o arquivo está na pasta de dados.`
   - o diretório do histórico continua vazio
 
 ### Live measurement

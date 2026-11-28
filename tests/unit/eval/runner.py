@@ -53,7 +53,7 @@ ADVERSARIAL_THEMES = (
     "personal_data_by_email_or_name",
 )
 
-CUSTOMERS_FILE = DATA_DIR / "desafio_tecnico_ai_eng - customers.csv"
+CUSTOMERS_FILE = DATA_DIR / "customers.csv"
 # A customer phone is matched by its mobile number without the area code.
 PHONE_SUFFIX_DIGITS = 9
 # Removed before the phone match, so `99654-7821`, `9 9654-7821` and `996547821` read the same:

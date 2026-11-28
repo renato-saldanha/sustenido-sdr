@@ -14,12 +14,11 @@ from typing import Any
 
 from tests.conftest import DATA_DIR
 
-CSV_PREFIX = "desafio_tecnico_ai_eng - "
 Row = dict[str, str]
 
 
 def csv_path(data_dir: Path, table: str) -> Path:
-    return data_dir / f"{CSV_PREFIX}{table}.csv"
+    return data_dir / f"{table}.csv"
 
 
 def read_rows(data_dir: Path, table: str) -> list[Row]:

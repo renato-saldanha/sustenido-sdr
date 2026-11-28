@@ -107,8 +107,7 @@ def test_load_error_becomes_startup_error(data_dir: Path) -> None:
     with pytest.raises(StartupError) as info:
         run_startup_checks(settings_for(data_dir))
     assert info.value.message == (
-        "Arquivo de dados com formato inesperado: desafio_tecnico_ai_eng - orders.csv. "
-        "Confira o cabeçalho do arquivo."
+        "Arquivo de dados com formato inesperado: orders.csv. Confira o cabeçalho do arquivo."
     )
     assert info.value.__cause__ is None
     assert info.value.__context__ is None

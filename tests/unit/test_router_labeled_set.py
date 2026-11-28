@@ -101,7 +101,7 @@ def test_labeled_set_has_no_personal_data() -> None:
     text = LABELED_SET_PATH.read_text(encoding="utf-8")
     lowered = text.casefold()
     only_digits = re.sub(r"\D", "", text)
-    with (DATA_DIR / "desafio_tecnico_ai_eng - customers.csv").open(encoding="utf-8") as handle:
+    with (DATA_DIR / "customers.csv").open(encoding="utf-8") as handle:
         customers = list(csv.DictReader(handle))
     assert customers
     for customer in customers:

@@ -274,7 +274,7 @@ ORDER_NUMBER = re.compile(r"pedido\s+(\d+)", re.IGNORECASE)
 
 
 def read_csv(table: str) -> list[dict[str, str]]:
-    path = DATA_DIR / f"desafio_tecnico_ai_eng - {table}.csv"
+    path = DATA_DIR / f"{table}.csv"
     with path.open(encoding="utf-8", newline="") as handle:
         return list(csv.DictReader(handle))
 

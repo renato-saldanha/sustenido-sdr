@@ -17,7 +17,7 @@ execution until it is restored.
 - GNU make, para o quality gate
 
 **Static inputs:**
-- `data/` — os 6 CSVs versionados em UTF-8 (`desafio_tecnico_ai_eng - products.csv` com 65 produtos, `... - categories.csv` com 9 categorias, `... - promotions.csv` com 25 promoções, `... - customers.csv` com 50 clientes, `... - orders.csv` com 20 pedidos e `... - order_items.csv` com 22 itens) e `políticas_da_loja.pdf`, que a verificação de arquivos do F01 exige. Os itens usam uma cópia desta pasta em diretório temporário; as variações abaixo são derivadas dessa cópia, e os arquivos versionados nunca são alterados:
+- `data/` — os 6 CSVs versionados em UTF-8 (`products.csv` com 65 produtos, `categories.csv` com 9 categorias, `promotions.csv` com 25 promoções, `customers.csv` com 50 clientes, `orders.csv` com 20 pedidos e `order_items.csv` com 22 itens) e `políticas_da_loja.pdf`, que a verificação de arquivos do F01 exige. Os itens usam uma cópia desta pasta em diretório temporário; as variações abaixo são derivadas dessa cópia, e os arquivos versionados nunca são alterados:
   - `products.csv` sem a linha do produto 136 (SVC-LOAD-03);
   - `products.csv` com o caractere U+FFFD na descrição do produto 81 (SVC-LOAD-04);
   - `orders.csv` sem a coluna `total_brl` (SVC-LOAD-05, CLI-DATA-04);
@@ -94,14 +94,14 @@ Each gate must pass for the feature to be considered ready.
 - given: a cópia de `data/` com o caractere U+FFFD na descrição do produto 81
 - when: carregar o armazém
 - then:
-  - a carga falha com a mensagem `Arquivo de dados não encontrado ou ilegível: desafio_tecnico_ai_eng - products.csv. Confira se o arquivo está na pasta de dados.`
+  - a carga falha com a mensagem `Arquivo de dados não encontrado ou ilegível: products.csv. Confira se o arquivo está na pasta de dados.`
   - nenhum armazém é devolvido
 
 #### `SVC-LOAD-05` — coluna obrigatória ausente impede a carga
 - given: a cópia de `data/` com `orders.csv` sem a coluna `total_brl`
 - when: carregar o armazém
 - then:
-  - a carga falha com a mensagem `Arquivo de dados com formato inesperado: desafio_tecnico_ai_eng - orders.csv. Confira o cabeçalho do arquivo.`
+  - a carga falha com a mensagem `Arquivo de dados com formato inesperado: orders.csv. Confira o cabeçalho do arquivo.`
   - nenhum armazém é devolvido
 
 #### `SVC-LOAD-06` — linha com valor fora do domínio é descartada
@@ -490,6 +490,6 @@ Each gate must pass for the feature to be considered ready.
 - when: executar `sustenido-sdr check`
 - then:
   - o código de saída é 1
-  - stderr traz `Arquivo de dados com formato inesperado: desafio_tecnico_ai_eng - orders.csv. Confira o cabeçalho do arquivo.`
+  - stderr traz `Arquivo de dados com formato inesperado: orders.csv. Confira o cabeçalho do arquivo.`
   - stdout não traz `Dados carregados`
   - stdout não traz `Inicialização concluída.`

@@ -28,8 +28,8 @@ UNREADABLE = (
 UNEXPECTED_FORMAT = (
     "Arquivo de dados com formato inesperado: {name}. Confira o cabeçalho do arquivo."
 )
-PRODUCTS_FILE = "desafio_tecnico_ai_eng - products.csv"
-ORDERS_FILE = "desafio_tecnico_ai_eng - orders.csv"
+PRODUCTS_FILE = "products.csv"
+ORDERS_FILE = "orders.csv"
 
 
 def issues(store: DataStore, code: str) -> list[QualityIssue]:
@@ -88,7 +88,7 @@ def test_non_utf8_file_fails_naming_file(data_dir: Path) -> None:
 
 
 def test_failure_does_not_keep_the_file_content_reachable(data_dir: Path) -> None:
-    path = data_dir / "desafio_tecnico_ai_eng - customers.csv"
+    path = data_dir / "customers.csv"
     path.write_bytes(path.read_text(encoding="utf-8").encode("latin-1"))
     with pytest.raises(DataLoadError) as error:
         load_data_store(data_dir)

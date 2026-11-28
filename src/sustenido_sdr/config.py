@@ -51,7 +51,7 @@ DEFAULT_RATE_LIMIT_IP_PER_MINUTE = 60
 DEFAULT_POLICY_MIN_SIMILARITY = 0.69
 
 CSV_TABLES = ("products", "categories", "promotions", "customers", "orders", "order_items")
-CSV_FILE_TEMPLATE = "desafio_tecnico_ai_eng - {table}.csv"
+CSV_FILE_TEMPLATE = "{table}.csv"
 POLICIES_PDF_NAME = "políticas_da_loja.pdf"
 
 MISSING_KEY_MESSAGE = "Faltou definir GOOGLE_API_KEY no arquivo .env (veja .env.example)."

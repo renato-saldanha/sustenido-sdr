@@ -249,7 +249,7 @@ Em alto nível, um roteador de intenção (Gemini, via LangChain) classifica cad
 - Conjunto de identificadores pessoais dos clientes (nomes completos, e-mails, telefones normalizados) para detecção de vazamento (used by F09)
 
 **Capabilities:**
-- Carrega os 6 CSVs (`products`, `categories`, `promotions`, `customers`, `orders`, `order_items`) com o prefixo `desafio_tecnico_ai_eng - ` no nome, em UTF-8, uma única vez na partida. Os dados são somente leitura durante a execução.
+- Carrega os 6 CSVs (`products`, `categories`, `promotions`, `customers`, `orders`, `order_items`), nomeados `<tabela>.csv`, em UTF-8, uma única vez na partida. Os dados são somente leitura durante a execução.
 - Conferências na carga: 65 produtos, 9 categorias, 25 promoções, 50 clientes, 20 pedidos e 22 linhas de itens de pedido. Diferenças viram aviso no relatório de qualidade, não erro. Texto com o caractere de substituição (U+FFFD) é erro de codificação.
 - `specs` é um JSON dentro do CSV e é interpretado em dicionário por produto (65 de 65). As chaves variam por categoria (`top`, `back_sides`, `strings`, `scale` nos violões e ukuleles, `shells`, `pieces`, `hardware` na bateria, e assim por diante). JSON inválido gera um aviso e specs vazias, nunca um erro.
 - Situação de disponibilidade (`availability`), combinando `status` e `stock_quantity`:
@@ -597,7 +597,7 @@ Em alto nível, um roteador de intenção (Gemini, via LangChain) classifica cad
 - Retomada com `--session` (Full Scope): mostra as últimas 6 mensagens antes do prompt, lidas pelo pipeline de F05.
 
 **Experience:**
-- Início: `Sessão: k3f9a2x7qm (use --session k3f9a2x7qm para retomar)` e `Digite /ajuda para ver os comandos.`
+- Início: as boas-vindas da CLI (`Boas-vindas à Empório da Música!` e `Converse com a Morgana sobre preço, disponibilidade, pedidos e regras da loja.`, decisão do dono em 27-11-2026; não são fala da Morgana, que se apresenta na primeira resposta), uma linha vazia, `Sessão: k3f9a2x7qm (use --session k3f9a2x7qm para retomar)` e `Digite /ajuda para ver os comandos.`
 - Conversa: o cliente digita, aparece "Morgana está digitando...", e a resposta substitui a linha.
 - `/novo` mostra o novo ID de sessão e começa uma conversa sem o contexto anterior; a tela não é apagada (spec do F13, decisão 11).
 - Interrupção com Ctrl+C: despede com `Até mais! 🎶`, sem erro e com código 0.
