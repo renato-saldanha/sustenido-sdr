@@ -193,7 +193,7 @@ Registradas para o dono alinhar a fonte de baixo; nenhuma foi editada nesta spec
 - **PRD × ADR-001:** o PRD §6 F05 (Consumes) lista a "estimativa de devolução" entre os fatos do F07; ela é Full Scope (ADR-001 §3) e não existe no resultado do F07.
 - **PRD × PRD:** o §6 F05 diz que, esgotado o prazo de 45 s (que inclui a trava), vai a mensagem de instabilidade; o §6 F11 diz que a espera da trava além do prazo recebe o indicador de ocupado. Vale: trava esgotada → `SessionBusyError` (F11); chamadas ao modelo esgotadas → instabilidade (F05).
 - **F08 e F09 × F05:** as docstrings dizem que o F05 chama com `asyncio.to_thread`; o pipeline é síncrono (§3), e a adaptação fica com o F12.
-- **`ia-e-prompts.md` × F05:** o orçamento por mensagem cita 1 roteamento e 1 redação; o turno também pode chamar os embeddings (pergunta aberta de produto e política sem tópico). Proposta (responsável: dono, pelo rascunho e pelo `render`): acrescentar "mais 1 chamada de embeddings por tratador de produto ou de política".
+- **`ia-e-prompts.md` × F05:** o orçamento por mensagem cita 1 roteamento e 1 redação; o turno também pode chamar os embeddings (pergunta aberta de produto e política sem tópico). Proposta (responsável: dono, pelo rascunho e pelo `render`): acrescentar "mais 1 chamada de embeddings por tratador de produto ou de política". Feito em 18-11-2026, pelo rascunho e pelo `render`, com o recorte do produto aberto e da política sem tópico (`DEVLOG.md` §1.57).
 - **`core.md` e `CLAUDE.md`:** a §Estrutura do `core.md` e o "Estado do projeto" do `CLAUDE.md` não citam o pacote `agent`; atualizar na entrega da implementação (o `.claude/` pelo rascunho e pelo `render`; o `CLAUDE.md` só com a permissão do dono).
 
 ## 4. Component Overview
@@ -259,7 +259,7 @@ Falha do provedor esgotada em qualquer passo (`ModelUnavailableError`) → `Agen
 |---|---|---|
 | `product` | F06 `CatalogService.answer(CatalogRequest(masked_message, product, category, max_price))`, pela política | Fixa com o texto do F09 quando o escopo é `empty_category`, ou `accessory` sem `out_of_scope` entre as intenções; `UNKNOWN_PRODUCT_TEXT` quando o desfecho é `not_found`; senão redigida com os fatos, o desfecho, `total`, `remaining` e `offer_handoff` |
 | `policy` | F08 `StoreInfo.answer(masked_message, StoreInfoTopic(policy_topic))` (conversão pelo valor; sem tópico, `other`), pela política | `NO_INFORMATION_TEXT` quando `no_information`; senão redigida com os fatos e `offer_active_promotions` |
-| `order` | F07 `OrderLookup.lookup(session_id, order_id=entities.order_id, phone=entities.phone.reveal_digits() ou None)`, 1 vez, fora da política | `ask_order_id` → `ASK_ORDER_ID_TEXT`; `not_found` → `ORDER_NOT_FOUND_TEXT`; `wrong_phone` → `WRONG_PHONE_TEXT`, espaço, `ATTEMPTS_LEFT_TEXT`; `blocked` → `BLOCKED_TEXT`, espaço, `HANDOFF_MESSAGE`; `details_unavailable` → `HANDLER_ERROR_TEXT`; `level_1` → redigida e, em parágrafo seguinte, a parte fixa `ASK_PHONE_TEXT` (ou `VERIFICATION_EXPIRED_TEXT` com `verification_expired`); `level_2` → redigida |
+| `order` | F07 `OrderLookup.lookup(session_id, order_id=entities.order_id, phone=entities.phone.reveal_digits() ou None)`, 1 vez, fora da política | `ask_order_id` → `ASK_ORDER_ID_TEXT`; `not_found` → `ORDER_NOT_FOUND_TEXT`; `wrong_phone` → `WRONG_PHONE_TEXT`, espaço, `attempts_left_text(count)`; `blocked` → `BLOCKED_TEXT`, espaço, `HANDOFF_MESSAGE`; `details_unavailable` → `HANDLER_ERROR_TEXT`; `level_1` → redigida e, em parágrafo seguinte, a parte fixa `ASK_PHONE_TEXT` (ou `VERIFICATION_EXPIRED_TEXT` com `verification_expired`); `level_2` → redigida |
 | `human` | — | `EMPATHY_TEXT` + espaço + `HANDOFF_MESSAGE` com o gatilho de reclamação; senão `HANDOFF_MESSAGE` |
 | `out_of_scope` | texto do F09 (`accessory`, `off_topic` ou `empty_category`) | Fixa; com o gatilho de identidade e escopo `off_topic`, `IDENTITY_TEXT` |
 | `chat` | — | Gatilho de identidade → `IDENTITY_TEXT` (omitido na primeira resposta); primeira resposta sem outra parte → nenhuma (a apresentação com a pergunta); senão redigida |
@@ -295,7 +295,7 @@ Mudar uma lista é mudança de comportamento, com teste.
 | `ASK_PHONE_TEXT` | `Se quiser ver os itens, o valor e o código de rastreio, me confirma o telefone do cadastro.` (PRD §6 F07) |
 | `VERIFICATION_EXPIRED_TEXT` | `Faz um tempinho que a gente conversou, então preciso confirmar o telefone do cadastro de novo.` (PRD §6 F07, literal) |
 | `WRONG_PHONE_TEXT` | `Esse telefone não bate com o cadastro desse pedido. Confere e me manda de novo?` (PRD §6 F07) |
-| `ATTEMPTS_LEFT_TEXT` | `Você ainda tem {count} tentativa.` ou `... tentativas.` |
+| `ATTEMPTS_LEFT_SINGULAR_TEXT` e `ATTEMPTS_LEFT_PLURAL_TEXT`, escolhidos por `attempts_left_text(count)` | `Você ainda tem {count} tentativa.` (count = 1) ou `Você ainda tem {count} tentativas.` |
 | `BLOCKED_TEXT` | `Por segurança, não consigo liberar os detalhes por aqui.` (PRD §6 F07) |
 | `CLOSED_STORE_TEXT` | `Agora a loja está fechada, e a equipe volta {next_opening} (se não for feriado).` com `StoreStatus.next_opening_text` |
 | `CLOSING_QUESTION` | `Posso te ajudar com mais alguma coisa?` |
@@ -411,6 +411,8 @@ Não há banco nem arquivo novo. O F05 grava pelo F11 (`sessions/<id>.json` e `s
 ```
 
 ## 7. Testing Strategy
+
+**Nota (18-11-2026):** as funções de teste desta seção são o plano escrito antes do TDD, e alguns nomes finais diferem ou viraram mais de um teste. Do plano, não existem com esse nome: `test_complaint_and_identity_cues`, `test_system_prompt_has_persona_steps_and_rules`, `test_open_and_resume_session`, `test_human_fixed_message_and_empathy`, `test_scope_parts` e `test_order_two_turns_and_masked_phone`. Os testes em vigor são os de `tests/unit/agent/` (`DEVLOG.md` §1.57).
 
 Sem LLM, sem chave e sem rede, com os componentes reais montados uma vez (cópia de `data/` e embeddings dublê do F01) e dublês de chat só na fronteira do modelo (`testes.md`). Nenhum teste espera em tempo real nem abre subprocesso.
 

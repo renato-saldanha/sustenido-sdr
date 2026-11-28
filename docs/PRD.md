@@ -225,7 +225,7 @@ Em alto nível, um roteador de intenção (Gemini, via LangChain) classifica cad
 - Logger: formato com data-hora (fuso local), nível, módulo e ID da requisição. Telefone sai como `(67) *****-0123` e e-mail como `l***@jmail.com`. O texto das mensagens do cliente só aparece em nível DEBUG, também mascarado.
 
 **Experience:**
-- O desenvolvedor copia `.env.example` para `.env`, informa `GOOGLE_API_KEY`, instala as dependências e sobe a API e a CLI com um comando cada.
+- O desenvolvedor copia `.env.example` para `.env`, informa `GOOGLE_API_KEY`, instala as dependências e sobe a CLI com um comando (e a API, com outro, se a API opcional do F12 entrar; ADR-001).
 - Na partida, a aplicação mostra uma linha por verificação (chave definida, dados carregados, índice pronto) sem revelar valores secretos.
 - Se algo faltar, a mensagem diz o que corrigir. Exemplo: `Faltou definir GOOGLE_API_KEY no arquivo .env (veja .env.example).`
 
@@ -534,7 +534,7 @@ Em alto nível, um roteador de intenção (Gemini, via LangChain) classifica cad
 
 **Experience:**
 - Cliente: "quanto custa o GD20?" e depois "e parcela em quantas vezes?" → a Morgana entende que se trata do GD20 pelo histórico.
-- Reiniciar a API e retomar a sessão: a conversa continua com o contexto das últimas 6 trocas.
+- Reiniciar a CLI (ou a API, se a opcional do F12 entrar; ADR-001) e retomar a sessão pelo ID (`--session`): a conversa continua com o contexto das últimas 6 trocas.
 
 **Error Handling:**
 - Arquivo da sessão corrompido: renomeia para `<id>.json.broken-<timestamp>`, inicia a sessão sem contexto e não considera o cliente verificado.

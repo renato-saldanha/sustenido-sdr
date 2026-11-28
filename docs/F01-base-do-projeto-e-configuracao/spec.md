@@ -11,7 +11,7 @@
 **Scope:**
 
 **Included:**
-- Estrutura do repositório: `src/sustenido_sdr/`, `tests/` (`unit/` e, a partir do F15, `eval/`), `eval/cases/golden/`, `eval/cases/adversarial/`, `eval/reports/` (fora do git), `data/` (somente leitura), `.history/` (fora do git) e `examples/`.
+- Estrutura do repositório: `src/sustenido_sdr/`, `tests/` (`unit/` e, a partir do F15, `eval/`; **superado pelo F15:** o executor fica em `tests/unit/eval/`, ver o item dos alvos `make` abaixo), `eval/cases/golden/`, `eval/cases/adversarial/`, `eval/reports/` (fora do git), `data/` (somente leitura), `.history/` (fora do git) e `examples/`.
 - `pyproject.toml` para Python 3.11+, `uv.lock` versionado, configuração do pytest (marcadores `live`, `golden` e `adversarial`; `-m "not live"` como padrão) e do ruff, e o `Makefile` com `check`, `test`, `format` e `install`.
 - Configuração central por `.env` com pydantic-settings; `.env.example` completo; `.env` e `eval/reports/` no `.gitignore`.
 - Relógio único da aplicação, com `REFERENCE_DATE` opcional.

@@ -253,6 +253,8 @@ Não há banco. O único arquivo do F13 é a transcrição de `--save`, em UTF-8
 
 ## 7. Testing Strategy
 
+**Nota (18-11-2026):** as funções de teste desta seção são o plano escrito antes do TDD, e alguns nomes finais diferem ou viraram mais de um teste. Do plano, não existem com esse nome: `test_end_of_input_and_ctrl_c`, `test_unknown_or_malformed_session_exits_2` e `test_startup_failure_exits_1`. Os testes em vigor são os de `tests/unit/test_cli_chat*.py` (`DEVLOG.md` §1.57).
+
 | Test File | Test Type | Target | Coverage Goal |
 |-----------|-----------|--------|---------------|
 | `tests/unit/test_cli_chat.py` | Integration (no mesmo processo) | `cli.chat.run` com o agente de teste | Laço, comandos, sessão, encerramento, instabilidade |

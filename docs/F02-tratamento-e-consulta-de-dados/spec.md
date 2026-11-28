@@ -397,6 +397,8 @@ Com os dados reais saem exatamente as 6 anomalias de domínio. Nenhuma linha cit
 
 ## 7. Testing Strategy
 
+**Nota (18-11-2026):** as funções de teste desta seção são o plano escrito antes do TDD, e alguns nomes finais diferem ou viraram mais de um teste. Do plano, não existem com esse nome: `test_customer_city_is_not_loaded`. Os testes em vigor são os de `tests/unit/data/` (`DEVLOG.md` §1.57).
+
 Os testes vêm antes do código (TDD, Regra 21), não usam rede nem chave e calculam o esperado a partir do CSV bruto ou dos números do PRD, nunca pelo código sob teste. Os dados vêm de uma cópia de `data/` em diretório temporário; as variações são derivadas dessa cópia.
 
 **Test File Structure:**

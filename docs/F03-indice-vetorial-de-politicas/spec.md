@@ -375,6 +375,8 @@ A variável nova entra nos quatro lugares da regra de arquitetura: `Settings`, `
 
 ## 7. Testing Strategy
 
+**Nota (18-11-2026):** as funções de teste desta seção são o plano escrito antes do TDD, e alguns nomes finais diferem ou viraram mais de um teste. Do plano, não existem com esse nome: `test_comparison_normalization`, `test_index_builds_within_thirty_seconds` e `test_default_threshold_comes_from_index`. Os testes em vigor são os de `tests/unit/test_policy_*.py` (`DEVLOG.md` §1.57).
+
 Os testes vêm antes do código (TDD, Regra 21), não leem o `.env` real e não usam rede, salvo o módulo `live`. O PDF é lido de `data/` sem nunca ser alterado; variações de texto são derivadas em memória e PDFs alterados vão para um diretório temporário. Testes que registram as verificações do F03 isolam o registro global do F01 (cópia de `startup._REGISTRY` por teste), para não mudar o resultado dos testes do F01 conforme a ordem.
 
 **Test File Structure:**
