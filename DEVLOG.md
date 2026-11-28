@@ -498,7 +498,14 @@ Formato de cada entrada:
 - **Por quê:** o projeto virou portfólio e não há mais entrega. Além disso, na etapa 1.42 o dono já tinha pedido para tirar dos arquivos versionados os registros de prazo e de envio; as duas linhas voltaram na etapa 1.55, o que contrariava esse pedido.
 - **Resultado / ajuste:** uma busca na `main` remota por prazo e entrega do desafio só achou essas linhas como registro explícito, sem nenhuma data. O README não fala de prazo nem de entrega. O que resta com a palavra "entrega" no sentido do desafio é histórico (o nome da branch `feat/entrega`, títulos de etapas deste DEVLOG, a ADR-001, a persona "Avaliador técnico" do PRD e a frase sobre o idioma da entrega no PRD e no `CLAUDE.md`) e fica como está. O item 7 (repositório público) continua aberto, porque vale para o portfólio.
 - **Documentos conferidos (Regra 24):** atualizados: o `CHECKLIST.md` e este `DEVLOG.md`. Sem mudança: o `README.md`, que não cita prazo nem entrega; o PRD, a ADR-001 e o `CLAUDE.md`, pelo motivo acima (o `CLAUDE.md` só muda com permissão).
-- **Commit:** "docs: tira do CHECKLIST os itens de prazo e entrega do desafio (etapa 1.64)".
+- **Commit:** "docs: tira do CHECKLIST os itens de prazo e entrega do desafio (etapa 1.64)". O commit chegou à branch depois do merge da PR #46 e entrou pela PR #47.
+
+### 1.65 Repositório público
+- **O que fiz:** o dono tornou o repositório público, já como portfólio. Marquei o item 7 do `CHECKLIST.md` ("Repositório Git público com histórico real") com o fechamento e os números atuais.
+- **Por quê:** o item estava aberto só porque o repositório era privado (situação de 18-11-2026).
+- **Resultado / ajuste:** o `gh` confirma a visibilidade `PUBLIC`. O histórico tem 247 commits sem merge na `main` e 34 PRs, de #1 a #47: 32 mergeadas e 2 fechadas sem merge (a #19, do F10, e a #45, da demo ao vivo descartada). Com isso, todos os itens do CHECKLIST estão marcados.
+- **Documentos conferidos (Regra 24):** atualizados: o `CHECKLIST.md` e este `DEVLOG.md`. Sem mudança: o `README.md`, que já aponta o repositório público no passo 2 do Quick start; o `CLAUDE.md`, que não cita a visibilidade.
+- **Commit:** "docs: marca o item do repositório público no CHECKLIST (etapa 1.65)".
 
 ---
 
