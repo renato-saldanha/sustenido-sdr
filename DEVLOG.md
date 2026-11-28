@@ -457,6 +457,13 @@ Formato de cada entrada:
 - **Proposta em aberto (responsável: o dono; gatilho: antes do merge desta PR):** no `CLAUDE.md` §Dados, trocar "Os CSVs têm o prefixo `desafio_tecnico_ai_eng - ` no nome (ex.: `desafio_tecnico_ai_eng - products.csv`)" por "Os CSVs se chamam `<tabela>.csv` (ex.: `products.csv`)".
 - **Commit:** "refactor: tira o prefixo do desafio do nome dos CSVs (etapa 1.58)".
 
+### 1.59 README no formato de portfólio
+- **O que fiz:** a pedido do dono, reescrevi o `README.md` tomando como referência o README de outro projeto dele (um chatbot de FAQ): badges, link para as conversas reais no lugar da demo, "About the project", "Features", "Technical highlights", tabela de stack, uma decisão medida com tabelas (a troca do modelo de chat e a calibração do limiar 0,69), blocos recolhidos (`<details>`) para a saída do `check`, as variáveis de ambiente, a regeneração dos exemplos e o apêndice das regras, a árvore do projeto e o autor. O dono escolheu a versão enxuta e manter o inglês (o e-mail do processo está no topo da hierarquia das fontes). As 6 seções que o desafio exige continuam, e "Tests" e "Automated evaluation" viraram uma seção só. As limitações passaram de 16 para 10: as menores entraram juntas num item "Smaller gaps", sem perder nenhuma.
+- **Por quê:** o projeto passa a servir de portfólio, e o README anterior (9.068 palavras, parágrafos densos) era difícil de percorrer.
+- **Resultado / ajuste:** 6.766 palavras, cerca de 1.300 delas recolhidas; o texto visível ficou uns 40% menor. Ficaram o que o código e os exemplos citam (as medições do limiar, a recomendação de banco vetorial com FAISS e a lacuna do exemplo 01) e o que o item 6 do CHECKLIST pede. Todas as âncoras internas e os links relativos resolvem. Os números antigos das limitações só aparecem em etapas datadas deste DEVLOG e do CHECKLIST, que são histórico (Regra 25).
+- **Documentos conferidos (Regra 24):** atualizados: o `README.md`, este `DEVLOG.md` e o `CHECKLIST.md` (item 6). Sem mudança: `docs/`, que não cita seções nem limitações do README pelo número; o `CLAUDE.md`, cujas seções obrigatórias do README continuam todas lá.
+- **Commit:** "docs: reescreve o README no formato de portfólio (etapa 1.59)", na branch `refactor/csvs-sem-prefixo`, PR #43, por decisão do dono.
+
 ---
 
 ## Decisões técnicas
