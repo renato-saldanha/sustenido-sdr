@@ -69,6 +69,3 @@ Padrão de cada item:
 - [x] Nenhum segredo ou dado sensível versionado
 - [x] Suposições para pontos ambíguos do enunciado documentadas no README
 - [x] README e notas das conversas de exemplo em inglês
-- [ ] Responder o e-mail em que o enunciado chegou com o link do repositório público (enunciado, "Como Entregar"), dentro da data informada no e-mail do processo
-- [ ] Não alterar nada no repositório depois da data e do horário de entrega (enunciado, "Entregáveis", item 1)
-- [ ] Todos os itens acima marcados (faltam o item 7, porque o repositório segue privado, e os dois itens acima, que só fecham na entrega)
