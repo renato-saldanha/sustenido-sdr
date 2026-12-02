@@ -507,6 +507,13 @@ Formato de cada entrada:
 - **Documentos conferidos (Regra 24):** atualizados: o `CHECKLIST.md` e este `DEVLOG.md`. Sem mudança: o `README.md`, que já aponta o repositório público no passo 2 do Quick start; o `CLAUDE.md`, que não cita a visibilidade.
 - **Commit:** "docs: marca o item do repositório público no CHECKLIST (etapa 1.65)".
 
+### 1.66 CLAUDE.md: descrição das skills
+- **O que fiz:** atualizei a seção "Workflow de IA em `.claude/`" do `CLAUDE.md`. As skills deixaram de ser descritas como "em pt-BR": agora são agnósticas de projeto, com fonte única em `~/.claude/skills`, cópia idêntica em `.claude/skills/` e regras gerais em `.claude/CLAUDE.md`. O `implement-and-evaluate-wt` deixou de ser "só Windows com Windows Terminal + Git Bash": agora despacha um worktree e uma equipe headless `claude -p` por funcionalidade, com as abas do Windows Terminal opcionais.
+- **Por quê:** as skills foram revisadas e testadas em ambiente real depois da retrospectiva do projeto (01 e 02-12-2026), e o texto antigo descrevia o comportamento anterior. O dono autorizou a edição do `CLAUDE.md`.
+- **Resultado / ajuste:** só texto; nenhum código nem teste muda.
+- **Documentos conferidos (Regra 24):** atualizados: o `CLAUDE.md` e este `DEVLOG.md`. Sem mudança: o `README.md` e os arquivos de `docs/`, que não descrevem as skills; o `CHECKLIST.md`, cuja menção às skills é registro histórico; e o `.claude/COMO-ATUALIZAR-REGRAS.md`, cuja seção sobre os worktrees do `implement-and-evaluate-wt` continua certa.
+- **Commit:** "docs: atualiza a descrição das skills no CLAUDE.md (etapa 1.66)".
+
 ---
 
 ## Decisões técnicas
