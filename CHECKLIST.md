@@ -72,7 +72,9 @@ Padrão de cada item:
     - README com a configuração e as limitações;
     - o critério manual do PRD §9 F16 conferido com chaves reais.
   - **Origem:** decisão do dono (ADR-002, 03-12-2026). É um acréscimo: nenhuma fonte do desafio pede observabilidade.
-  - **Situação (03-12-2026):** ADR-002 escrita, e PRD e `prd_progress.json` regenerados (etapa 1.66 do DEVLOG). As regras, a spec e a implementação ainda não foram feitas.
+  - **Situação (03-12-2026):**
+    - feito: ADR-002 escrita, PRD e `prd_progress.json` regenerados (etapa 1.66 do DEVLOG) e as quatro regras atualizadas (etapa 1.67);
+    - pendente: a spec e a implementação.
 
 ---
 

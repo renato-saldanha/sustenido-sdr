@@ -547,6 +547,31 @@ Formato de cada entrada:
     - as regras `integracoes.md`, `zonas-vermelhas.md`, `limites-criticos.md` e `regras-inviolaveis.md`, que mudam pelo rascunho e pelo `render`, como proposta da ADR-002 §8, com o dono como responsável.
 - **Commit:** "docs: escreve a ADR-002 e acrescenta o F16 (Langfuse) ao PRD (etapa 1.66)".
 
+### 1.67 Regras do `.claude/` para o F16
+- **O que fiz:** atualizei quatro regras pelo rascunho e pelo `render`, como pede a ADR-002 §8. O `.claude/` fica fora do git.
+  - **Regra 14** (`regras-inviolaveis.md`): passou a cobrir as chaves do Langfuse, a máscara no trace e o hash do ID de sessão. A numeração das regras não mudou.
+  - **`zonas-vermelhas.md`:** a zona da configuração passou a incluir as chaves do Langfuse, e entrou a zona do rastreamento: máscara na saída, hash do ID de sessão, envio só com as duas chaves e LangSmith desligado.
+  - **`limites-criticos.md`:** duas linhas novas:
+    - a espera de até 5 s pelo envio pendente na saída do chat, que encerra em até 10 s sem rede;
+    - os 16 caracteres do hash da sessão.
+  - **`integracoes.md`:** o Langfuse entrou como integração opcional, com a regra de que a falha dele não chega ao cliente.
+- **Por quê:** a ADR-002 §8 pedia as regras antes da spec do F16, para que a spec e a implementação já sigam as regras novas.
+- **Resultado / ajuste:**
+  - **Fonte da Regra 14 conferida:** um agente de contexto novo comparou o texto da regra com o PRD §6 F01 e F16.
+    - Primeira rodada: PARCIAL. O PRD não diz que as chaves do Langfuse ficam fora da resposta ao cliente; ele cita só o trace, o log, a exceção e o terminal.
+    - Ajustei a regra para dizer só o que o PRD diz. Segunda rodada: SUSTENTADA.
+  - **Render e verificação:** `render` escreveu 4 arquivos, com backup, e manteve os outros 15 iguais. O `verify` deu 0 erros e 3 avisos: os 2 de caminho que já existiam e um novo, de tamanho. As regras sempre carregadas somam 21.225 bytes, acima do limite sugerido de 20.480; nada foi enxugado, porque cortar texto delas é decisão do dono.
+- **Documentos conferidos (Regra 24):**
+  - **Atualizados:**
+    - a ADR-002 §8: linha das regras marcada como feita;
+    - o `CHECKLIST.md`: situação do item 9;
+    - este DEVLOG.
+  - **Sem mudança:**
+    - o PRD, que já descreve o F16 e é a fonte das regras;
+    - o README, que muda na implementação;
+    - o `CLAUDE.md`, que só muda com permissão.
+- **Commit:** "docs: registra as regras do F16 na ADR-002, no DEVLOG e no CHECKLIST (etapa 1.67)".
+
 ---
 
 ## Decisões técnicas
