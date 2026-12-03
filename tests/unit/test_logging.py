@@ -10,7 +10,7 @@ from datetime import datetime, timedelta
 
 import pytest
 
-from sustenido_sdr.config import load_settings
+from sustenido_sdr.config import Settings, load_settings
 from sustenido_sdr.logging import (
     bind_request_id,
     configure_logging,
@@ -195,6 +195,31 @@ def test_key_from_settings_is_redacted(monkeypatch: pytest.MonkeyPatch) -> None:
         root.setLevel(saved_level)
     assert "valor: ***" in stream.getvalue()
     assert not leaks_secret(other_key, stream.getvalue())
+
+
+def test_langfuse_keys_from_settings_are_redacted_by_configure_logging() -> None:
+    # `Settings(...)` built directly skips the registration of `load_settings`, so only
+    # `configure_logging` can mask these (Regra 14).
+    public, secret = "pk-lf-Zq3Wn8Rt5Yh2Lc7Vb9Xa", "sk-lf-Mk6Pd1Gf4Js8Ue0Nw3Ty"
+    settings = Settings(
+        _env_file=None,
+        llm_mode="gemini",
+        google_api_key="TEST-OTHER-GEMINI-KEY-5566778899abcd",
+        langfuse_public_key=public,
+        langfuse_secret_key=secret,
+    )
+    root = logging.getLogger()
+    saved_handlers, saved_level = root.handlers[:], root.level
+    stream = io.StringIO()
+    try:
+        configure_logging(settings, stream=stream)
+        logging.getLogger("sustenido_sdr.test").warning("chaves: %s e %s", public, secret)
+    finally:
+        root.handlers[:] = saved_handlers
+        root.setLevel(saved_level)
+    assert "chaves: *** e ***" in stream.getvalue()
+    assert not leaks_secret(public, stream.getvalue())
+    assert not leaks_secret(secret, stream.getvalue())
 
 
 def test_line_format_has_local_time_level_module_request_id(log_output: io.StringIO) -> None:
