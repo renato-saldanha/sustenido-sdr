@@ -12,6 +12,7 @@ dependencies = [
     "langchain-google-genai>=4.4",
     "langfuse>=5.3,<6",
     "langsmith>=0.14",
+    "opentelemetry-sdk>=1.45",
     "pandas>=3.1",
     "pydantic>=2.14",
     "pydantic-settings>=2.16",

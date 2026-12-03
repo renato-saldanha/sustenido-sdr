@@ -182,6 +182,7 @@ IMPORT_TO_DISTRIBUTION = {
     "pydantic_settings": "pydantic-settings",
     "langchain_core": "langchain-core",
     "langchain_google_genai": "langchain-google-genai",
+    "opentelemetry": "opentelemetry-sdk",
 }
 
 

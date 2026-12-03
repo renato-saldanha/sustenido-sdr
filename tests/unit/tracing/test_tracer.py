@@ -11,9 +11,6 @@ import time
 from typing import Any
 
 import pytest
-from langchain_core.language_models import BaseChatModel
-from langchain_core.messages import BaseMessage
-from langchain_core.outputs import ChatResult
 from opentelemetry.sdk.trace.export.in_memory_span_exporter import InMemorySpanExporter
 from opentelemetry.trace import format_span_id, format_trace_id
 
@@ -26,6 +23,8 @@ from tests.conftest import (
     leaks_secret,
 )
 from tests.unit.tracing.conftest import (
+    ProviderError,
+    SecretCarryingModel,
     StuckExporter,
     TracerKit,
     all_span_text,
@@ -175,62 +174,56 @@ def test_keyboard_interrupt_is_raised_again_after_the_turn_closes(tracer_kit: Tr
     )
 
 
-class _ProviderError(RuntimeError):
-    pass
-
-
-class _RaisingModel(BaseChatModel):
-    @property
-    def _llm_type(self) -> str:
-        return "raising"
-
-    def _generate(
-        self,
-        messages: list[BaseMessage],
-        stop: list[str] | None = None,
-        run_manager: Any = None,
-        **kwargs: Any,
-    ) -> ChatResult:
-        raise _ProviderError(
-            f"{SENTINEL_KEY} {LANGFUSE_PUBLIC_SENTINEL} {LANGFUSE_SECRET_SENTINEL} {PHONE}"
-        )
-
-
 def test_model_error_is_sanitized(tracer_kit: TracerKit) -> None:
     exporter = InMemorySpanExporter()
     tracer = tracer_kit.build(exporter)
-    model = _RaisingModel(callbacks=list(tracer.callbacks))
-    with tracer.turn("sessao-1234"), pytest.raises(_ProviderError):
+    model = SecretCarryingModel(callbacks=list(tracer.callbacks))
+    with tracer.turn("sessao-1234"), pytest.raises(ProviderError):
         model.invoke("oi")
     tracer.shutdown()
 
     (generation,) = _generations(exporter)
     assert generation.attributes[f"{OBSERVATION}.level"] == "ERROR"
-    assert generation.attributes[f"{OBSERVATION}.status_message"] == "_ProviderError"
-    assert generation.status.description == "_ProviderError"
+    assert generation.attributes[f"{OBSERVATION}.status_message"] == "ProviderError"
+    assert generation.status.description == "ProviderError"
     text = all_span_text(exporter)
     assert "99789" not in text
     for key in (SENTINEL_KEY, LANGFUSE_PUBLIC_SENTINEL, LANGFUSE_SECRET_SENTINEL):
         assert not leaks_secret(key, text)
 
 
-def test_sdk_logs_become_a_fixed_warning(
-    tracer_kit: TracerKit, caplog: pytest.LogCaptureFixture
-) -> None:
+class _Collector(logging.Handler):
+    """What a handler of the application's root logger gets: the destination of the chat log."""
+
+    def __init__(self) -> None:
+        super().__init__(logging.NOTSET)
+        self.lines: list[str] = []
+
+    def emit(self, record: logging.LogRecord) -> None:
+        self.lines.append(record.getMessage())
+
+
+def test_sdk_logs_become_a_fixed_warning(tracer_kit: TracerKit) -> None:
     tracer_kit.build(InMemorySpanExporter())
-    sdk_logger = logging.getLogger("opentelemetry.exporter.otlp.proto.http.trace_exporter")
-    with caplog.at_level(logging.WARNING):
+    # Not `caplog`: pytest hangs its own capture handler on the loggers that do not propagate, so
+    # it would show the raw SDK records that the chat log never gets.
+    collector = _Collector()
+    root = logging.getLogger()
+    root.addHandler(collector)
+    try:
+        sdk_logger = logging.getLogger("opentelemetry.exporter.otlp.proto.http.trace_exporter")
         try:
             raise ConnectionError(f"corpo-da-resposta-7781 {LANGFUSE_SECRET_SENTINEL}")
         except ConnectionError:
             sdk_logger.exception("Failed to export batch: %s", "corpo-da-resposta-7781")
         logging.getLogger("langfuse").warning("detalhe do SDK %s", "corpo-da-resposta-7781")
-    assert (
+    finally:
+        root.removeHandler(collector)
+    assert collector.lines == [
         "Langfuse SDK problem in opentelemetry.exporter.otlp.proto.http.trace_exporter "
-        "(ConnectionError)" in caplog.messages
-    )
-    assert "Langfuse SDK problem in langfuse (WARNING)" in caplog.messages
-    assert "corpo-da-resposta-7781" not in caplog.text
+        "(ConnectionError)",
+        "Langfuse SDK problem in langfuse (WARNING)",
+    ]
     assert not logging.getLogger("langfuse").propagate
     assert not logging.getLogger("opentelemetry").propagate
 

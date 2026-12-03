@@ -11,8 +11,12 @@ import logging
 import threading
 from collections.abc import Callable, Iterator, Sequence
 from dataclasses import dataclass, field
+from typing import Any
 
 import pytest
+from langchain_core.language_models import BaseChatModel
+from langchain_core.messages import BaseMessage
+from langchain_core.outputs import ChatResult
 from opentelemetry.sdk.trace import ReadableSpan
 from opentelemetry.sdk.trace.export import SpanExporter, SpanExportResult
 from opentelemetry.sdk.trace.export.in_memory_span_exporter import InMemorySpanExporter
@@ -23,6 +27,7 @@ from sustenido_sdr.guardrails import GuardStatus
 from sustenido_sdr.router import Intent
 from tests.conftest import LANGFUSE_PUBLIC_SENTINEL, LANGFUSE_SECRET_SENTINEL, SENTINEL_KEY
 
+NETWORK = "network-exporter"
 RESPONSE_BODY_MARKER = "corpo-da-resposta-7781"
 # How long the stuck exporter blocks each export (F16 contract, Configuration).
 STUCK_SECONDS = 60
@@ -60,6 +65,32 @@ def make_reply(
         status=status,
         stats=stats or TurnStats(guard=GuardStatus.APPROVED, model_calls=2, duration_ms=1834),
     )
+
+
+PHONE = "(67) 99789-0123"
+
+
+class ProviderError(RuntimeError):
+    """What an SDK would raise on a failed call; its text stands for a request body."""
+
+
+class SecretCarryingModel(BaseChatModel):
+    """Raises on every call an error whose text carries the three sentinel keys and a phone."""
+
+    @property
+    def _llm_type(self) -> str:
+        return "secret-carrying"
+
+    def _generate(
+        self,
+        messages: list[BaseMessage],
+        stop: list[str] | None = None,
+        run_manager: Any = None,
+        **kwargs: Any,
+    ) -> ChatResult:
+        raise ProviderError(
+            f"{SENTINEL_KEY} {LANGFUSE_PUBLIC_SENTINEL} {LANGFUSE_SECRET_SENTINEL} {PHONE}"
+        )
 
 
 class FailingExporter(SpanExporter):
@@ -101,7 +132,7 @@ class TracerKit:
 
     def build(
         self,
-        exporter: SpanExporter | None = None,
+        exporter: SpanExporter | None | str = None,
         *,
         mask: Callable[[str], str] | None = None,
         flush_at: int | None = 1,
@@ -112,20 +143,22 @@ class TracerKit:
         from sustenido_sdr.tracing.logs import quiet_sdk_logs
 
         quiet_sdk_logs()
-        exporter = exporter if exporter is not None else InMemorySpanExporter()
+        # `NETWORK` asks for the SDK's own exporter, which the test blocks at the socket.
+        if exporter is None:
+            exporter = InMemorySpanExporter()
         tracer = LangfuseTracer(
             settings or tracing_settings(),
-            span_exporter=exporter,
+            span_exporter=None if exporter == NETWORK else exporter,  # type: ignore[arg-type]
             mask=mask or mask_sensitive,
             flush_at=flush_at,
         )
         self.created.append(tracer)
-        self.exporters.append(exporter)
+        self.exporters.append(exporter)  # type: ignore[arg-type]
         return tracer
 
     def factory(
         self,
-        exporter: SpanExporter | None = None,
+        exporter: SpanExporter | None | str = None,
         *,
         mask: Callable[[str], str] | None = None,
         flush_at: int | None = 1,
