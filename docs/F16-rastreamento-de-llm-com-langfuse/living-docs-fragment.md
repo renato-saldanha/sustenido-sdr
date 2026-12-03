@@ -14,6 +14,7 @@
   - O `chat` também desliga o LangSmith, porque os dublês dos testes não passam por `build_chat_model`.
   - O Langfuse põe um handler de console no logger `httpx`; os logs do SDK são trocados por um aviso fixo.
 - **Commit:** os commits da branch `feat/F16-rastreamento-de-llm-com-langfuse`; o dono ou a PR registram os hashes.
+- **Avaliação:** ciclos de correção: 0; avaliação final: contract-defect — 27 PASS · 2 FAIL · 0 BLOCKED · 1 MANUAL · 0 SKIPPED (eval-report-2026-12-03T20-54-25Z.md). Os 2 FAIL (CLI-ACTIVATION-02 e CLI-ACTIVATION-04) são defeito do contrato: o bullet exige zero módulos `opentelemetry` com o rastreamento desligado, mas `langchain_core`/`langsmith` já os importam sem o F16; a emenda pedida restringe o bullet a `langfuse*` e `opentelemetry.exporter*`.
 
 ## README
 
@@ -40,5 +41,5 @@ Failure and exit: the export runs in the background, so a slow, down or rejectin
 ## Progresso
 
 ```json
-{"status": "implemented", "failure_reason": null}
+{"status": "fail", "failure_reason": "contract defect: CLI-ACTIVATION-02, CLI-ACTIVATION-04 — amend the contract or spec", "cycles": 0, "report_path": "docs/F16-rastreamento-de-llm-com-langfuse/eval-report-2026-12-03T20-54-25Z.md", "completed_at": null}
 ```
