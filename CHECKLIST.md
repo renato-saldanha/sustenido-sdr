@@ -73,8 +73,8 @@ Padrão de cada item:
     - o critério manual do PRD §9 F16 conferido com chaves reais.
   - **Origem:** decisão do dono (ADR-002, 03-12-2026). É um acréscimo: nenhuma fonte do desafio pede observabilidade.
   - **Situação (03-12-2026):**
-    - feito: ADR-002 escrita, PRD e `prd_progress.json` regenerados (etapa 1.66 do DEVLOG) e as quatro regras atualizadas (etapa 1.67);
-    - pendente: a spec e a implementação.
+    - feito: ADR-002 escrita, PRD e `prd_progress.json` regenerados (etapa 1.66 do DEVLOG), as quatro regras atualizadas (etapa 1.67) e spec, plano e contrato do F16 (etapa 1.68);
+    - pendente: a implementação, a avaliação, o README e o critério manual.
 
 ---
 

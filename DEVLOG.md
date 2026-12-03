@@ -572,6 +572,35 @@ Formato de cada entrada:
     - o `CLAUDE.md`, que só muda com permissão.
 - **Commit:** "docs: registra as regras do F16 na ADR-002, no DEVLOG e no CHECKLIST (etapa 1.67)".
 
+### 1.68 Spec, plano e contrato do F16
+- **O que fiz:** escrevi `spec.md`, `plan.md` e `contract.md` em `docs/F16-rastreamento-de-llm-com-langfuse/`, a partir do PRD §6 e §9 F16 e do código atual.
+- **Decisões do dono na entrevista (03-12-2026):**
+  - quality gate: só `make check`;
+  - `langfuse` como dependência obrigatória, com import tardio;
+  - o `chat` abre o trace de cada turno, e a resposta do agente ganha os números do turno (guardrail, chamadas ao modelo e duração), os mesmos da linha de log;
+  - o handler chega às chamadas por um parâmetro `callbacks` explícito em `build_chat_model`, `build_router` e `start_agent`;
+  - uma chave do Langfuse sem a outra encerra com código 1 também no modo `fake`.
+- **Por quê:** a ADR-002 §8 pedia a spec depois das regras, antes da implementação.
+- **Resultado / ajuste:**
+  - **Contrato:** 30 itens: 27 em `## CLI`, 2 em `## Repository` e 1 em `## Manual`. Os 16 critérios do PRD §9 F16 estão no manifesto, com o texto literal, conferido por script. Os 4 critérios de integração ficam fora do manifesto, como manda o modelo do contrato, mas os itens exercitam o mesmo comportamento.
+  - **Achados no código do SDK `langfuse` 5.3.0, tratados na spec:**
+    - o gancho `mask_otel_spans` descarta o lote inteiro quando levanta exceção, que é a falha fechada do PRD;
+    - o handler do LangChain põe o texto do erro do modelo no status do span, fora do alcance do gancho. Uma subclasse troca o erro pelo tipo;
+    - uma exceção que atravessa o trace vira evento com a mensagem. O rastreador não deixa nenhuma atravessar;
+    - o exportador do OpenTelemetry registra o corpo da resposta numa falha. Um handler troca esses registros por um aviso fixo;
+    - um `TracerProvider` próprio, sem `atexit`, deixa a espera da saída só com os nossos 5 s.
+  - **LangSmith:** fica desligado por `langsmith.configure(enabled=False)` em `build_chat_model`. É a API pública, que passa na frente das variáveis de ambiente, que o `langsmith` guarda em cache.
+  - **Nada implementado:** o código não mudou.
+- **Documentos conferidos (Regra 24):**
+  - **Atualizados:** a ADR-002 §8 (linha da spec marcada como feita), o `CHECKLIST.md` (situação do item 9) e este DEVLOG.
+  - **Sem mudança:**
+    - o PRD, que é a fonte da spec;
+    - o README, que muda na implementação;
+    - as specs de F01, F05 e F13, cujas interfaces a spec do F16 estende sem mudar o comportamento atual;
+    - o `.claude/`, em que `core.md` e `arquitetura.md` ficam como proposta para a entrega da implementação (spec §3, "Divergências encontradas");
+    - o `CLAUDE.md`, que só muda com permissão.
+- **Commit:** "docs: escreve a spec, o plano e o contrato do F16 (etapa 1.68)".
+
 ---
 
 ## Decisões técnicas
