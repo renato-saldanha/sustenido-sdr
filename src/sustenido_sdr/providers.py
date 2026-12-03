@@ -8,8 +8,11 @@ startup check.
 
 from __future__ import annotations
 
+from collections.abc import Sequence
 from typing import TYPE_CHECKING, Any
 
+import langsmith
+from langchain_core.callbacks import BaseCallbackHandler
 from langchain_core.embeddings import DeterministicFakeEmbedding, Embeddings
 from langchain_core.language_models import BaseChatModel
 from langchain_core.messages import AIMessage, BaseMessage
@@ -86,16 +89,27 @@ def _require_key(settings: Settings) -> SecretStr:
     return settings.google_api_key
 
 
-def build_chat_model(settings: Settings, temperature: float) -> BaseChatModel:
-    """The chat model of the configured mode. No network call happens here."""
+def build_chat_model(
+    settings: Settings,
+    temperature: float,
+    callbacks: Sequence[BaseCallbackHandler] = (),
+) -> BaseChatModel:
+    """The chat model of the configured mode, with the callbacks. No network call happens here.
+
+    Every chat model of the application is built here, so this is where LangSmith is turned off
+    for the whole process: the public switch wins over the environment variables, which would
+    otherwise send the prompts, unmasked, to a third party (F16, Regras 10, 11 and 14).
+    """
+    langsmith.configure(enabled=False)
     if settings.llm_mode is LLMMode.FAKE:
-        return FakeChatModel()
+        return FakeChatModel(callbacks=list(callbacks))
     from langchain_google_genai import ChatGoogleGenerativeAI
 
     return ChatGoogleGenerativeAI(
         model=settings.chat_model,
         google_api_key=_require_key(settings),
         temperature=temperature,
+        callbacks=list(callbacks),
     )
 
 

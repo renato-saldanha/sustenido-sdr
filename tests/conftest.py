@@ -292,3 +292,27 @@ def embeddings_stub() -> Iterator[ThreadingHTTPServer]:
 def stub_base_url(server: ThreadingHTTPServer) -> str:
     host, port = server.server_address[:2]
     return f"http://{host}:{port}"
+
+
+@pytest.fixture
+def langsmith_on_in_env(monkeypatch: pytest.MonkeyPatch) -> Iterator[None]:
+    """The LangSmith variables of the F16 contract, with the library's own state reset.
+
+    `langsmith` caches the environment (`get_env_var` is an `lru_cache`) and keeps two switches that
+    `langsmith.configure(enabled=...)` sets, a process-wide one and a context variable: all three
+    are cleared here, so a call that an earlier test made cannot hide a missing
+    `configure(enabled=False)` in the code under test.
+    """
+    import langsmith._internal._context as langsmith_context
+    from langsmith.utils import get_env_var
+
+    monkeypatch.setenv("LANGSMITH_TRACING", "true")
+    monkeypatch.setenv("LANGCHAIN_TRACING_V2", "true")
+    monkeypatch.setenv("LANGSMITH_API_KEY", "ls-synthetic-0123456789abcdef")
+    monkeypatch.setattr(langsmith_context, "_GLOBAL_TRACING_ENABLED", None)
+    token = langsmith_context._TRACING_ENABLED.set(None)
+    get_env_var.cache_clear()
+    yield
+    langsmith_context._TRACING_ENABLED.reset(token)
+    monkeypatch.undo()
+    get_env_var.cache_clear()

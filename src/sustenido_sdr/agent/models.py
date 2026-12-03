@@ -9,6 +9,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from enum import StrEnum
 
+from sustenido_sdr.guardrails import GuardStatus
 from sustenido_sdr.router.models import Intent
 from sustenido_sdr.session.models import StoredMessage
 
@@ -30,6 +31,16 @@ class Source(StrEnum):
 
 
 @dataclass(frozen=True)
+class TurnStats:
+    """The numbers of one turn: the same ones as the `Turn ...` log line (F16 spec §3)."""
+
+    guard: GuardStatus
+    # Calls to the chat models: the routing (and its retry), the draft and the regeneration.
+    model_calls: int
+    duration_ms: int
+
+
+@dataclass(frozen=True)
 class AgentReply:
     session_id: str
     # The final text, after the guard step of F09; shown without rewriting.
@@ -39,6 +50,7 @@ class AgentReply:
     sources: tuple[Source, ...]
     customer_text: str
     status: ReplyStatus
+    stats: TurnStats
 
 
 @dataclass(frozen=True)

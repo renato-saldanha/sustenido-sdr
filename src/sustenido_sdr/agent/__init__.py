@@ -5,7 +5,7 @@ reach the caller of `Agent` unchanged (the CLI shows "Não encontrei essa conver
 """
 
 from sustenido_sdr.agent.assembly import start_agent
-from sustenido_sdr.agent.models import AgentReply, ReplyStatus, SessionStart, Source
+from sustenido_sdr.agent.models import AgentReply, ReplyStatus, SessionStart, Source, TurnStats
 from sustenido_sdr.agent.pipeline import Agent, AgentComponents
 from sustenido_sdr.agent.texts import INSTABILITY_MESSAGE
 from sustenido_sdr.session import (
@@ -27,5 +27,6 @@ __all__ = [
     "SessionNotFoundError",
     "SessionStart",
     "Source",
+    "TurnStats",
     "start_agent",
 ]

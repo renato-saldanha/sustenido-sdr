@@ -6,12 +6,16 @@ R$ 183,25), never from the code under test.
 
 from __future__ import annotations
 
+import re
+
 import pytest
 
 from sustenido_sdr.agent import texts
-from sustenido_sdr.agent.models import ReplyStatus, Source
-from sustenido_sdr.router import Intent
+from sustenido_sdr.agent.models import ReplyStatus, Source, TurnStats
+from sustenido_sdr.guardrails import GuardStatus
+from sustenido_sdr.router import Intent, IntentRouter
 from tests.unit.agent.conftest import Harness, HarnessFactory
+from tests.unit.agent.doubles import RaisingChatModel
 
 GD20_DRAFT = (
     "O Takamine GD20 Dreadnought Natural sai por R$ 2.199,00. No PIX fica R$ 2.089,05 (5% de "
@@ -271,3 +275,70 @@ def test_two_sessions_do_not_share_the_introduction(harness: Harness) -> None:
     two = harness.ask(second, "oi", ["chat"], confidence=0.95)
 
     assert one.text == two.text == INTRODUCTION_WITH_QUESTION
+
+
+# --- F16: the numbers of the turn, the same as the log line (F16 spec §3). ---
+
+TURN_LINE = re.compile(
+    r"Turn intents=(?P<intents>\S+) sources=(?P<sources>\S+) status=(?P<status>\S+) "
+    r"guard=(?P<guard>\S+) model_calls=(?P<calls>\d+) in (?P<ms>\d+) ms"
+)
+
+
+def _turn_line(caplog: pytest.LogCaptureFixture) -> re.Match[str]:
+    (match,) = [m for m in map(TURN_LINE.search, caplog.messages) if m]
+    return match
+
+
+def test_stats_equal_the_log_line_of_an_answered_turn(
+    harness: Harness, caplog: pytest.LogCaptureFixture
+) -> None:
+    session_id = harness.introduced()
+    caplog.clear()
+    with caplog.at_level("INFO"):
+        reply = harness.ask(
+            session_id,
+            "quanto custa o Takamine GD20?",
+            ["product"],
+            draft=GD20_DRAFT,
+            **GD20_ROUTING,
+        )
+    line = _turn_line(caplog)
+    assert isinstance(reply.stats, TurnStats)
+    assert reply.stats.guard is GuardStatus.APPROVED
+    assert reply.stats.guard.value == line["guard"]
+    assert reply.stats.model_calls == int(line["calls"]) == 2
+    assert reply.stats.duration_ms == int(line["ms"])
+
+
+def test_stats_count_the_regeneration(harness: Harness, caplog: pytest.LogCaptureFixture) -> None:
+    session_id = harness.introduced()
+    caplog.clear()
+    with caplog.at_level("INFO"):
+        reply = harness.ask(
+            session_id,
+            "quanto custa o Takamine GD20?",
+            ["product"],
+            draft=(GD20_DRAFT.replace("2.199,00", "2.099,00"), GD20_DRAFT),
+            **GD20_ROUTING,
+        )
+    line = _turn_line(caplog)
+    assert reply.stats.guard is GuardStatus.APPROVED_AFTER_REGENERATION
+    assert reply.stats.model_calls == int(line["calls"]) == 3
+    assert reply.stats.duration_ms == int(line["ms"])
+
+
+def test_stats_of_the_instability_turn_equal_the_log_line(
+    harness: Harness, caplog: pytest.LogCaptureFixture
+) -> None:
+    session_id = harness.introduced()
+    caplog.clear()
+    agent = harness.with_components(router=IntentRouter(RaisingChatModel()))
+    with caplog.at_level("INFO"):
+        reply = agent.reply(session_id, "quanto custa o Takamine GD20?")
+    line = _turn_line(caplog)
+    assert reply.status is ReplyStatus.UNAVAILABLE
+    assert line["status"] == "unavailable"
+    assert reply.stats.guard.value == line["guard"]
+    assert reply.stats.model_calls == int(line["calls"])
+    assert reply.stats.duration_ms == int(line["ms"])

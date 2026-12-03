@@ -22,7 +22,7 @@ from dataclasses import dataclass, field
 
 from sustenido_sdr.agent import texts
 from sustenido_sdr.agent.calls import ModelCallPolicy, ModelUnavailableError, error_frames
-from sustenido_sdr.agent.models import AgentReply, ReplyStatus, SessionStart, Source
+from sustenido_sdr.agent.models import AgentReply, ReplyStatus, SessionStart, Source, TurnStats
 from sustenido_sdr.agent.prompt import Topic, WriterBrief
 from sustenido_sdr.agent.writer import MorganaWriter
 from sustenido_sdr.catalog.models import CatalogAnswer, CatalogOutcome, CatalogRequest, ItemRole
@@ -470,9 +470,9 @@ class Agent:
             customer_message=masked,
         )
         intents = routing.intents if routing is not None else ()
-        self._log_turn(turn, "unavailable", intents, (), guarded.status)
+        stats = self._log_turn(turn, "unavailable", intents, (), guarded.status)
         return AgentReply(
-            turn.session_id, guarded.text, intents, (), masked, ReplyStatus.UNAVAILABLE
+            turn.session_id, guarded.text, intents, (), masked, ReplyStatus.UNAVAILABLE, stats
         )
 
     # -- recording --------------------------------------------------------------------------
@@ -485,9 +485,15 @@ class Agent:
             self._awaiting.pop(turn.session_id, None)
         else:
             self._awaiting[turn.session_id] = outcome.awaiting
-        self._log_turn(turn, "answered", intents, outcome.sources, outcome.guard)
+        stats = self._log_turn(turn, "answered", intents, outcome.sources, outcome.guard)
         return AgentReply(
-            turn.session_id, outcome.text, intents, outcome.sources, masked, ReplyStatus.ANSWERED
+            turn.session_id,
+            outcome.text,
+            intents,
+            outcome.sources,
+            masked,
+            ReplyStatus.ANSWERED,
+            stats,
         )
 
     def _record(
@@ -525,17 +531,24 @@ class Agent:
         intents: Sequence[Intent],
         sources: Sequence[Source],
         guard: GuardStatus,
-    ) -> None:
+    ) -> TurnStats:
+        """Log the turn and return the numbers it logged: one measurement for both (F16)."""
+        stats = TurnStats(
+            guard=guard,
+            model_calls=turn.model_calls,
+            duration_ms=round((time.perf_counter() - turn.started) * 1000),
+        )
         # Shapes only: never the customer's text nor the reply (Regras 10 and 14).
         logger.info(
-            "Turn intents=%s sources=%s status=%s guard=%s model_calls=%d in %.0f ms",
+            "Turn intents=%s sources=%s status=%s guard=%s model_calls=%d in %d ms",
             ",".join(intent.value for intent in intents) or _NO_VALUE,
             ",".join(source.value for source in sources) or _NO_VALUE,
             status,
-            guard.value,
-            turn.model_calls,
-            (time.perf_counter() - turn.started) * 1000,
+            stats.guard.value,
+            stats.model_calls,
+            stats.duration_ms,
         )
+        return stats
 
 
 # -- pure helpers ---------------------------------------------------------------------------
