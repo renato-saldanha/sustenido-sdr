@@ -507,6 +507,46 @@ Formato de cada entrada:
 - **Documentos conferidos (Regra 24):** atualizados: o `CHECKLIST.md` e este `DEVLOG.md`. Sem mudança: o `README.md`, que já aponta o repositório público no passo 2 do Quick start; o `CLAUDE.md`, que não cita a visibilidade.
 - **Commit:** "docs: marca o item do repositório público no CHECKLIST (etapa 1.65)".
 
+### 1.66 ADR-002 e o F16 (rastreamento de LLM com Langfuse) no PRD
+- **O que fiz:** a pedido do dono, depois de uma avaliação do Langfuse que não mudou o repositório, escrevi a ADR-002 (`docs/ADR-002-rastreamento-de-llm-com-langfuse.md`), um documento novo que deixa a ADR-001 intocada, e regenerei o PRD pelo `prd-writer`. Mudanças no PRD:
+  - §1 ganhou uma frase sobre o rastreamento opcional;
+  - §2 ganhou a dor "comportamento do modelo sem visibilidade" e a oportunidade correspondente;
+  - §5 ganhou 8 histórias do F16;
+  - §6 ganhou o F16, e o F01 e o F05 ganharam entradas de Provides para ele;
+  - §7 trocou "Observabilidade e monitoramento avançados (LangSmith e similares)" pelo que continua fora;
+  - §8 ganhou a linha do F16 (prioridade 3, dependências F01, F05 e F13), a onda 6 (F14, F16) e 3 arestas no diagrama;
+  - §9 ganhou 16 critérios do F16 e 4 de integração.
+
+  O `prd_progress.json` ganhou o F16 como `pending`, e as outras 15 entradas ficaram como estavam.
+- **Por quê:** nenhuma fonte pede observabilidade, então o F16 é um acréscimo. O dono decidiu fazer, pelo portfólio e para investigar a latência do roteador (limitação 1 do README: p95 de 10,32 s contra 3 s).
+- **Decisões do dono (03-12-2026, ADR-002 §7):**
+  - Langfuse Cloud na região UE;
+  - entrada e saída da redação capturadas, porque os dados são fictícios;
+  - sessão em hash;
+  - metadados em JSON tratados pela máscara;
+  - desligado por padrão;
+  - teste da saída do chat sem rede;
+  - LangSmith desligado no código;
+  - traces só do `chat`;
+  - decisão numa ADR nova, sem alterar a ADR-001.
+- **Resultado / ajuste:**
+  - **Validação do PRD:** um script conferiu as 9 seções, os mesmos 15 IDs em §5, §6, §8 e §9, a ordem topológica, as ondas recalculadas, as arestas do Mermaid contra as dependências e cada `(used by ...)` contra o Consumes do consumidor. Tudo bateu.
+  - **SDK conferido:** os nomes do SDK vêm do código do pacote `langfuse` 5.3.0, lido sem executar:
+    - as variáveis `LANGFUSE_PUBLIC_KEY`, `LANGFUSE_SECRET_KEY` e `LANGFUSE_BASE_URL`;
+    - o endereço padrão `https://cloud.langfuse.com`;
+    - o timeout padrão de 5 s;
+    - os parâmetros `mask` e `mask_otel_spans`.
+  - **Nada implementado:** o código não mudou.
+- **Documentos conferidos (Regra 24):**
+  - **Atualizados:** o PRD, o `prd_progress.json`, a ADR-002 (nova), este DEVLOG (esta etapa e a linha "Rastreamento de LLM (ADR-002)" na tabela de decisões) e o `CHECKLIST.md` (item 9, aberto).
+  - **Sem mudança nesta etapa:**
+    - a ADR-001, por decisão do dono;
+    - o README, que muda na implementação do F16;
+    - as specs de F01, F05 e F13, que a spec do F16 vai citar;
+    - o `CLAUDE.md`, que só muda com permissão;
+    - as regras `integracoes.md`, `zonas-vermelhas.md`, `limites-criticos.md` e `regras-inviolaveis.md`, que mudam pelo rascunho e pelo `render`, como proposta da ADR-002 §8, com o dono como responsável.
+- **Commit:** "docs: escreve a ADR-002 e acrescenta o F16 (Langfuse) ao PRD (etapa 1.66)".
+
 ---
 
 ## Decisões técnicas
@@ -567,6 +607,7 @@ Formato de cada entrada:
 | Tempo das chamadas ao Gemini (F05) | Cada operação que fala com o modelo roda numa thread daemon com espera de 15 s, até 2 novas tentativas (1 s e 2 s) e prazo de 45 s por mensagem, contando a trava; só a falha do provedor é repetida | Timeout do cliente LangChain; repetir também o F07 | `build_chat_model` (F01) não recebe timeout e os embeddings não têm timeout por chamada; a thread com prazo é o padrão das verificações do F03 e do F06. O F07 grava estado e contadores, e repetir contaria duas vezes. Preço: uma chamada pendurada continua em segundo plano até terminar, sem efeito |
 | CLI de conversa (F13) | Subcomando `sustenido-sdr chat` que chama o agente do F05 no mesmo processo; leitura por `input()` em UTF-8; indicador de digitação apagado com `\r`; transcrição `--save` com a mensagem mascarada, reescrita inteira a cada turno por arquivo temporário e troca atômica | Executável separado; sequências ANSI para o indicador; acrescentar no fim do arquivo da transcrição; gravar a linha digitada | Um comando só, com a mesma ajuda em pt-BR e o mesmo tratamento de erro do `check`. O `\r` funciona também no console legado do Windows. A reescrita atômica nunca deixa o arquivo pela metade e ele sempre bate com o que foi exibido. Gravar a mensagem que o F05 devolve mantém o telefone completo fora do disco (Regra 10) |
 | Tempo da suíte sem LLM (F15) | Até 90 s com a máquina livre (CPU abaixo de 10% antes do comando); com carga, o tempo pode passar disso sem reprovar. Os 13 testes de tempo de parede rodam numa passada em série do `make check` | 60 s fixos (PRD até 08-11-2026); a suíte toda em série | Decisão do dono (08-11-2026, etapa 1.52). O tempo depende da máquina: com carga externa, a suíte passava de 60 s sem defeito no código, e com o `-n 4` os testes de tempo disputavam a CPU com os próprios processos do xdist. Medido em 09-11-2026: 48,65 s com a CPU abaixo de 10% |
+| Rastreamento de LLM (ADR-002) | Langfuse Cloud (região UE), desligado por padrão, só no `chat`: um trace por turno com as chamadas ao modelo, máscara de telefone, e-mail e segredos, sessão em hash e LangSmith sempre desligado | LangSmith; Langfuse em instalação própria; só metadados, sem a entrada e a saída da redação | Acréscimo decidido pelo dono em 03-12-2026, pelo portfólio e para investigar a latência do roteador. O LangSmith manda os prompts sem máscara e por fora da configuração; a instalação própria exige Docker pesado; capturar a entrada e a saída é aceitável porque os dados são fictícios (Regra 29). |
 
 ## Suposições assumidas
 

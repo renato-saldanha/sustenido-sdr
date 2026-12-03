@@ -6,7 +6,7 @@ O Sustenido SDR é um agente de atendimento por mensagem de texto para a Empóri
 
 O valor central é **precisão com acolhimento**. A Morgana nunca informa preço, estoque, prazo ou desconto sem consultar a fonte correta, e sabe distinguir *dados* (catálogo, promoções e pedidos, consultados de forma exata) de *políticas* (manual da loja, consultado por busca semântica). Os dados pessoais dos clientes ficam protegidos: o pedido é consultado em dois níveis (o número do pedido libera só o status e a previsão de entrega; o número mais o telefone cadastrado libera os detalhes) e um guardrail anti-alucinação confere os valores da resposta contra os fatos consultados antes de enviá-la.
 
-Em alto nível, um roteador de intenção (Gemini, via LangChain) classifica cada mensagem em produto, política, pedido, humano, fora de escopo ou conversa. Em seguida, o tratador da intenção busca os fatos: consulta exata com pandas para preço, estoque, promoção e pedido; busca vetorial em memória (RAM) para as políticas e para perguntas abertas sobre produtos. A Morgana redige a resposta apenas com esses fatos, e a resposta passa pelo guardrail antes de sair. O agente é usado por uma CLI que o chama no mesmo processo, com uma API FastAPI mínima como camada opcional, e mantém o histórico de cada sessão em disco. O projeto inclui conversas de exemplo reproduzíveis e uma avaliação proporcional ao piloto, desenvolvida com TDD: testes sem LLM de cada funcionalidade e um conjunto pequeno de casos "golden" e adversariais com o Gemini real.
+Em alto nível, um roteador de intenção (Gemini, via LangChain) classifica cada mensagem em produto, política, pedido, humano, fora de escopo ou conversa. Em seguida, o tratador da intenção busca os fatos: consulta exata com pandas para preço, estoque, promoção e pedido; busca vetorial em memória (RAM) para as políticas e para perguntas abertas sobre produtos. A Morgana redige a resposta apenas com esses fatos, e a resposta passa pelo guardrail antes de sair. O agente é usado por uma CLI que o chama no mesmo processo, com uma API FastAPI mínima como camada opcional, e mantém o histórico de cada sessão em disco. O projeto inclui conversas de exemplo reproduzíveis e uma avaliação proporcional ao piloto, desenvolvida com TDD: testes sem LLM de cada funcionalidade e um conjunto pequeno de casos "golden" e adversariais com o Gemini real. Como camada opcional, desligada por padrão, o rastreamento com Langfuse registra cada turno do chat (roteamento, redação e regeneração, com o tempo e os tokens de cada chamada ao modelo), com telefone e e-mail mascarados e o ID da sessão trocado por um hash.
 
 ## 2. Problem and Opportunity
 
@@ -37,6 +37,12 @@ Em alto nível, um roteador de intenção (Gemini, via LangChain) classifica cad
 - A loja vende somente instrumentos. Pedidos de cordas, palhetas, cabos, cases, pedais e amplificadores precisam de redirecionamento educado, sem inventar lojas parceiras.
 - Reclamações precisam ser acolhidas com empatia, registradas e encaminhadas, com retorno em 24 horas úteis.
 
+**Comportamento do modelo sem visibilidade**
+- O roteador acerta 57 de 57 mensagens rotuladas, mas leva 4,56 s no p50 e 10,32 s no p95, contra a meta de 3 s no p95 (medição de 06-11-2026). A causa nunca foi investigada.
+- Cada turno deixa só uma linha de log (intenções, fontes, status, resultado do guardrail, chamadas ao modelo e duração), sem o tempo nem os tokens de cada chamada ao modelo.
+- A taxa de regeneração e de texto seguro do validador só é medida nos cerca de 12 casos golden e 6 adversariais, e não nas conversas reais.
+- Se alguém definir `LANGSMITH_TRACING=true` no ambiente, o LangChain envia os prompts ao LangSmith, sem máscara e por fora da configuração da aplicação.
+
 ### The Opportunity
 
 - **Equipe sobrecarregada → atendimento automático 24 horas.** A Morgana responde as perguntas recorrentes a qualquer hora e informa, fora do expediente, quando a equipe volta.
@@ -44,6 +50,7 @@ Em alto nível, um roteador de intenção (Gemini, via LangChain) classifica cad
 - **Dados pessoais → verificação em dois níveis.** Só o status e a previsão de entrega saem com o número do pedido. Os detalhes exigem o telefone cadastrado, com bloqueio após 3 erros por sessão e por pedido. E-mail, cidade e sobrenome nunca são expostos, e o telefone é mascarado antes de chegar ao modelo e ao disco.
 - **Regras ambíguas → decisões explícitas.** Cada ambiguidade tem uma regra documentada e testável (parcelamento escalonado, estimativa de devolução pela previsão de entrega, canais de contato, campanhas sem promessa) e é registrada como suposição.
 - **Escopo e tom → persona consistente.** A Morgana mantém o tom da loja, redireciona o fora de escopo com leveza, não promete o que o catálogo não tem e acolhe reclamações com empatia, orientando o cliente a falar com a equipe no WhatsApp da loja, com retorno em até 24 horas úteis. O registro da reclamação com protocolo fica como próximo passo.
+- **Sem visibilidade → rastreamento opcional com Langfuse.** Com as chaves definidas, cada turno do chat vira um trace com o tempo e os tokens de cada chamada ao modelo. Isso permite investigar a latência do roteador e medir regeneração e texto seguro em conversas reais. Telefone e e-mail saem mascarados, a sessão vai em hash e o rastreamento do LangSmith fica sempre desligado.
 
 ## 3. Target Audience
 
@@ -202,15 +209,26 @@ Em alto nível, um roteador de intenção (Gemini, via LangChain) classifica cad
 - Como mantenedor, quero casos adversariais (injeção de prompt, extração de dados, desconto, pedido alheio) para provar que os guardrails seguram
 - Como mantenedor, quero escrever os testes antes da implementação (TDD) e vê-los falhar antes de passar
 
+### F16. Rastreamento de LLM com Langfuse
+- Como mantenedor, quero ligar o rastreamento só informando as chaves do Langfuse no `.env`, e que ele fique desligado sem elas, para que nenhum dado vá a um terceiro sem querer
+- Como mantenedor, quero ver cada turno do chat como um trace, com o roteamento, a redação e a regeneração, para entender por onde a resposta passou
+- Como mantenedor, quero ver o tempo e os tokens de cada chamada ao modelo, inclusive os de raciocínio quando o Gemini os informa, para investigar a latência do roteador
+- Como mantenedor, quero os turnos de uma conversa agrupados pela sessão sem expor o ID da sessão, que é uma chave de portador
+- Como mantenedor, quero que telefone, e-mail e chaves nunca cheguem ao Langfuse, e que uma falha da máscara descarte o envio em vez de mandar o dado sem máscara
+- Como cliente, quero que a resposta da Morgana não mude nem demore quando o Langfuse estiver fora do ar
+- Como mantenedor, quero que o chat encerre logo mesmo sem rede, com a espera pelo envio pendente limitada
+- Como mantenedor, quero o rastreamento do LangSmith sempre desligado, mesmo com a variável de ambiente ligada, para que os prompts não saiam sem máscara
+
 ## 6. Functionalities
 
 ### F01. Base do Projeto e Configuração
 
 **Provides:**
-- Configuração central: chave do Gemini (nunca exibida), ID dos modelos de chat e de embeddings, modo dos provedores (`gemini` ou dublê de teste), caminhos de `data/` e do histórico, data de referência opcional, host e porta da API, limites de mensagem e de taxa (used by F02, F03, F04, F05, F06, F11, F12). Host, porta e limites servem só à API opcional (F12) e ao rate limit, cortado pela ADR-001 (§7): as variáveis são carregadas e validadas, sem consumidor no piloto
+- Configuração central: chave do Gemini (nunca exibida), ID dos modelos de chat e de embeddings, modo dos provedores (`gemini` ou dublê de teste), caminhos de `data/` e do histórico, data de referência opcional, host e porta da API, limites de mensagem e de taxa (used by F02, F03, F04, F05, F06, F11, F12, F16). Host, porta e limites servem só à API opcional (F12) e ao rate limit, cortado pela ADR-001 (§7): as variáveis são carregadas e validadas, sem consumidor no piloto
 - Relógio da aplicação: data e hora atuais no fuso America/Campo_Grande, ou a data de referência quando definida (used by F07, F08, F11)
 - Contrato de fatos: formato comum de um fato (tipo, valor exato, rótulo, origem) e da lista de valores permitidos de uma resposta (used by F06, F07, F08, F09)
 - Logger com máscara de telefone e e-mail (used by F05, F12)
+- Função de máscara do logger (telefone, e-mail e segredos registrados), usável fora do log, e registro de segredos a mascarar (used by F16)
 
 **Capabilities:**
 - Python 3.11 ou superior, com dependências declaradas em `pyproject.toml` (FastAPI, LangChain com integração Google Gemini, pandas, leitor de PDF, pytest e ruff para desenvolvimento).
@@ -333,6 +351,7 @@ Em alto nível, um roteador de intenção (Gemini, via LangChain) classifica cad
 
 **Provides:**
 - Pipeline invocável em processo: abre uma sessão nova ou retoma uma existente pelo ID (com as últimas mensagens da sessão retomada) e devolve, para cada mensagem, a resposta final da Morgana, com as intenções detectadas e as fontes usadas (used by F12, F13, F15)
+- Dados de cada turno para rastreamento: ID da sessão, mensagem do cliente mascarada, intenções, fontes, status (respondido ou instabilidade), resultado do guardrail, número de chamadas ao modelo, duração e resposta final (used by F16)
 
 **Capabilities:**
 - Fluxo por mensagem: carregar histórico (F11) → rotear (F04) → chamar o tratador de cada intenção (F06, F07, F08, a mensagem fixa de encaminhamento para `human` ou F09 para fora de escopo) → montar o bloco de fatos → redigir com a persona → validar (F09) → gravar o turno (F11) → responder.
@@ -640,6 +659,46 @@ Em alto nível, um roteador de intenção (Gemini, via LangChain) classifica cad
 **Experience:**
 - O mantenedor roda a camada sem LLM e vê, em até 90 s com a máquina livre, a lista de testes aprovados e reprovados. Roda a golden e a adversarial com a chave e vê o resultado de cada caso na saída do `pytest`. Uma falha mostra a mensagem do cliente, a resposta da Morgana e o que era esperado.
 
+### F16. Rastreamento de LLM com Langfuse
+
+**Consumes:**
+- F01: configuração (modo dos provedores), função de máscara do logger (telefone, e-mail e segredos registrados) e registro de segredos a mascarar
+- F05: dados de cada turno para rastreamento (ID da sessão, mensagem do cliente mascarada, intenções, fontes, status, resultado do guardrail, número de chamadas ao modelo, duração e resposta final)
+
+**Capabilities:**
+- Camada opcional, decidida na ADR-002 (`docs/ADR-002-rastreamento-de-llm-com-langfuse.md`), porque nenhuma fonte do desafio pede observabilidade. É restrita ao rastreamento: não usa o gerenciamento de prompts, os datasets nem as avaliações do Langfuse.
+- Configuração: três variáveis novas na configuração central de F01.
+  - `LANGFUSE_PUBLIC_KEY` e `LANGFUSE_SECRET_KEY`: segredos, guardados como a chave do Gemini e registrados na máscara do logger.
+  - `LANGFUSE_BASE_URL`: opcional. O padrão é `https://cloud.langfuse.com`, o Langfuse Cloud na região UE, no plano gratuito.
+  - O `.env.example` traz as duas chaves sem valor e o endereço comentado com o padrão.
+- Desligado por padrão. O rastreamento liga só quando as duas chaves estão definidas e `LLM_MODE=gemini`. No modo `fake`, fica desligado mesmo com as chaves. Com só uma das duas chaves definida, a partida encerra com código 1 (ver Error Handling).
+- SDK `langfuse` 5.x (Python 3.11 ou superior, com integração com o LangChain), importado só quando o rastreamento liga. Desligado, nem o SDK nem o OpenTelemetry são carregados, e a validação da partida continua em até 10 s.
+- Abrangência: só o comando `chat` (F13) envia traces. O `check`, a construção dos índices, os testes sem LLM e a avaliação `live` não enviam, porque os testes removem as variáveis `LANGFUSE_*` do ambiente, como as demais da aplicação.
+- Um trace por turno do chat:
+  - **Entrada:** a mensagem do cliente com o telefone já mascarado (F04). **Saída:** a resposta final, depois do guardrail (F09).
+  - **Metadados:** intenções, fontes, status (`answered` ou `unavailable`), resultado do guardrail (aprovada, regenerada ou texto seguro), número de chamadas ao modelo e duração do turno. São os mesmos valores da linha de log do turno (F05).
+  - **Gerações:** dentro do trace, uma geração por chamada ao modelo de chat (roteador, redação e regeneração), aninhada no turno mesmo quando a chamada roda em outra thread, como faz o limite de tempo de F05. Cada geração leva o ID do modelo, a latência, os tokens de entrada, de saída e de raciocínio (quando o Gemini os informa), o prompt e a resposta.
+- Sessão: o trace leva como sessão os 16 primeiros caracteres hexadecimais do SHA-256 do ID da sessão. Os turnos da mesma sessão ficam agrupados, e o ID original, que é uma chave de portador (F11), nunca é enviado.
+- Máscara na saída: todo campo enviado passa pela função de máscara do logger de F01: entrada, saída, prompts, respostas e metadados, inclusive os que o SDK codifica em JSON. O telefone sai como `(67) *****-0123`, o e-mail como `l***@jmail.com` e os segredos registrados ficam mascarados. Se a máscara falhar, o lote é descartado, e nada é enviado sem máscara (falha fechada).
+- Dados de nível 2 (primeiro nome, itens, total, pagamento e rastreio) e o bloco de fatos vão sem máscara no prompt e na resposta da redação. Nenhuma máscara reconhece esses valores, e os dados são fictícios (Regra 29). Com o rastreamento ligado, o Langfuse guarda uma terceira cópia desses dados, depois do Gemini e do histórico em disco, com a retenção do plano. Essa limitação é registrada no README.
+- Chaves: a chave do Gemini e as duas do Langfuse nunca aparecem, nem parcialmente, no que é enviado ao Langfuse, em log, em exceção ou no terminal.
+- Isolamento de falha: o envio é feito em segundo plano. Langfuse fora do ar, lento ou com a chave recusada não muda a resposta nem o tempo do turno. A falha vira um aviso no log só com o tipo do erro, sem corpo de resposta.
+- Encerramento: ao sair do chat (`/sair`, Ctrl+C ou Ctrl+D), o envio pendente é feito com espera de até 5 s. Sem rede, o chat encerra em até 10 s depois do comando de saída, com o mesmo código de saída de quando o rastreamento está desligado.
+- LangSmith sempre desligado: em qualquer execução da aplicação, com o rastreamento ligado ou não, o LangChain não envia nada ao LangSmith, mesmo com `LANGSMITH_TRACING=true` ou `LANGCHAIN_TRACING_V2=true` no ambiente.
+- As chamadas de embeddings ficam fora do trace, porque não aceitam os callbacks do LangChain. A construção dos índices também fica fora.
+- O `check` mostra a linha `Rastreamento (Langfuse): ligado` ou `Rastreamento (Langfuse): desligado`, sem chamada de rede e sem valor de chave.
+
+**Experience:**
+- O mantenedor cria um projeto no Langfuse Cloud, copia as duas chaves para o `.env`, roda `uv run sustenido-sdr check` e vê `Rastreamento (Langfuse): ligado`.
+- Conversa pelo `chat` como sempre, e nada muda na tela. No painel do Langfuse, cada turno aparece como um trace dentro da mesma sessão (o hash), com o roteamento, a redação e o tempo e os tokens de cada chamada.
+- Sem as chaves, o `check` mostra `Rastreamento (Langfuse): desligado`, e o comportamento é o de antes do F16.
+
+**Error Handling:**
+- Só uma das duas chaves definida: a partida encerra com código 1 e `Defina LANGFUSE_PUBLIC_KEY e LANGFUSE_SECRET_KEY juntas no .env (veja .env.example).`
+- Langfuse fora do ar, lento ou com a chave recusada: a resposta e o tempo do turno não mudam, e os traces daquele período se perdem. O log registra um aviso com o tipo do erro, sem corpo de resposta nem chave.
+- Falha da máscara: o lote é descartado e nada sai sem máscara. O log registra um aviso com o tipo do erro, e a resposta do turno é entregue.
+- Saída sem rede: a espera pelo envio pendente é limitada a 5 s, e o chat encerra em até 10 s, com o código de saída normal.
+
 ## 7. Out of Scope
 
 Os cortes do piloto aprovados na ADR-001 (`docs/ADR-001-escopo-enxuto-do-piloto.md`) ficam registrados abaixo como próximo passo, cada um na sua categoria.
@@ -682,7 +741,7 @@ Os cortes do piloto aprovados na ADR-001 (`docs/ADR-001-escopo-enxuto-do-piloto.
 **Plataforma e operação**
 - Deploy em nuvem, contêiner de produção e CI/CD.
 - Na API, que já é opcional: rate limiting por sessão (20 mensagens por minuto) e por IP (60 por minuto), com HTTP 429 e `Retry-After`; limite de 4 chamadas simultâneas ao Gemini, com o excedente esperando dentro do prazo total e depois HTTP 503; e `GET /sessions/{id}/messages`. Depois deles, o rate limiting distribuído (por exemplo, com Redis).
-- Observabilidade e monitoramento avançados (LangSmith e similares).
+- Observabilidade além do rastreamento do F16 (ADR-002): traces das chamadas de embeddings, da construção dos índices e da avaliação `live`; painéis, alertas e métricas agregadas; rastreamento pelo LangSmith; instalação própria do Langfuse; e o gerenciamento de prompts, os datasets e as avaliações do Langfuse.
 - Avaliação por LLM como juiz (rubrica de tom e naturalidade).
 
 **Avaliação e conferência**
@@ -710,6 +769,7 @@ Os cortes do piloto aprovados na ADR-001 (`docs/ADR-001-escopo-enxuto-do-piloto.
 | F13 | CLI de Atendimento | 1 | F05 |
 | F14 | Conversas de Exemplo | 1 | F13 |
 | F15 | Avaliação Automatizada | 2 | F05 |
+| F16 | Rastreamento de LLM com Langfuse | 3 | F01, F05, F13 |
 
 ### Foundation Features
 Estas funcionalidades montam a infraestrutura compartilhada do projeto. Em um projeto novo, devem ser implementadas em sequência, antes ou junto de qualquer funcionalidade que dependa delas:
@@ -725,7 +785,7 @@ As funcionalidades de uma mesma onda podem ser construídas em paralelo. Uma ond
 - **Wave 3**: F06, F07, F08, F09
 - **Wave 4**: F05
 - **Wave 5**: F13, F15, F12
-- **Wave 6**: F14
+- **Wave 6**: F14, F16
 
 ### Priority levels
 - **1** = Essencial: o produto não funciona sem ela
@@ -761,6 +821,9 @@ graph TD
   F05 --> F13[CLI]
   F05 --> F15[Avaliacao]
   F13 --> F14[Exemplos]
+  F01 --> F16[Langfuse]
+  F05 --> F16
+  F13 --> F16
 ```
 
 ## 9. Acceptance Criteria
@@ -965,6 +1028,24 @@ Cada funcionalidade é verificada na sua própria onda. Critérios que citam o t
 - [ ] Um caso crítico não tem nova tentativa, e um caso não crítico reprovado é repetido uma vez antes de contar como falha
 - [ ] Cada funcionalidade implementada de F02 a F12 tem testes adicionados no mesmo commit da implementação ou em commit anterior da mesma branch (conferido no `git log`)
 
+### F16. Rastreamento de LLM com Langfuse
+- [ ] Sem `LANGFUSE_PUBLIC_KEY` e `LANGFUSE_SECRET_KEY`, o pacote `langfuse` não é importado, nenhum trace é criado e o `check` mostra `Rastreamento (Langfuse): desligado`
+- [ ] Com as duas chaves e `LLM_MODE=fake`, o rastreamento fica desligado
+- [ ] Com só uma das duas chaves, a partida encerra com código 1 e `Defina LANGFUSE_PUBLIC_KEY e LANGFUSE_SECRET_KEY juntas no .env (veja .env.example).`
+- [ ] Com as duas chaves e `LLM_MODE=gemini`, o `check` mostra `Rastreamento (Langfuse): ligado`, sem chamada de rede e sem valor de chave
+- [ ] Com o rastreamento ligado (modelo de chat dublê e envio capturado em memória, sem rede), um turno gera 1 trace com uma geração para cada chamada ao modelo (roteador, redação e, quando houver, regeneração), todas aninhadas no turno
+- [ ] Os metadados do trace (intenções, fontes, status, resultado do guardrail, chamadas ao modelo e duração) batem com a linha de log do mesmo turno
+- [ ] A sessão do trace é igual aos 16 primeiros caracteres hexadecimais do SHA-256 do ID da sessão (oráculo calculado no teste), dois turnos da mesma sessão têm a mesma sessão e o ID original não aparece em nenhum campo enviado
+- [ ] Uma mensagem com `(67) 99789-0123` e `lucas.mendes@jmail.com` aparece no que é enviado como `(67) *****-0123` e `l***@jmail.com`, inclusive nos metadados codificados em JSON
+- [ ] Com chaves sentinela (a do Gemini e as duas do Langfuse), nenhuma delas aparece, nem parcialmente, no que é enviado, nos logs ou no terminal
+- [ ] Uma falha simulada da máscara descarta o lote: nada é enviado, o log registra o aviso com o tipo do erro e a resposta do turno é entregue
+- [ ] Com o envio ao Langfuse falhando ou travado, a resposta do turno é igual à do rastreamento desligado, e o turno termina sem esperar o envio
+- [ ] Sem rede e com traces pendentes, o `/sair` encerra o chat em até 10 s, com código 0
+- [ ] Com `LANGSMITH_TRACING=true` e `LANGCHAIN_TRACING_V2=true` no ambiente e a rede bloqueada, um turno não faz nenhuma tentativa de conexão ao LangSmith
+- [ ] As chamadas de embeddings e a construção dos índices não geram trace
+- [ ] O `.env.example` traz `LANGFUSE_PUBLIC_KEY` e `LANGFUSE_SECRET_KEY` sem valor e `LANGFUSE_BASE_URL` comentada com `https://cloud.langfuse.com`, e os testes removem as variáveis `LANGFUSE_*` do ambiente
+- [ ] (manual) Com chaves reais do Langfuse Cloud, 2 turnos no `chat` aparecem no painel como 2 traces da mesma sessão, com o tempo e os tokens da chamada do roteador
+
 ### Cross-Feature Integration
 - [ ] O caminho de `data/` e a data de referência definidos na configuração (F01) são usados por F02 e pelo relógio, e mudar `REFERENCE_DATE` altera o horário (F08) e os prazos (F07) sem outra alteração
 - [ ] A chave e o ID do modelo de embeddings (F01) permitem construir o índice de políticas (F03) e o índice de produtos (F06), e o ID do modelo de chat (F01) é usado pelo roteador (F04) e pela redação (F05)
@@ -989,3 +1070,7 @@ Cada funcionalidade é verificada na sua própria onda. Critérios que citam o t
 - [ ] A CLI (F13) conversa com o pipeline de F05 no mesmo processo, abre e retoma sessões por ele e exibe a resposta e a mensagem de instabilidade de F05 sem reescrita
 - [ ] A transcrição salva pela CLI (F13) é o formato dos exemplos (F14), e o cabeçalho traz o ID de sessão e a data de referência
 - [ ] O pipeline de F05 invocado em processo por F15 devolve resposta, intenções e fontes suficientes para as asserções de roteamento, valores e privacidade
+- [ ] O modo dos provedores da configuração de F01 decide, junto com as chaves do Langfuse, se o F16 rastreia, e as chaves do Langfuse ficam no registro de segredos de F01, que as mascara nos logs
+- [ ] A função de máscara do logger de F01 é a que o F16 aplica a tudo o que é enviado: o mesmo telefone e o mesmo e-mail saem iguais no log e no trace
+- [ ] Os dados de cada turno de F05 (sessão, mensagem mascarada, intenções, fontes, status, resultado do guardrail, chamadas ao modelo, duração e resposta final) chegam ao trace do F16, com a sessão em hash
+- [ ] Ao encerrar, o chat (F13) faz o envio pendente do F16 sem mudar a tela nem o código de saída
