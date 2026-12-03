@@ -33,6 +33,7 @@ from tests.conftest import SENTINEL_KEY, leaks_secret, stub_base_url
 F01_LINES = [
     "Modo dos provedores: fake",
     "Chave do Gemini: não exigida no modo fake",
+    "Rastreamento (Langfuse): desligado",
     "Dados: 6 arquivos CSV e o PDF de políticas encontrados",
     "Relógio: 31/10/2026 10:00 (REFERENCE_DATE)",
 ]
@@ -49,7 +50,7 @@ SATURDAY_DIVERGENCE = (
     "O manual de políticas diverge do esperado em horário de funcionamento: Sábado. "
     "Confira o arquivo políticas_da_loja.pdf."
 )
-F01_CHECK_COUNT = 5
+F01_CHECK_COUNT = 6
 
 
 @pytest.fixture(autouse=True)
@@ -130,7 +131,7 @@ def test_importing_package_registers_nothing_and_stays_light(tmp_path: Path) -> 
         encoding="utf-8",
         check=True,
     )
-    assert completed.stdout.split() == ["5", "False", "False", "False"]
+    assert completed.stdout.split() == ["6", "False", "False", "False"]
 
 
 @pytest.mark.timing

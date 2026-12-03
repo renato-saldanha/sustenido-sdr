@@ -27,6 +27,11 @@ LOOPBACK_ONLY_SITE_DIR = FIXTURES_DIR / "loopback_only"
 # Synthetic, never a real key (contract Prerequisites, Configuration).
 SENTINEL_KEY = "TEST-SENTINEL-KEY-0123456789abcdefXYZ"
 SECRET_WINDOW = 6
+# The two Langfuse keys are synthetic too: distinct from each other and from the Gemini one, with
+# at least 20 characters (F16 contract, Configuration). No word of a field or variable name in them:
+# the 6-character window scan would flag it in a `repr`.
+LANGFUSE_PUBLIC_SENTINEL = "pk-lf-4F7Q9ZxW2mK8vTe1RbJ6"
+LANGFUSE_SECRET_SENTINEL = "sk-lf-8T3VbN6cKdP2yLq5HsX9"
 
 # Every variable the application reads; tests never inherit them from the developer's shell.
 APP_ENV_VARS = (
@@ -45,6 +50,9 @@ APP_ENV_VARS = (
     "LOG_LEVEL",
     "CHAT_LOG_FILE",
     "POLICY_MIN_SIMILARITY",
+    "LANGFUSE_PUBLIC_KEY",
+    "LANGFUSE_SECRET_KEY",
+    "LANGFUSE_BASE_URL",
 )
 
 # Read once, before the isolation fixture removes it; only the `live` tests use it.

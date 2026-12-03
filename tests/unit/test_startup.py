@@ -11,7 +11,7 @@ from pathlib import Path
 import pytest
 
 from sustenido_sdr import startup
-from sustenido_sdr.config import Settings, load_settings
+from sustenido_sdr.config import ConfigError, Settings, load_settings
 from sustenido_sdr.providers import (
     GeminiKeyRejectedError,
     GeminiModelNotFoundError,
@@ -24,12 +24,18 @@ from sustenido_sdr.startup import (
     register_check,
     run_startup_checks,
 )
-from tests.conftest import run_cli
+from tests.conftest import (
+    LANGFUSE_PUBLIC_SENTINEL,
+    LANGFUSE_SECRET_SENTINEL,
+    leaks_secret,
+    run_cli,
+)
 
 # Oracle: lines and messages copied from the F01 spec (section 5).
 FAKE_LINES = [
     "Modo dos provedores: fake",
     "Chave do Gemini: não exigida no modo fake",
+    "Rastreamento (Langfuse): desligado",
     "Dados: 6 arquivos CSV e o PDF de políticas encontrados",
     "Relógio: 31/10/2026 10:00 (REFERENCE_DATE)",
     "Inicialização concluída.",
@@ -37,6 +43,7 @@ FAKE_LINES = [
 GEMINI_LINES = [
     "Modo dos provedores: gemini",
     "Chave do Gemini: definida",
+    "Rastreamento (Langfuse): desligado",
     "Dados: 6 arquivos CSV e o PDF de políticas encontrados",
     "Chave do Gemini: aceita",
     "Relógio: 31/10/2026 10:00 (REFERENCE_DATE)",
@@ -212,7 +219,7 @@ def test_first_failure_stops_the_sequence(
     settings = _settings(monkeypatch, data_copy, LLM_MODE="gemini", GOOGLE_API_KEY=sentinel_key)
     reported: list[str] = []
     _startup_error(settings, key_validator=_must_not_run, on_result=reported.append)
-    assert reported == GEMINI_LINES[:2]
+    assert reported == GEMINI_LINES[:3]
 
 
 def test_checks_run_in_registration_order(monkeypatch: pytest.MonkeyPatch, data_copy: Path) -> None:
@@ -347,3 +354,71 @@ def test_budget_exceeded_fails_closed(monkeypatch: pytest.MonkeyPatch, data_copy
     settings = _settings(monkeypatch, data_copy)
     error = _startup_error(settings, timer=lambda: float(next(ticks)))
     assert error.message == UNEXPECTED
+
+
+# --- F16: the tracing line and the pair of Langfuse keys (PRD §6 F16; F16 spec §5). ---
+
+TRACING_ON = "Rastreamento (Langfuse): ligado"
+TRACING_OFF = "Rastreamento (Langfuse): desligado"
+LANGFUSE_KEYS_TOGETHER = (
+    "Defina LANGFUSE_PUBLIC_KEY e LANGFUSE_SECRET_KEY juntas no .env (veja .env.example)."
+)
+
+
+def test_tracing_line_is_on_with_both_keys_in_gemini_mode(
+    monkeypatch: pytest.MonkeyPatch, data_copy: Path, sentinel_key: str
+) -> None:
+    settings = _settings(
+        monkeypatch,
+        data_copy,
+        LLM_MODE="gemini",
+        GOOGLE_API_KEY=sentinel_key,
+        LANGFUSE_PUBLIC_KEY=LANGFUSE_PUBLIC_SENTINEL,
+        LANGFUSE_SECRET_KEY=LANGFUSE_SECRET_SENTINEL,
+    )
+    lines = run_startup_checks(settings, key_validator=_accept)
+    assert lines[1:3] == ["Chave do Gemini: definida", TRACING_ON]
+    assert not any(
+        leaks_secret(key, line)
+        for key in (LANGFUSE_PUBLIC_SENTINEL, LANGFUSE_SECRET_SENTINEL)
+        for line in lines
+    )
+
+
+def test_tracing_line_is_off_without_keys_and_in_fake_mode(
+    monkeypatch: pytest.MonkeyPatch, data_copy: Path
+) -> None:
+    assert run_startup_checks(_settings(monkeypatch, data_copy))[2] == TRACING_OFF
+    both_keys = _settings(
+        monkeypatch,
+        data_copy,
+        LANGFUSE_PUBLIC_KEY=LANGFUSE_PUBLIC_SENTINEL,
+        LANGFUSE_SECRET_KEY=LANGFUSE_SECRET_SENTINEL,
+    )
+    assert run_startup_checks(both_keys)[2] == TRACING_OFF
+
+
+def test_tracing_check_opens_no_connection(
+    monkeypatch: pytest.MonkeyPatch,
+    data_copy: Path,
+    sentinel_key: str,
+    network_attempts: list[tuple[object, ...]],
+) -> None:
+    settings = _settings(
+        monkeypatch,
+        data_copy,
+        LLM_MODE="gemini",
+        GOOGLE_API_KEY=sentinel_key,
+        LANGFUSE_PUBLIC_KEY=LANGFUSE_PUBLIC_SENTINEL,
+        LANGFUSE_SECRET_KEY=LANGFUSE_SECRET_SENTINEL,
+    )
+    run_startup_checks(settings, key_validator=_accept)
+    assert network_attempts == []
+
+
+def test_one_langfuse_key_stops_the_start_before_any_check(
+    monkeypatch: pytest.MonkeyPatch, data_copy: Path
+) -> None:
+    with pytest.raises(ConfigError) as info:
+        _settings(monkeypatch, data_copy, LANGFUSE_SECRET_KEY=LANGFUSE_SECRET_SENTINEL)
+    assert info.value.message == LANGFUSE_KEYS_TOGETHER

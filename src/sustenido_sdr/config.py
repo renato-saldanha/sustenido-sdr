@@ -39,6 +39,8 @@ DEFAULT_DATA_DIR = Path("data")
 DEFAULT_HISTORY_DIR = Path(".history")
 # Outside the history folder: a rejected session ID must leave it without any file (Regra 15).
 DEFAULT_CHAT_LOG_FILE = Path(".logs/chat.log")
+# Langfuse Cloud, EU region (ADR-002; PRD §6 F16).
+DEFAULT_LANGFUSE_BASE_URL = "https://cloud.langfuse.com"
 DEFAULT_API_HOST = "127.0.0.1"
 DEFAULT_API_PORT = 8000
 MAX_TCP_PORT = 65535
@@ -59,8 +61,12 @@ INVALID_REFERENCE_DATE_MESSAGE = "REFERENCE_DATE inválida. Use AAAA-MM-DD ou AA
 INVALID_LLM_MODE_MESSAGE = "LLM_MODE inválido. Use gemini ou fake."
 INVALID_VARIABLE_MESSAGE = "Configuração inválida em {name}. Veja .env.example."
 UNREADABLE_ENV_MESSAGE = "Arquivo .env ilegível. Salve-o em UTF-8."
+LANGFUSE_KEYS_TOGETHER_MESSAGE = (
+    "Defina LANGFUSE_PUBLIC_KEY e LANGFUSE_SECRET_KEY juntas no .env (veja .env.example)."
+)
 
 _MISSING_KEY_ERROR = "missing_api_key"
+_LANGFUSE_PAIR_ERROR = "langfuse_keys_pair"
 _REFERENCE_DATE_ONLY = re.compile(r"[0-9]{4}-[0-9]{2}-[0-9]{2}")
 _REFERENCE_DATE_TIME = re.compile(r"[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}")
 
@@ -128,8 +134,12 @@ class Settings(BaseSettings):
     policy_min_similarity: float = Field(
         default=DEFAULT_POLICY_MIN_SIMILARITY, ge=0.0, le=1.0, allow_inf_nan=False
     )
+    # Optional tracing (F16, ADR-002): on only with both keys and `LLM_MODE=gemini`.
+    langfuse_public_key: SecretStr | None = None
+    langfuse_secret_key: SecretStr | None = None
+    langfuse_base_url: NonEmptyText = DEFAULT_LANGFUSE_BASE_URL
 
-    @field_validator("data_dir", "history_dir", "chat_log_file", mode="before")
+    @field_validator("data_dir", "history_dir", "chat_log_file", "langfuse_base_url", mode="before")
     @classmethod
     def _blank_directory_is_the_default(cls, value: object, info: ValidationInfo) -> object:
         # An empty `DATA_DIR=` would become `.`, the repository root, and a blank `HISTORY_DIR=`
@@ -148,7 +158,7 @@ class Settings(BaseSettings):
     def _normalize_level(cls, value: object) -> object:
         return value.strip().upper() if isinstance(value, str) else value
 
-    @field_validator("google_api_key", mode="before")
+    @field_validator("google_api_key", "langfuse_public_key", "langfuse_secret_key", mode="before")
     @classmethod
     def _blank_key_is_missing(cls, value: object) -> object:
         raw = value.get_secret_value() if isinstance(value, SecretStr) else value
@@ -183,6 +193,22 @@ class Settings(BaseSettings):
             raise PydanticCustomError(_MISSING_KEY_ERROR, "GOOGLE_API_KEY is required")
         return self
 
+    @model_validator(mode="after")
+    def _langfuse_keys_come_in_pairs(self) -> Settings:
+        # One key without the other is a mistake in any mode, so it shows before a mode switch.
+        if (self.langfuse_public_key is None) != (self.langfuse_secret_key is None):
+            raise PydanticCustomError(_LANGFUSE_PAIR_ERROR, "Langfuse keys must come in pairs")
+        return self
+
+    @property
+    def tracing_enabled(self) -> bool:
+        """Both Langfuse keys and the real provider: the fake mode never sends a trace."""
+        return (
+            self.langfuse_public_key is not None
+            and self.langfuse_secret_key is not None
+            and self.llm_mode is LLMMode.GEMINI
+        )
+
     @property
     def csv_paths(self) -> Mapping[str, Path]:
         """The 6 CSV files, by table name, under `data_dir`."""
@@ -206,6 +232,8 @@ def _user_message(error: ValidationError) -> str:
     for detail in details:
         if detail["type"] == _MISSING_KEY_ERROR:
             return MISSING_KEY_MESSAGE
+        if detail["type"] == _LANGFUSE_PAIR_ERROR:
+            return LANGFUSE_KEYS_TOGETHER_MESSAGE
         location = str(detail["loc"][0]) if detail["loc"] else ""
         name = _ENV_NAMES.get(location, location.upper())
         if name == "LLM_MODE":
@@ -238,6 +266,9 @@ def load_settings(env_file: str | Path | None = DEFAULT_ENV_FILE, **overrides: A
         raise ConfigError(message) from None
     if settings.google_api_key is not None:
         register_secret(settings.google_api_key.get_secret_value())
+    for langfuse_key in (settings.langfuse_public_key, settings.langfuse_secret_key):
+        if langfuse_key is not None:
+            register_secret(langfuse_key.get_secret_value())
     return settings
 
 

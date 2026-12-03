@@ -115,7 +115,7 @@ def test_the_checks_are_registered_after_the_ones_of_f01(
     start_agent(fake_settings(data_dir_copy, history_dir))
 
     names = [check.name for check in startup.registered_checks()]
-    assert names[5:] == [
+    assert names[6:] == [
         "Dados carregados",
         "Manual de políticas",
         "Índice de políticas",

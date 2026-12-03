@@ -29,6 +29,7 @@ EXPECTED_DEFAULTS = {
     "LOG_LEVEL": "INFO",
     "CHAT_LOG_FILE": ".logs/chat.log",
     "POLICY_MIN_SIMILARITY": "0.69",
+    "LANGFUSE_BASE_URL": "https://cloud.langfuse.com",
 }
 
 
@@ -85,7 +86,7 @@ def test_env_example_has_empty_key_and_commented_defaults() -> None:
         assert f"# {name}={value}" in lines, name
     assert "# REFERENCE_DATE=" in lines
     uncommented = [ln for ln in lines if ln and not ln.startswith("#")]
-    assert uncommented == ["GOOGLE_API_KEY="]
+    assert uncommented == ["GOOGLE_API_KEY=", "LANGFUSE_PUBLIC_KEY=", "LANGFUSE_SECRET_KEY="]
 
 
 def test_env_example_contains_no_key_value() -> None:

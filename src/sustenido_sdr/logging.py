@@ -210,5 +210,11 @@ def configure_logging(settings: Settings | None = None, *, stream: TextIO | None
     root.setLevel(level)
     for name in NOISY_HTTP_LOGGERS:
         logging.getLogger(name).setLevel(logging.WARNING)
-    if settings is not None and settings.google_api_key is not None:
-        register_secret(settings.google_api_key.get_secret_value())
+    if settings is not None:
+        for key in (
+            settings.google_api_key,
+            settings.langfuse_public_key,
+            settings.langfuse_secret_key,
+        ):
+            if key is not None:
+                register_secret(key.get_secret_value())
