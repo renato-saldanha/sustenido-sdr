@@ -787,6 +787,28 @@ Formato de cada entrada:
   - **Sem mudança:** o README, que já descreve o F16 e não fala do estado da PR; o PRD e o `prd_progress.json`, com o F16 `done`; a spec, o plano e o contrato do F16; o `.claude/` e o `CLAUDE.md`, pelas propostas acima.
 - **Commit:** "docs: marca o item 9 do CHECKLIST depois do merge da onda 6 (etapa 1.77)".
 
+### 1.78 `CLAUDE.md` com o F16
+- **O que fiz:** com a permissão do dono ("pode atualizar o CLAUDE.md"), atualizei o `CLAUDE.md`:
+  - **estado do projeto:** o F16 entre os implementados e avaliados, o subpacote `tracing`, a linha do rastreamento no `check` e um parágrafo sobre a ADR-002 e a onda 6;
+  - **comandos:** 17 testes `timing` (eram 13), o que o `check` mostra e o trace por turno do `chat`;
+  - **stack decidida:** o rastreamento opcional com Langfuse;
+  - **segredos:** as chaves do Langfuse ao lado da do Gemini;
+  - **workflow de IA:** o PRD com 15 funcionalidades (eram 14).
+
+  O mesmo commit leva a alteração que o dono já tinha feito no arquivo e que estava fora de commit: o cabeçalho que dizia que o arquivo orienta o Claude Code foi removido.
+- **Por quê:** a ADR-002 §8 deixava o `CLAUDE.md` para depois do F16, só com a permissão do dono. As etapas 1.75 a 1.77 o registraram como proposta. Os números conferem com a saída dos comandos:
+  - a passada de tempo do `make check` dá `17 passed`;
+  - o `prd_progress.json` tem 16 funcionalidades, com o F10 `removed`.
+- **Resultado / ajuste:** mudança só de documentação.
+- **Documentos conferidos (Regra 24):**
+  - **Atualizados:** o `CLAUDE.md`, a ADR-002 §8 (linha do `CLAUDE.md`) e este DEVLOG;
+  - **Sem mudança:**
+    - o README, que já descreve o F16;
+    - o CHECKLIST, cujo item 9 não cita o `CLAUDE.md`;
+    - o PRD e a spec do F16;
+    - o `.claude/`: a atualização do `core.md` e do `arquitetura.md` pelo rascunho e pelo `render` continua como proposta ao dono.
+- **Commit:** "docs: atualiza o CLAUDE.md com o F16 (etapa 1.78)".
+
 ---
 
 ## Decisões técnicas
