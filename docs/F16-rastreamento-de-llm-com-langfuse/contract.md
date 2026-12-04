@@ -12,364 +12,394 @@ built. Once the feature is delivered, any missing condition halts item
 execution until it is restored.
 
 **Runtime services:**
-- Python 3.11 ou superior e `uv`, com o projeto instalado por `uv sync`, inclusive o SDK `langfuse` 5.x e o SDK e o exportador do OpenTelemetry que ele traz
-- o executável `sustenido-sdr`, com os subcomandos `check` e `chat`
+- Python 3.11 ou superior e `uv`, com o projeto instalado por `uv sync`, inclusive o pacote `langfuse` 5.x e o OpenTelemetry que vem com ele
+- o executável `sustenido-sdr` instalado, com os subcomandos `check` e `chat` (também `python -m sustenido_sdr`)
 - GNU make, para o quality gate
 
 **Static inputs:**
-- `data/` — os 6 CSVs versionados em UTF-8 e o `políticas_da_loja.pdf`. Os itens usam uma cópia desta pasta num diretório temporário, apontada por `DATA_DIR`, e nenhum item altera os arquivos versionados. Used by: CLI-SWITCH-01, CLI-SWITCH-02, CLI-SWITCH-03, CLI-SWITCH-04, CLI-SWITCH-05, CLI-SWITCH-06, CLI-SWITCH-07, CLI-TRACE-01, CLI-TRACE-02, CLI-TRACE-03, CLI-TRACE-04, CLI-SESSION-01, CLI-MASK-01, CLI-MASK-02, CLI-KEYS-01, CLI-ISOLATION-01, CLI-ISOLATION-02, CLI-EXIT-01, CLI-EXIT-02, CLI-LANGSMITH-01, CLI-EMBEDDINGS-01, CLI-EMBEDDINGS-02.
-- `tests/fixtures/no_network/` — o `sitecustomize.py` existente, que faz toda conexão de rede falhar no subprocesso. Used by: CLI-SWITCH-01, CLI-SWITCH-04, CLI-SWITCH-06, CLI-PAIR-01, CLI-PAIR-02, CLI-EXIT-01.
-- `.env.example` — o exemplo de configuração versionado na raiz do repositório. Used by: REPO-ENV-01.
+- `data/` — os 6 CSVs versionados em UTF-8 e o `políticas_da_loja.pdf`. Os itens usam uma cópia desta pasta em diretório temporário, apontada por `DATA_DIR`, e nenhum item altera os arquivos versionados. Used by: CLI-ACTIVATION-01, CLI-ACTIVATION-02, CLI-ACTIVATION-03, CLI-ACTIVATION-04, CLI-ACTIVATION-05, CLI-ACTIVATION-06, CLI-ACTIVATION-07, CLI-ACTIVATION-08, CLI-TRACE-01, CLI-TRACE-02, CLI-TRACE-03, CLI-TRACE-04, CLI-SESSION-01, CLI-SESSION-02, CLI-MASK-01, CLI-MASK-02, CLI-SECRETS-01, CLI-SECRETS-02, CLI-ISOLATION-01, CLI-ISOLATION-02, CLI-EXIT-01, CLI-EXIT-02, CLI-EXIT-03, CLI-EXIT-04, CLI-LANGSMITH-01, CLI-LANGSMITH-02, CLI-EMBEDDINGS-01.
+- `tests/fixtures/no_network/` — o `sitecustomize.py` existente que faz toda conexão de rede falhar no subprocesso. Used by: CLI-ACTIVATION-01, CLI-ACTIVATION-02, CLI-ACTIVATION-03, CLI-ACTIVATION-04, CLI-ACTIVATION-05, CLI-ACTIVATION-06, CLI-ACTIVATION-08.
 
 **Configuration:**
-- ambiente padrão: `LLM_MODE=fake`; sem `GOOGLE_API_KEY`; sem nenhuma variável com o prefixo `LANGFUSE_`; sem `LANGSMITH_TRACING` nem `LANGCHAIN_TRACING_V2`; `DATA_DIR` na cópia de `data/`; `HISTORY_DIR` num diretório temporário vazio, novo em cada item; `CHAT_LOG_FILE` num arquivo de um diretório temporário do item. Vale salvo quando o item diz outra coisa. A rede fica bloqueada: no processo, pelo `tests/conftest.py`; no subprocesso, por `tests/fixtures/no_network/` ou pelo registro de conexões do script de sondagem.
-- execução no subprocesso: o executável real, sem `PYTHONIOENCODING` nem `PYTHONUTF8` no ambiente, com a entrada padrão em bytes UTF-8 (as linhas do item, cada uma seguida de quebra de linha) e as saídas lidas como bytes e decodificadas estritamente em UTF-8
-- execução no mesmo processo: a função do subcomando, com os argumentos analisados pelo parser do próprio executável, a entrada padrão trocada pelas linhas do item e as saídas capturadas. O subcomando `chat` aceita a fábrica do agente do F13 e uma fábrica do rastreador no lugar da construção padrão; essa fábrica é entregue pelo F16 como mecanismo de teste.
-- chaves sentinela:
-  - a do Gemini é a de `tests/conftest.py` (`TEST-SENTINEL-KEY-0123456789abcdefXYZ`);
-  - as do Langfuse são `pk-lf-` e `sk-lf-` seguidas de um sufixo aleatório de letras maiúsculas, gerado em cada item, porque o SDK guarda um cliente por chave pública no processo;
-  - as três não têm trecho de 6 caracteres em comum;
-  - "nem parcialmente" quer dizer nenhum trecho de 6 caracteres consecutivos da chave.
-- rastreamento ligado de teste:
-  - `LLM_MODE=gemini`, com `GOOGLE_API_KEY` e as duas chaves do Langfuse sentinela;
-  - o `chat` roda no mesmo processo, com uma fábrica de agente que nunca chama o Gemini;
-  - a fábrica do rastreador constrói o rastreador real do F16, com o envio trocado pelo exportador em memória (o F16 entrega o parâmetro do exportador);
-  - "o que é enviado" são os spans que o exportador recebe, depois do gancho de máscara, e a codificação OTLP deles, isto é, os bytes do corpo que o exportador HTTP mandaria;
-  - o exportador é lido depois de o comando terminar, quando o envio pendente da saída já foi feito.
-- agente de teste rastreado: a fábrica do agente de teste do F13 (componentes reais sobre a cópia de `data/`, sessão no `HISTORY_DIR` do item e política de chamadas sem espera real), com o roteador e a redação sobre dublês de chat roteirizados, construídos com os callbacks do rastreador do item. "Requisição registrada" é a lista de mensagens que o dublê recebeu em cada chamada, em ordem.
-- agente da partida real rastreado: a partida real do F05 (`start_agent`) sobre uma cópia das configurações do item no modo `fake`, com os callbacks do rastreador do item e o registro de verificações de partida isolado, como no F13. A partida constrói os índices de políticas e de produtos com os embeddings dublê.
-- mesmo turno com o rastreamento desligado: o mesmo item, com os mesmos dublês roteirizados, sem as chaves do Langfuse
-- falha simulada da máscara: a função de máscara que o gancho do F16 aplica é trocada, no item, por uma que levanta `RuntimeError("falha simulada da máscara")`
-- script de sondagem em subprocesso: um script Python executado pelo interpretador do projeto num processo novo, com o ambiente limpo como o do executável nos testes. O script:
-  - troca as funções de conexão de `socket` por um registro que anota o host e recusa a conexão;
-  - executa a função principal de `sustenido-sdr` com o subcomando e as linhas do item na entrada padrão;
-  - espera o fim do envio dos tracers do LangChain;
-  - imprime os hosts registrados e se `langfuse` está entre os módulos carregados;
-  - sai com o código do subcomando.
-- script de saída sem rede: um script Python executado num processo novo, com `tests/fixtures/no_network/` no caminho de import. Ele roda a função do subcomando `chat` com o rastreamento ligado (as três chaves sentinela e o rastreador real com o envio padrão ao endereço do Langfuse, que falha sem rede) e com o agente da partida real rastreado. Depois termina o processo com o código devolvido, passando pela saída normal do interpretador.
-- telefone e e-mail fictícios do PRD: `(67) 99789-0123` e `lucas.mendes@jmail.com`; os marcadores de vazamento são `99789` e `lucas.mendes`
-- variáveis do LangSmith (CLI-LANGSMITH-01): `LANGSMITH_TRACING=true` e `LANGCHAIN_TRACING_V2=true`, sem `LANGSMITH_API_KEY`
+- **Ambiente padrão:**
+  - `LLM_MODE=fake`, sem `GOOGLE_API_KEY` e sem nenhuma variável `LANGFUSE_*`;
+  - `DATA_DIR` na cópia de `data/`, `HISTORY_DIR` num diretório temporário vazio, novo em cada item, e `CHAT_LOG_FILE` num arquivo do diretório temporário do item;
+  - rede bloqueada: no processo, pelo `tests/conftest.py`, com as tentativas de conexão contadas; no subprocesso, por `tests/fixtures/no_network/`.
+
+  Vale salvo quando o item diz outra coisa.
+- **Chaves sentinela:**
+  - a do Gemini é a chave sentinela do `tests/conftest.py`;
+  - as duas do Langfuse são valores sintéticos, distintos entre si e da do Gemini, com pelo menos 20 caracteres;
+  - as três não têm nenhuma janela em comum, no tamanho da varredura do `tests/conftest.py`: a chave pública aparece no que é enviado, no atributo `public_key` do escopo de instrumentação, e não pode fazer uma das outras parecer vazada.
+
+  "Vazar" quer dizer ter qualquer janela de uma delas, pela varredura por janelas do `tests/conftest.py` (`leaks_secret`). "Os spans capturados" incluem nome, atributos, status, eventos, recurso e escopo de instrumentação (nome, versão e atributos) de cada span. "Fora do atributo `public_key` do escopo" quer dizer os spans capturados com esse único atributo retirado do escopo de instrumentação.
+- **Agente de teste:** a fábrica do agente dos testes do F13, que monta o agente do F05 sobre os componentes reais da cópia de `data/`:
+  - armazém, manual e índices com os embeddings dublê;
+  - catálogo, loja, consulta de pedido, guardrails e sessão no `HISTORY_DIR` do item;
+  - roteador e redação sobre os dublês de chat roteirizados;
+  - política de chamadas sem espera real.
+
+  Ela recebe os callbacks que o `chat` passa e os põe nos dublês de chat. O subcomando `chat` aceita essa fábrica no lugar da partida real, como já faz no F13.
+- **Rastreamento de teste:**
+  - `LLM_MODE=gemini`, a `GOOGLE_API_KEY` sentinela e as duas chaves sentinela do Langfuse;
+  - o `chat` no mesmo processo, com a fábrica do agente de teste e com a fábrica do rastreador de teste, que o F16 entrega como mecanismo de teste;
+  - o rastreador de teste é o rastreador real do F16 sobre o SDK, com um exportador de spans em memória no lugar do exportador de rede. O exportador recebe cada lote depois do gancho de máscara, então "o que é enviado" é o conjunto dos spans capturados;
+  - o agente roda sobre os dublês, então nenhuma chamada ao Gemini acontece.
+- **Variantes do rastreamento de teste:**
+  - **exportador que falha:** levanta, em todo envio, uma exceção cujo texto traz o marcador `corpo-da-resposta-7781` e a chave secreta sentinela do Langfuse;
+  - **exportador travado:** bloqueia cada envio por 60 s;
+  - **envio imediato:** lote de 1 span, enviado assim que cada span termina;
+  - **máscara que falha:** o rastreador montado com uma função de máscara que levanta em toda chamada. A função de máscara é parâmetro do rastreador; em produção, é a do logger do F01;
+  - **sem rede no rastreador:** o rastreador real com o exportador de rede padrão, apontado para o `LANGFUSE_BASE_URL` padrão, com a rede bloqueada no processo.
+- **Partida real no mesmo processo (CLI-LANGSMITH-01):** a montagem real do agente (`start_agent`) no modo `fake`. O registro de verificações de partida fica isolado, só com as do F01 antes da execução, e é restaurado no fim do item.
+- **`check` no mesmo processo (CLI-ACTIVATION-07):**
+  - o registro de verificações de partida isolado, só com as do F01, inclusive a de rastreamento;
+  - a chamada de verificação da chave do Gemini do F01 trocada por um dublê que aceita a chave sem rede.
+- **Tempo de saída:** medido do momento em que a linha `/sair` é lida até o fim do comando.
+- **Telefone e e-mail fictícios do PRD:** `(67) 99789-0123` e `lucas.mendes@jmail.com`. Os marcadores de vazamento são `99789` e `lucas.mendes`.
+- **Variáveis do LangSmith (CLI-LANGSMITH-*):** `LANGSMITH_TRACING=true`, `LANGCHAIN_TRACING_V2=true` e uma `LANGSMITH_API_KEY` sintética.
 
 **External dependencies:**
 - o dublê de chat roteirizado do F01 (`FakeChatModel`), com as respostas definidas em cada item e o registro, em ordem, de cada requisição recebida
-- um dublê de chat que registra cada requisição e levanta, em toda chamada, um erro cujo texto contém a chave secreta sentinela do Langfuse (CLI-TRACE-04)
-- exportadores que substituem o envio ao Langfuse:
-  - o exportador em memória, que guarda os spans recebidos;
-  - o exportador que falha, que levanta `ConnectionError("corpo-da-resposta <chave secreta sentinela>")` em toda exportação;
-  - o exportador travado, que bloqueia cada exportação até o fim do item, com teto de 30 s.
-- um projeto real no Langfuse Cloud (região UE), a chave real do Gemini e rede, só para MANUAL-PANEL-01
+- um dublê de chat que levanta, em toda chamada, um erro cujo texto traz as três chaves sentinela e o telefone `(67) 99789-0123` (CLI-SECRETS-02); para CLI-TRACE-04, o dublê que falha dos testes do F05
+- o exportador de spans em memória do OpenTelemetry (`InMemorySpanExporter`), instalado com o SDK
+- um projeto no Langfuse Cloud (região UE), com chaves reais, e uma `GOOGLE_API_KEY` válida, só para MANUAL-PANEL-01
 
 ## Quality gates
 
 Each gate must pass for the feature to be considered ready.
 
-- **check** — `make check` — lint (`ruff check .`), formato (`ruff format --check .`) e a suíte sem LLM em duas passadas (tudo menos o marcador `timing` em paralelo, depois os `timing` em série) passam, sem chave real e sem rede.
+- **check** — `make check` — lint (`ruff check .`), formato (`ruff format --check .`) e a camada de testes sem LLM (`pytest` em duas passadas: tudo menos `timing` em paralelo, depois os `timing` em série), sem `GOOGLE_API_KEY`, sem variáveis `LANGFUSE_*` e sem rede.
 
 ## Coverage Manifest
 
 | PRD Acceptance Criterion | Covered by |
 |---|---|
-| Sem `LANGFUSE_PUBLIC_KEY` e `LANGFUSE_SECRET_KEY`, o pacote `langfuse` não é importado, nenhum trace é criado e o `check` mostra `Rastreamento (Langfuse): desligado` | CLI-SWITCH-01, CLI-SWITCH-02, CLI-SWITCH-03, CLI-SWITCH-06 |
-| Com as duas chaves e `LLM_MODE=fake`, o rastreamento fica desligado | CLI-SWITCH-04, CLI-SWITCH-05 |
-| Com só uma das duas chaves, a partida encerra com código 1 e `Defina LANGFUSE_PUBLIC_KEY e LANGFUSE_SECRET_KEY juntas no .env (veja .env.example).` | CLI-PAIR-01, CLI-PAIR-02 |
-| Com as duas chaves e `LLM_MODE=gemini`, o `check` mostra `Rastreamento (Langfuse): ligado`, sem chamada de rede e sem valor de chave | CLI-SWITCH-07 |
+| Sem `LANGFUSE_PUBLIC_KEY` e `LANGFUSE_SECRET_KEY`, o pacote `langfuse` não é importado, nenhum trace é criado e o `check` mostra `Rastreamento (Langfuse): desligado` | CLI-ACTIVATION-01, CLI-ACTIVATION-02, CLI-ACTIVATION-08 |
+| Com as duas chaves e `LLM_MODE=fake`, o rastreamento fica desligado | CLI-ACTIVATION-03, CLI-ACTIVATION-04 |
+| Com só uma das duas chaves, a partida encerra com código 1 e `Defina LANGFUSE_PUBLIC_KEY e LANGFUSE_SECRET_KEY juntas no .env (veja .env.example).` | CLI-ACTIVATION-05, CLI-ACTIVATION-06 |
+| Com as duas chaves e `LLM_MODE=gemini`, o `check` mostra `Rastreamento (Langfuse): ligado`, sem chamada de rede e sem valor de chave | CLI-ACTIVATION-07 |
 | Com o rastreamento ligado (modelo de chat dublê e envio capturado em memória, sem rede), um turno gera 1 trace com uma geração para cada chamada ao modelo (roteador, redação e, quando houver, regeneração), todas aninhadas no turno | CLI-TRACE-01, CLI-TRACE-02 |
 | Os metadados do trace (intenções, fontes, status, resultado do guardrail, chamadas ao modelo e duração) batem com a linha de log do mesmo turno | CLI-TRACE-03, CLI-TRACE-04 |
-| A sessão do trace é igual aos 16 primeiros caracteres hexadecimais do SHA-256 do ID da sessão (oráculo calculado no teste), dois turnos da mesma sessão têm a mesma sessão e o ID original não aparece em nenhum campo enviado | CLI-SESSION-01 |
+| A sessão do trace é igual aos 16 primeiros caracteres hexadecimais do SHA-256 do ID da sessão (oráculo calculado no teste), dois turnos da mesma sessão têm a mesma sessão e o ID original não aparece em nenhum campo enviado | CLI-SESSION-01, CLI-SESSION-02 |
 | Uma mensagem com `(67) 99789-0123` e `lucas.mendes@jmail.com` aparece no que é enviado como `(67) *****-0123` e `l***@jmail.com`, inclusive nos metadados codificados em JSON | CLI-MASK-01 |
-| Com chaves sentinela (a do Gemini e as duas do Langfuse), a do Gemini e a secreta do Langfuse não aparecem, nem parcialmente, no que é enviado; a pública aparece só no atributo `public_key` do escopo de instrumentação; nenhuma das três aparece, nem parcialmente, nos logs ou no terminal | CLI-KEYS-01 |
+| Com chaves sentinela (a do Gemini e as duas do Langfuse), a do Gemini e a secreta do Langfuse não aparecem, nem parcialmente, no que é enviado; a pública aparece só no atributo `public_key` do escopo de instrumentação; nenhuma das três aparece, nem parcialmente, nos logs ou no terminal | CLI-SECRETS-01, CLI-SECRETS-02, CLI-ACTIVATION-07 |
 | Uma falha simulada da máscara descarta o lote: nada é enviado, o log registra o aviso com o tipo do erro e a resposta do turno é entregue | CLI-MASK-02 |
 | Com o envio ao Langfuse falhando ou travado, a resposta do turno é igual à do rastreamento desligado, e o turno termina sem esperar o envio | CLI-ISOLATION-01, CLI-ISOLATION-02 |
-| Sem rede e com traces pendentes, o `/sair` encerra o chat em até 10 s, com código 0 | CLI-EXIT-01 |
-| Com `LANGSMITH_TRACING=true` e `LANGCHAIN_TRACING_V2=true` no ambiente e a rede bloqueada, um turno não faz nenhuma tentativa de conexão ao LangSmith | CLI-LANGSMITH-01 |
-| As chamadas de embeddings e a construção dos índices não geram trace | CLI-EMBEDDINGS-01, CLI-EMBEDDINGS-02 |
-| O `.env.example` traz `LANGFUSE_PUBLIC_KEY` e `LANGFUSE_SECRET_KEY` sem valor e `LANGFUSE_BASE_URL` comentada com `https://cloud.langfuse.com`, e os testes removem as variáveis `LANGFUSE_*` do ambiente | REPO-ENV-01, REPO-ENV-02 |
+| Sem rede e com traces pendentes, o `/sair` encerra o chat em até 10 s, com código 0 | CLI-EXIT-01, CLI-EXIT-02 |
+| Com `LANGSMITH_TRACING=true` e `LANGCHAIN_TRACING_V2=true` no ambiente e a rede bloqueada, um turno não faz nenhuma tentativa de conexão ao LangSmith | CLI-LANGSMITH-01, CLI-LANGSMITH-02 |
+| As chamadas de embeddings e a construção dos índices não geram trace | CLI-EMBEDDINGS-01 |
+| O `.env.example` traz `LANGFUSE_PUBLIC_KEY` e `LANGFUSE_SECRET_KEY` sem valor e `LANGFUSE_BASE_URL` comentada com `https://cloud.langfuse.com`, e os testes removem as variáveis `LANGFUSE_*` do ambiente | REPO-ENVIRONMENT-01, REPO-ENVIRONMENT-02 |
 | (manual) Com chaves reais do Langfuse Cloud, 2 turnos no `chat` aparecem no painel como 2 traces da mesma sessão, com o tempo e os tokens da chamada do roteador | MANUAL-PANEL-01 |
 
 ## CLI
 
-**Verification mode:** Executar `sustenido-sdr check` ou `sustenido-sdr chat` com o ambiente e a entrada do item. A execução pode ser em subprocesso (o executável real ou o script do item, num processo novo) ou no mesmo processo, pela função do subcomando com as fábricas de teste. Afirmar:
+**Verification mode:** Executar `sustenido-sdr check` ou `sustenido-sdr chat` com os argumentos, o ambiente e a entrada padrão do item, de um destes dois jeitos:
+- como subprocesso;
+- no mesmo processo, pela função do subcomando, com as fábricas de teste do agente e do rastreador.
+
+Afirmar:
 - a saída padrão, a saída de erro e o código de saída;
-- o arquivo de log;
-- as tentativas de conexão registradas;
-- com o rastreamento ligado, os spans entregues ao exportador em memória e a codificação OTLP deles, que é o que seria enviado ao Langfuse depois do gancho de máscara.
+- o arquivo de log do chat;
+- o relatório de imports do `-X importtime`, quando o item o usa;
+- com o rastreamento de teste, os spans capturados, que são o que seria enviado ao Langfuse.
 
-### Switch
+### Ligar e desligar
 
-#### `CLI-SWITCH-01` — `check` sem as chaves
+#### `CLI-ACTIVATION-01` — `check` sem as chaves
 - given: o ambiente padrão, em subprocesso
 - when: executar `sustenido-sdr check`
 - then:
   - o código de saída é 0
-  - a saída padrão tem a linha `Rastreamento (Langfuse): desligado` logo depois de `Chave do Gemini: não exigida no modo fake`
-  - a última linha da saída padrão continua sendo `Inicialização concluída.`
+  - a saída padrão tem a linha `Rastreamento (Langfuse): desligado`
+  - essa linha vem logo depois de `Chave do Gemini: não exigida no modo fake`
 
-#### `CLI-SWITCH-02` — `chat` sem as chaves não importa o `langfuse`
-- given: o ambiente padrão; a entrada `quanto custa o Takamine GD20?` e `/sair`
-- when: executar o subcomando `chat` no script de sondagem em subprocesso
-- then:
-  - o código devolvido pelo subcomando é 0
-  - a saída padrão tem uma linha com o prefixo `Morgana: `
-  - no fim, `langfuse` não está entre os módulos carregados do processo
-
-#### `CLI-SWITCH-03` — `chat` sem as chaves não cria trace
-- given: o ambiente padrão; o `chat` no mesmo processo, com o agente de teste e a fábrica do rastreador que constrói o rastreador real com o exportador em memória; o roteador dublê devolve `{"intents": ["chat"], "confidence": 0.95}` e a redação dublê `Tudo ótimo por aqui! Em que posso ajudar?`; a entrada `oi, tudo bem?` e `/sair`
-- when: executar `sustenido-sdr chat`
+#### `CLI-ACTIVATION-02` — `chat` sem as chaves não carrega o SDK
+- given: o ambiente padrão, em subprocesso; a entrada é `quanto custa o Takamine GD20?` e `/sair`
+- when: executar `python -X importtime -m sustenido_sdr chat`
 - then:
   - o código de saída é 0
-  - a saída padrão tem uma linha com o prefixo `Morgana: `
-  - o exportador em memória não recebe nenhum span
-  - o arquivo de log não tem linha de aviso do rastreamento
+  - a saída padrão tem uma linha que começa com `Morgana: `
+  - nenhuma linha do relatório de imports, na saída de erro, é do módulo `langfuse` nem de um submódulo dele
+  - o arquivo de log não tem nenhuma linha do logger `sustenido_sdr.tracing`
 
-#### `CLI-SWITCH-04` — `check` com as chaves no modo `fake`
-- given: o ambiente padrão em subprocesso, com as duas chaves sentinela do Langfuse e `LLM_MODE=fake`
+#### `CLI-ACTIVATION-03` — `check` com as duas chaves no modo fake
+- given: o ambiente padrão, em subprocesso, com as duas chaves sentinela do Langfuse
 - when: executar `sustenido-sdr check`
 - then:
   - o código de saída é 0
   - a saída padrão tem a linha `Rastreamento (Langfuse): desligado`
-  - nenhuma das duas chaves aparece, nem parcialmente, na saída padrão ou na saída de erro
+  - nenhuma das duas chaves sentinela vaza na saída padrão nem na saída de erro
 
-#### `CLI-SWITCH-05` — `chat` com as chaves no modo `fake`
-- given: o ambiente padrão, com as duas chaves sentinela do Langfuse e `LLM_MODE=fake`; a entrada `quanto custa o Takamine GD20?` e `/sair`
-- when: executar o subcomando `chat` no script de sondagem em subprocesso
+#### `CLI-ACTIVATION-04` — `chat` com as duas chaves no modo fake não carrega o SDK
+- given: o ambiente padrão, em subprocesso, com as duas chaves sentinela do Langfuse; a entrada é `quanto custa o Takamine GD20?` e `/sair`
+- when: executar `python -X importtime -m sustenido_sdr chat`
 - then:
-  - o código devolvido pelo subcomando é 0
-  - no fim, `langfuse` não está entre os módulos carregados do processo
-  - nenhuma tentativa de conexão é registrada
-  - nenhuma das duas chaves aparece, nem parcialmente, na saída padrão, na saída de erro ou no arquivo de log
+  - o código de saída é 0
+  - nenhuma linha do relatório de imports, na saída de erro, é do módulo `langfuse` nem de um submódulo dele
+  - nenhuma das duas chaves sentinela vaza na saída padrão, na saída de erro nem no arquivo de log
 
-#### `CLI-SWITCH-06` — chaves em branco contam como ausentes
-- given: o ambiente padrão em subprocesso, com `LANGFUSE_PUBLIC_KEY` e `LANGFUSE_SECRET_KEY` definidas com valor vazio, como no `.env.example`
+#### `CLI-ACTIVATION-05` — `check` com só a chave pública
+- given: o ambiente padrão, em subprocesso, só com `LANGFUSE_PUBLIC_KEY` (sentinela)
+- when: executar `sustenido-sdr check`
+- then:
+  - o código de saída é 1
+  - a saída de erro traz `Defina LANGFUSE_PUBLIC_KEY e LANGFUSE_SECRET_KEY juntas no .env (veja .env.example).`
+  - a saída padrão está vazia (nenhuma linha de verificação)
+  - a chave sentinela não vaza na saída padrão nem na saída de erro
+
+#### `CLI-ACTIVATION-06` — `chat` com só a chave secreta, no modo gemini
+- given: o ambiente padrão, em subprocesso, com `LLM_MODE=gemini`, a `GOOGLE_API_KEY` sentinela e só `LANGFUSE_SECRET_KEY` (sentinela); a entrada é `/sair`
+- when: executar `sustenido-sdr chat`
+- then:
+  - o código de saída é 1
+  - a saída de erro traz `Defina LANGFUSE_PUBLIC_KEY e LANGFUSE_SECRET_KEY juntas no .env (veja .env.example).`
+  - o diretório do histórico continua vazio
+  - nenhuma das chaves sentinela vaza na saída padrão nem na saída de erro
+
+#### `CLI-ACTIVATION-07` — `check` com as duas chaves no modo gemini
+- given: o ambiente padrão, no mesmo processo, com:
+  - `LLM_MODE=gemini`, a `GOOGLE_API_KEY` sentinela e as duas chaves sentinela do Langfuse;
+  - `LOG_LEVEL=DEBUG`;
+  - o `check` no mesmo processo (verificações do F01 e o dublê da verificação da chave do Gemini).
+- when: executar a função do subcomando `check`
+- then:
+  - o código de saída é 0
+  - a saída padrão tem a linha `Rastreamento (Langfuse): ligado`, logo depois de `Chave do Gemini: definida`
+  - nenhuma tentativa de conexão de rede é registrada
+  - nenhuma das três chaves sentinela vaza na saída padrão nem na saída de erro, onde o `check` escreve o log
+
+#### `CLI-ACTIVATION-08` — as duas chaves vazias, como no `.env.example`
+- given: o ambiente padrão, em subprocesso, com um `.env` no diretório de trabalho que traz `LANGFUSE_PUBLIC_KEY=` e `LANGFUSE_SECRET_KEY=` sem valor
 - when: executar `sustenido-sdr check`
 - then:
   - o código de saída é 0
   - a saída padrão tem a linha `Rastreamento (Langfuse): desligado`
-  - a saída de erro não tem a mensagem `Defina LANGFUSE_PUBLIC_KEY e LANGFUSE_SECRET_KEY juntas no .env (veja .env.example).`
+  - a saída de erro não traz a mensagem das duas chaves juntas
 
-#### `CLI-SWITCH-07` — `check` com as chaves no modo `gemini`
-- given: o script de sondagem em subprocesso, com `LLM_MODE=gemini`, a chave sentinela do Gemini em `GOOGLE_API_KEY`, as duas chaves sentinela do Langfuse e `LANGFUSE_BASE_URL` sem definir
-- when: executar o subcomando `check` no script
+### Trace do turno
+
+**Common given:** o rastreamento de teste; uma sessão nova, aberta pelo `chat`.
+
+#### `CLI-TRACE-01` — um turno com roteador e redação
+- given: (default), e os dublês roteirizados para um turno com uma chamada ao roteador e uma à redação, aprovado pelo guardrail na primeira
+- when: o cliente envia `quanto custa o Takamine GD20?` e depois `/sair`
 - then:
-  - a saída padrão tem a linha `Rastreamento (Langfuse): ligado` logo depois de `Chave do Gemini: definida`
-  - nenhuma tentativa de conexão registrada tem como destino `cloud.langfuse.com`
-  - no fim, `langfuse` não está entre os módulos carregados do processo
-  - nenhuma das três chaves aparece, nem parcialmente, na saída padrão ou na saída de erro
-- notes: sem rede, a verificação seguinte do F01 (chave aceita) não valida a chave do Gemini e o comando termina com código 1; o item não depende do código de saída (spec §3, Suposição 4)
-
-### Key pair
-
-#### `CLI-PAIR-01` — só a chave pública, no `chat` em modo `fake`
-- given: o ambiente padrão em subprocesso, só com `LANGFUSE_PUBLIC_KEY` sentinela; a entrada `/sair`
-- when: executar `sustenido-sdr chat`
-- then:
-  - o código de saída é 1
-  - a saída de erro é a linha `Defina LANGFUSE_PUBLIC_KEY e LANGFUSE_SECRET_KEY juntas no .env (veja .env.example).`
-  - a saída padrão não tem as boas-vindas nem a linha `Sessão: ...`
-  - o diretório do histórico não tem arquivo de sessão
-  - a chave não aparece, nem parcialmente, na saída padrão ou na saída de erro
-
-#### `CLI-PAIR-02` — só a chave secreta, no `check` em modo `gemini`
-- given: o ambiente padrão em subprocesso, com `LLM_MODE=gemini`, a chave sentinela do Gemini em `GOOGLE_API_KEY` e só `LANGFUSE_SECRET_KEY` sentinela
-- when: executar `sustenido-sdr check`
-- then:
-  - o código de saída é 1
-  - a saída de erro é a linha `Defina LANGFUSE_PUBLIC_KEY e LANGFUSE_SECRET_KEY juntas no .env (veja .env.example).`
-  - a saída padrão não tem nenhuma linha de verificação (nem `Modo dos provedores: ...`)
-  - nenhuma das duas chaves aparece, nem parcialmente, na saída padrão ou na saída de erro
-
-### Turn trace
-
-**Common given:** o rastreamento ligado de teste, com o agente de teste rastreado; a sessão nova aberta pelo `chat`; a resposta da Morgana conferida pela linha com o prefixo `Morgana: `.
-
-#### `CLI-TRACE-01` — turno sem regeneração
-- given: (default), e o roteador dublê devolve `{"intents": ["chat"], "confidence": 0.95}` e a redação dublê `Tudo ótimo por aqui! Em que posso ajudar?`; a entrada `oi, tudo bem?` e `/sair`
-- when: executar `sustenido-sdr chat`
-- then:
-  - o exportador recebe exatamente 1 span sem pai, chamado `turn`
-  - o exportador recebe exatamente 2 spans do tipo `generation`, os dois filhos do span `turn`, no mesmo trace
-  - pela ordem de início, a entrada da primeira geração é a requisição registrada pelo roteador dublê, e a da segunda é a registrada pela redação dublê
-  - a entrada do span `turn` é a mensagem do cliente, e a saída é o texto exibido depois de `Morgana: `
-  - o metadado `model_calls` do span `turn` é 2
+  - os spans capturados são exatamente 1 span `chat-turn` e 2 gerações (`langfuse.observation.type` = `generation`)
+  - as 2 gerações estão no trace do `chat-turn` e têm o `chat-turn` como pai
+  - a entrada do `chat-turn` é a mensagem mascarada que o agente devolveu, e a saída é o texto exibido depois de `Morgana: `
+  - a entrada de cada geração traz as mensagens do prompt, e a saída traz a resposta roteirizada do dublê
+  - o código de saída é 0
 
 #### `CLI-TRACE-02` — turno com regeneração
-- given: (default), e o roteador dublê devolve `{"intents": ["chat"], "confidence": 0.95}`; a redação dublê devolve primeiro `Tudo ótimo! Hoje temos 30% de desconto em tudo.`, que o validador reprova, e depois `Tudo ótimo por aqui! Em que posso ajudar?`; a entrada `oi, tudo bem?` e `/sair`
-- when: executar `sustenido-sdr chat`
+- given: (default), e os dublês roteirizados para um turno em que o guardrail reprova o primeiro rascunho, por um valor fora da lista, e aprova o segundo
+- when: o cliente envia `quanto custa o Takamine GD20?` e depois `/sair`
 - then:
-  - o exportador recebe 1 span `turn` e 3 gerações, todas filhas dele, no mesmo trace
-  - pela ordem de início, a entrada da terceira geração é a segunda requisição registrada pela redação dublê
-  - o metadado `guard` do span `turn` é `approved_after_regeneration`
-  - o metadado `model_calls` do span `turn` é 3
-  - a saída do span `turn` é o texto exibido depois de `Morgana: `, sem `30%`
+  - os spans capturados são 1 `chat-turn` e 3 gerações, todas com o `chat-turn` como pai
+  - os metadados do `chat-turn` trazem `guard` = `approved_after_regeneration`
+  - os metadados do `chat-turn` trazem `model_calls` = 3
 
-#### `CLI-TRACE-03` — metadados iguais à linha de log do turno
-- given: (default), com os dublês e a entrada do CLI-TRACE-01
-- when: executar `sustenido-sdr chat`
+#### `CLI-TRACE-03` — metadados iguais à linha de log
+- given: (default), e os dublês roteirizados para um turno de produto aprovado na primeira
+- when: o cliente envia `quanto custa o Takamine GD20?` e depois `/sair`
 - then:
-  - o arquivo de log tem uma linha `Turn intents=<...> sources=<...> status=<...> guard=<...> model_calls=<n> in <n> ms` para o turno
-  - os metadados `intents`, `sources`, `status` e `guard` do span `turn` são iguais, como texto, aos campos de mesmo nome da linha
-  - o metadado `model_calls` é igual ao campo `model_calls` da linha
-  - o metadado `duration_ms` é igual ao número antes de ` ms` na linha
+  - o arquivo de log tem a linha `Turn intents=<i> sources=<s> status=<st> guard=<g> model_calls=<n> in <d> ms` desse turno
+  - `intents` e `sources` dos metadados, unidos por vírgula (`-` para lista vazia), são iguais a `<i>` e `<s>`
+  - `status`, `guard` e `model_calls` dos metadados são iguais a `<st>`, `<g>` e `<n>`
+  - `duration_ms` dos metadados é igual a `<d>`
 
-#### `CLI-TRACE-04` — turno sem resposta do modelo
-- given: (default), com o roteador sobre o dublê que levanta erro em toda chamada; a entrada `oi, tudo bem?` e `/sair`
-- when: executar `sustenido-sdr chat`
+#### `CLI-TRACE-04` — turno de instabilidade
+- given: (default), e o roteador sobre o dublê que falha em toda chamada
+- when: o cliente envia `quanto custa o Takamine GD20?` e depois `/sair`
 - then:
-  - a saída do span `turn` é a mensagem de instabilidade exibida depois de `Morgana: `
-  - o metadado `status` do span `turn` é `unavailable`, igual ao campo `status` da linha `Turn ...` do arquivo de log
-  - há uma geração com nível de erro, filha do span `turn`, para cada requisição registrada pelo dublê
-  - a descrição do status de cada geração com erro é o nome do tipo do erro levantado pelo dublê
-  - a chave secreta sentinela não aparece, nem parcialmente, na codificação OTLP dos spans
+  - a resposta exibida é a mensagem de instabilidade do F05, igual à do rastreamento desligado
+  - os metadados do `chat-turn` trazem `status` = `unavailable`
+  - `status`, `guard` e `model_calls` dos metadados são iguais aos da linha `Turn ...` do arquivo de log
+  - cada geração das chamadas que falharam tem `langfuse.observation.level` = `ERROR`
 
-### Session
+### Sessão
 
-#### `CLI-SESSION-01` — sessão em hash
-- given: o rastreamento ligado de teste, com o agente de teste rastreado; o roteador dublê devolve `{"intents": ["chat"], "confidence": 0.95}` nas duas chamadas e a redação dublê devolve `Tudo ótimo por aqui! Em que posso ajudar?` e `Que bom! Fico à disposição.`; a entrada `oi, tudo bem?`, `e aí, como vai?` e `/sair`
-- when: executar `sustenido-sdr chat`
+**Common given:** o rastreamento de teste.
+
+#### `CLI-SESSION-01` — hash da sessão em dois turnos
+- given: (default), e os dublês roteirizados para dois turnos de conversa
+- when: o cliente envia duas mensagens e depois `/sair`
 - then:
-  - todos os spans recebidos (os dois `turn` e as gerações) têm `session.id` igual aos 16 primeiros caracteres hexadecimais do SHA-256 do ID da linha `Sessão: <id> ...`, calculado no teste
-  - os dois spans `turn` estão em traces diferentes e têm o mesmo `session.id`
-  - o ID da sessão não aparece na codificação OTLP dos spans
+  - os spans capturados têm 2 `chat-turn`, cada um num trace diferente
+  - o `session.id` dos dois é igual aos 16 primeiros caracteres hexadecimais do SHA-256 do ID mostrado na linha `Sessão:`, calculado à parte
+  - o ID da sessão não aparece em nenhum nome, atributo, status, evento, recurso ou escopo de instrumentação dos spans capturados
 
-### Masking
-
-#### `CLI-MASK-01` — telefone e e-mail mascarados no que é enviado
-- given: o rastreamento ligado de teste, com o agente de teste rastreado; o roteador dublê devolve `{"intents": ["chat"], "confidence": 0.95}` e a redação dublê devolve `Anotei: (67) 99789-0123 e lucas.mendes@jmail.com.` em toda chamada; a entrada `meu telefone é (67) 99789-0123 e meu e-mail é lucas.mendes@jmail.com` e `/sair`
-- when: executar `sustenido-sdr chat`
+#### `CLI-SESSION-02` — sessão nova com `/novo`
+- given: (default), e os dublês roteirizados para dois turnos de conversa
+- when: o cliente envia uma mensagem, `/novo`, outra mensagem e `/sair`
 - then:
-  - os marcadores `99789` e `lucas.mendes` não aparecem em nenhum atributo dos spans recebidos nem na codificação OTLP deles
-  - a entrada do span `turn` tem `(67) *****-0123` e `l***@jmail.com`
-  - a saída da geração da redação, codificada em JSON, tem `(67) *****-0123` e `l***@jmail.com`
-  - a entrada da geração do roteador, codificada em JSON, tem `l***@jmail.com`
+  - o `session.id` do primeiro `chat-turn` é o hash da primeira sessão mostrada
+  - o `session.id` do segundo `chat-turn` é o hash da segunda sessão mostrada
+  - os dois `session.id` são diferentes
+
+### Máscara
+
+#### `CLI-MASK-01` — telefone e e-mail no que é enviado
+- given: o rastreamento de teste; os dublês roteirizados para um turno com uma chamada ao roteador e uma à redação
+- when: o cliente envia `meu telefone é (67) 99789-0123 e meu e-mail é lucas.mendes@jmail.com` e depois `/sair`
+- then:
+  - os atributos capturados trazem `(67) *****-0123` e `l***@jmail.com`
+  - as formas mascaradas aparecem também nos valores codificados em JSON: na entrada do `chat-turn` e nas entradas das gerações
+  - nenhum nome, atributo, status, evento, recurso ou escopo de instrumentação dos spans capturados contém `99789` ou `lucas.mendes`
+  - o código de saída é 0
 
 #### `CLI-MASK-02` — falha da máscara descarta o lote
-- given: o rastreamento ligado de teste, com o agente de teste rastreado e a falha simulada da máscara; os dublês e a entrada do CLI-TRACE-01
-- when: executar `sustenido-sdr chat`
+- given: o rastreamento de teste com a máscara que falha; os dublês roteirizados para um turno
+- when: o cliente envia `quanto custa o Takamine GD20?` e depois `/sair`
 - then:
-  - o exportador em memória não recebe nenhum span
-  - o arquivo de log tem uma linha de aviso (`WARNING`) que cita `RuntimeError`
-  - o texto `falha simulada da máscara` não aparece no arquivo de log
-  - a linha `Morgana: ...` é igual à do mesmo turno com o rastreamento desligado
+  - nenhum span é capturado
+  - o arquivo de log tem o aviso `Trace masking failed (<tipo>); batch dropped`, com o tipo da exceção da máscara
+  - a resposta exibida é igual à do rastreamento desligado com os mesmos dublês
   - o código de saída é 0
 
-### Keys
+### Chaves
 
-#### `CLI-KEYS-01` — chaves sentinela fora do que é enviado, dos logs e do terminal
-- given: o rastreamento ligado de teste, com as três chaves sentinela e o agente de teste rastreado; o roteador dublê devolve `{"intents": ["chat"], "confidence": 0.95}`; a redação dublê devolve primeiro `Segue: <chave do Gemini> <chave secreta do Langfuse> <chave pública do Langfuse>, com 30% de desconto.`, que o validador reprova, e depois `Tudo ótimo por aqui! Em que posso ajudar?`; a entrada `oi, tudo bem?` e `/sair`
-- when: executar `sustenido-sdr chat`
+#### `CLI-SECRETS-01` — chaves sentinela num turno completo
+- given: o rastreamento de teste, com `LOG_LEVEL=DEBUG`; os dublês roteirizados para um turno com uma chamada ao roteador e uma à redação
+- when: o cliente envia `quanto custa o Takamine GD20?` e depois `/sair`
 - then:
-  - a chave do Gemini não aparece, nem parcialmente, na codificação OTLP dos spans recebidos
-  - a chave secreta do Langfuse não aparece, nem parcialmente, nessa codificação
-  - a chave pública do Langfuse aparece só como valor do atributo `public_key` do escopo de instrumentação: a codificação dos spans com os atributos do escopo removidos não tem nenhum trecho de 6 caracteres dela
-  - nenhuma das três chaves aparece, nem parcialmente, na saída padrão, na saída de erro ou no arquivo de log
-  - a saída da primeira geração da redação tem `***` no lugar de cada uma das três chaves
-- notes: "o que é enviado" é o corpo OTLP; os cabeçalhos de autenticação levam as chaves por definição do Langfuse e ficam fora do item (spec §3, Suposição 3)
+  - a chave do Gemini e a secreta do Langfuse não vazam nos spans capturados
+  - o atributo `public_key` do escopo de instrumentação de cada span capturado é a chave pública sentinela
+  - fora do atributo `public_key` do escopo, a chave pública não vaza nos spans capturados
+  - nenhuma das três vaza na saída padrão nem na saída de erro
+  - nenhuma das três vaza no arquivo de log
 
-### Failure isolation
+#### `CLI-SECRETS-02` — erro do modelo com as chaves no texto
+- given: o rastreamento de teste, com `LOG_LEVEL=DEBUG`; o roteador sobre o dublê que levanta o erro com as três chaves sentinela e o telefone no texto
+- when: o cliente envia `quanto custa o Takamine GD20?` e depois `/sair`
+- then:
+  - cada geração que falhou traz, como `langfuse.observation.status_message` e como descrição do status do span, só o nome do tipo do erro
+  - a chave do Gemini e a secreta do Langfuse não vazam nos spans capturados
+  - fora do atributo `public_key` do escopo, a chave pública não vaza nos spans capturados
+  - nenhum span capturado contém `99789`
+  - nenhuma das três chaves sentinela vaza na saída padrão, na saída de erro nem no arquivo de log
+
+### Isolamento de falha
 
 #### `CLI-ISOLATION-01` — envio que falha
-- given: o rastreamento ligado de teste, com o agente de teste rastreado e o exportador que falha; os dublês e a entrada do CLI-TRACE-01
-- when: executar `sustenido-sdr chat`
+- given: o rastreamento de teste com o exportador que falha; os dublês roteirizados para um turno
+- when: o cliente envia `quanto custa o Takamine GD20?` e depois `/sair`
 - then:
-  - a linha `Morgana: ...` é igual à do mesmo turno com o rastreamento desligado
+  - a saída padrão é igual à de uma execução com o rastreamento desligado e os mesmos dublês, exceto o ID da sessão
   - o código de saída é 0
-  - o arquivo de log tem uma linha de aviso (`WARNING`) que cita `ConnectionError`
-  - o texto `corpo-da-resposta` não aparece no arquivo de log, na saída padrão ou na saída de erro
-  - a chave secreta sentinela não aparece, nem parcialmente, no arquivo de log
+  - o arquivo de log tem o aviso fixo `Langfuse SDK problem in <logger> (<tipo>)`
+  - o arquivo de log não contém o marcador `corpo-da-resposta-7781`
+  - a chave secreta sentinela não vaza no arquivo de log
 
-#### `CLI-ISOLATION-02` — envio travado
-- given: o rastreamento ligado de teste, com o agente de teste rastreado e o exportador travado; os dublês e a entrada do CLI-TRACE-01
-- when: executar `sustenido-sdr chat`
+#### `CLI-ISOLATION-02` — envio travado não atrasa o turno
+- given: o rastreamento de teste com o exportador travado e o envio imediato; os dublês roteirizados para dois turnos
+- when: o cliente envia duas mensagens e depois `/sair`
 - then:
-  - a linha `Morgana: ...` é igual à do mesmo turno com o rastreamento desligado
-  - a resposta do turno é exibida enquanto nenhuma exportação foi concluída pelo exportador travado
-  - o comando termina com código 0 em até 10 s depois de ler `/sair`, com o exportador ainda travado
-- notes: afirma um limite de tempo de parede (marcador `timing`)
+  - as duas respostas exibidas são iguais às do rastreamento desligado com os mesmos dublês
+  - cada turno, do envio da mensagem até a linha `Morgana: `, termina em até 2 s, com o exportador travado desde o primeiro span
+- notes: afirma tempo de parede (marcador `timing`)
 
-### Exit
+### Encerramento
 
-#### `CLI-EXIT-01` — saída sem rede com traces pendentes
-- given: o script de saída sem rede; a entrada `oi, tudo bem?` e `/sair`
-- when: executar o script
-- then:
-  - o processo termina com código 0
-  - o processo termina em até 10 s depois da linha `Morgana: ...` do turno, que vem logo antes do `/sair`
-  - a última linha da saída padrão é `Até mais! 🎶`
-  - a saída de erro não tem rastro de pilha (`Traceback`) nem linha vinda do Langfuse ou do OpenTelemetry
-- notes: afirma um limite de tempo de parede (marcador `timing`); o tempo inclui a saída do interpretador
+**Common given:** os dublês roteirizados para um turno.
 
-#### `CLI-EXIT-02` — envio pendente feito na saída
-- given: o rastreamento ligado de teste, com o agente de teste rastreado; os dublês do CLI-TRACE-01; a entrada `oi, tudo bem?` e o fim da entrada (Ctrl+D), sem `/sair`
-- when: executar `sustenido-sdr chat`
-- then:
-  - o exportador em memória tem o span `turn` do turno logo que o comando termina
-  - a última linha da saída padrão é `Até mais! 🎶`
-  - o código de saída é 0
-  - a saída de erro está vazia
-
-### LangSmith off
-
-#### `CLI-LANGSMITH-01` — variáveis do LangSmith ligadas, nenhuma conexão
-- given: o script de sondagem em subprocesso, no ambiente padrão, com as variáveis do LangSmith; a entrada `quanto custa o Takamine GD20?` e `/sair`
-- when: executar o subcomando `chat` no script
-- then:
-  - o código devolvido pelo subcomando é 0
-  - a saída padrão tem uma linha com o prefixo `Morgana: `
-  - nenhuma tentativa de conexão é registrada, em particular a `api.smith.langchain.com`
-  - o arquivo de log não tem linha que cite `smith.langchain.com`
-- notes: controle negativo: o mesmo script, com um modelo de chat construído fora da aplicação no lugar do subcomando, registra tentativa de conexão a `api.smith.langchain.com`
-
-### Out of trace
-
-#### `CLI-EMBEDDINGS-01` — partida com construção dos índices
-- given: o rastreamento ligado de teste, com o agente da partida real rastreado; a entrada `/sair`
-- when: executar `sustenido-sdr chat`
+#### `CLI-EXIT-01` — `/sair` sem rede
+- given: (default), e o rastreamento de teste sem rede no rastreador
+- when: o cliente envia `quanto custa o Takamine GD20?` e depois `/sair`
 - then:
   - o código de saída é 0
-  - o exportador em memória não recebe nenhum span
+  - o comando termina em até 10 s depois que a linha `/sair` é lida
+  - a saída padrão é igual à de uma execução com o rastreamento desligado e os mesmos dublês, exceto o ID da sessão
+  - a saída de erro não tem rastro de pilha (`Traceback`)
+- notes: afirma tempo de parede (marcador `timing`)
 
-#### `CLI-EMBEDDINGS-02` — turno com busca no manual
-- given: o rastreamento ligado de teste, com o agente de teste rastreado; o roteador dublê devolve `{"intents": ["policy"], "confidence": 0.95}` e a redação dublê `Separei as regras de troca da loja pra você.`; a entrada `quais são as regras para trocar um produto?` e `/sair`
-- when: executar `sustenido-sdr chat`
+#### `CLI-EXIT-02` — `/sair` com o envio travado
+- given: (default), e o rastreamento de teste com o exportador travado
+- when: o cliente envia `quanto custa o Takamine GD20?` e depois `/sair`
 - then:
-  - o exportador recebe 1 span `turn` e gerações, sem nenhum outro span
-  - a quantidade de gerações é igual ao metadado `model_calls` do span `turn`
-  - o metadado `sources` do span `turn` contém `policy`
+  - o código de saída é 0
+  - o comando termina em até 10 s depois que a linha `/sair` é lida
+  - a saída padrão termina com `Até mais! 🎶`
+- notes: afirma tempo de parede (marcador `timing`)
+
+#### `CLI-EXIT-03` — fim da entrada faz o envio pendente
+- given: (default), e o rastreamento de teste
+- when: o cliente envia `quanto custa o Takamine GD20?`, e a entrada acaba (Ctrl+D)
+- then:
+  - o código de saída é 0
+  - quando o comando termina, o `chat-turn` e as gerações do turno estão capturados
+  - a saída padrão termina com `Até mais! 🎶`
+
+#### `CLI-EXIT-04` — Ctrl+C no prompt faz o envio pendente
+- given: (default), e o rastreamento de teste
+- when: o cliente envia `quanto custa o Takamine GD20?`, e a leitura da linha seguinte levanta `KeyboardInterrupt`
+- then:
+  - o código de saída é 0
+  - quando o comando termina, o `chat-turn` e as gerações do turno estão capturados
+  - a saída padrão termina com `Até mais! 🎶`
+
+### LangSmith desligado
+
+**Common given:** as variáveis do LangSmith no ambiente; as tentativas de conexão contadas.
+
+#### `CLI-LANGSMITH-01` — com o rastreamento desligado
+- given: (default), e o ambiente padrão no mesmo processo, com a partida real no mesmo processo
+- when: o cliente envia `quanto custa o Takamine GD20?` e depois `/sair`
+- then:
+  - o código de saída é 0
+  - nenhuma tentativa de conexão de rede é registrada, conferida depois do fim do comando
+  - a consulta pública do `langsmith` à situação do rastreamento (`langsmith.utils.tracing_is_enabled()`) devolve falso depois do comando
+
+#### `CLI-LANGSMITH-02` — com o rastreamento ligado
+- given: (default), e o rastreamento de teste; os dublês roteirizados para um turno
+- when: o cliente envia `quanto custa o Takamine GD20?` e depois `/sair`
+- then:
+  - o código de saída é 0
+  - nenhuma tentativa de conexão de rede é registrada, conferida depois do fim do comando
+  - os spans do turno estão capturados no exportador em memória
+
+### Embeddings e índices fora do trace
+
+#### `CLI-EMBEDDINGS-01` — só o turno e as gerações
+- given: o rastreamento de teste; a fábrica do agente de teste monta os índices de políticas e de produtos depois de receber os callbacks; os dublês roteirizados para uma pergunta aberta de produto (busca semântica de produtos) e uma de política sem tópico (busca vetorial)
+- when: o cliente envia `tem violão bom pra iniciante?`, depois `como funciona isso de vocês?`, e depois `/sair`
+- then:
+  - os spans capturados são só spans `chat-turn` e gerações
+  - em cada turno, o número de gerações é igual ao `model_calls` dos metadados do `chat-turn`
+  - nenhum span capturado começou antes do envio da primeira mensagem
 
 ## Repository
 
-**Verification mode:** Inspecionar os arquivos versionados e a configuração dos testes; no item que pede, executar o `pytest` com o ambiente do item e afirmar o que o teste e o subprocesso da CLI recebem.
+**Verification mode:** Inspecionar os arquivos versionados na raiz do repositório; afirmar o conteúdo deles.
 
-### Environment example and test isolation
+### Configuração versionada
 
-#### `REPO-ENV-01` — bloco do Langfuse no `.env.example`
-- given: o repositório na branch da funcionalidade
+#### `REPO-ENVIRONMENT-01` — `.env.example` com o Langfuse
+- given: o repositório na branch da entrega
 - when: ler o `.env.example`
 - then:
-  - tem a linha `LANGFUSE_PUBLIC_KEY=`, sem valor e sem comentário
-  - tem a linha `LANGFUSE_SECRET_KEY=`, sem valor e sem comentário
-  - tem a linha `# LANGFUSE_BASE_URL=https://cloud.langfuse.com`
-  - as únicas linhas sem comentário com atribuição são `GOOGLE_API_KEY=`, `LANGFUSE_PUBLIC_KEY=` e `LANGFUSE_SECRET_KEY=`
+  - há uma linha `LANGFUSE_PUBLIC_KEY=`, sem valor
+  - há uma linha `LANGFUSE_SECRET_KEY=`, sem valor
+  - há uma linha comentada `# LANGFUSE_BASE_URL=https://cloud.langfuse.com`
 
-#### `REPO-ENV-02` — os testes removem as variáveis `LANGFUSE_*`
-- given: o shell que roda o `pytest` com `LANGFUSE_PUBLIC_KEY`, `LANGFUSE_SECRET_KEY`, `LANGFUSE_BASE_URL` e `LANGFUSE_DEBUG` definidas
-- when: executar um teste que lê o próprio ambiente e o ambiente montado para o subprocesso da CLI
+#### `REPO-ENVIRONMENT-02` — testes removem `LANGFUSE_*`
+- given: o repositório na branch da entrega
+- when: ler o `tests/conftest.py`
 - then:
-  - nenhuma variável com o prefixo `LANGFUSE_` está no ambiente do teste
-  - nenhuma variável com o prefixo `LANGFUSE_` está no ambiente do subprocesso da CLI
+  - a lista de variáveis da aplicação que o isolamento de cada teste remove do ambiente traz `LANGFUSE_PUBLIC_KEY`, `LANGFUSE_SECRET_KEY` e `LANGFUSE_BASE_URL`
+  - as variáveis tiradas do ambiente dos subprocessos dos testes incluem essa lista
 
 ## Manual
 
-**Verification mode:** Revisão humana contra o PRD; nenhuma asserção automática é possível.
+**Verification mode:** Revisão humana contra o PRD; não há asserção automática possível.
 
-### Langfuse panel
+### Painel do Langfuse
 
-#### `MANUAL-PANEL-01` — dois turnos no painel do Langfuse Cloud
-- given: um projeto no Langfuse Cloud (região UE), com as chaves reais no `.env`, `LLM_MODE=gemini` com a chave real do Gemini e rede
-- when: rodar `uv run sustenido-sdr check`, conversar 2 turnos no `uv run sustenido-sdr chat`, sair com `/sair` e abrir o painel do projeto
+#### `MANUAL-PANEL-01` — dois turnos no painel
+- given: um projeto no Langfuse Cloud (UE) com as chaves reais no `.env`, `LLM_MODE=gemini` e uma `GOOGLE_API_KEY` válida
+- when: no `sustenido-sdr chat`, enviar duas mensagens na mesma sessão e depois `/sair`
 - then:
-  - o `check` mostra `Rastreamento (Langfuse): ligado`
-  - o painel mostra 2 traces na mesma sessão, identificada por 16 caracteres hexadecimais diferentes do ID mostrado pelo `chat`
-  - a geração do roteador de cada trace mostra a latência da chamada
-  - a geração do roteador mostra os tokens de entrada e de saída, e os de raciocínio quando o Gemini os informa
-  - a tela do `chat` é a mesma de antes do F16
-- notes: manual; exige chaves reais e rede, fora do `make check`
+  - o painel mostra 2 traces `chat-turn` na mesma sessão
+  - a sessão do painel tem 16 caracteres hexadecimais e não é o ID mostrado no terminal
+  - a geração do roteador mostra o tempo e os tokens da chamada
+- notes: subjective; manual review only
