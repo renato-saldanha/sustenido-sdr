@@ -249,13 +249,13 @@
         "F05",
         "F13"
       ],
-      "status": "fail",
+      "status": "done",
       "cycles": 0,
-      "failure_reason": "10 contract item(s) failed; first: CLI-TRACE-01 — span raiz chama-se chat-turn, o contrato exige turn (+ 1º turno chat não chama a redação); REPO-ENV-02: LANGFUSE_DEBUG não é removida",
+      "failure_reason": null,
       "report_path": "docs/F16-rastreamento-de-llm-com-langfuse/eval-report-2026-12-04T18-29-17Z.md",
       "started_at": null,
-      "updated_at": "2026-12-04T18:30:47Z",
-      "completed_at": null
+      "updated_at": "2026-12-04T19:54:16Z",
+      "completed_at": "2026-12-04T19:54:16Z"
     }
   }
 }
