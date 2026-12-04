@@ -14,7 +14,9 @@ created. Nothing is written to the history directory here.
 from __future__ import annotations
 
 import logging
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
+
+from langchain_core.callbacks import BaseCallbackHandler
 
 from sustenido_sdr.agent.calls import ModelCallPolicy
 from sustenido_sdr.agent.pipeline import Agent, AgentComponents
@@ -41,8 +43,17 @@ from sustenido_sdr.store_info import build_store_info
 logger = logging.getLogger(__name__)
 
 
-def start_agent(settings: Settings, *, on_result: Callable[[str], None] | None = None) -> Agent:
-    """Run the startup checks and build the agent; `on_result` gets each passing line."""
+def start_agent(
+    settings: Settings,
+    *,
+    on_result: Callable[[str], None] | None = None,
+    callbacks: Sequence[BaseCallbackHandler] = (),
+) -> Agent:
+    """Run the startup checks and build the agent; `on_result` gets each passing line.
+
+    The `callbacks` (the Langfuse handler of the `chat`, F16) go to the router and to the writer
+    only: the embeddings and the indexes never receive them, so they are not traced.
+    """
     policy_resources = PolicyResources()
     catalog_resources = CatalogResources()
     register_data_checks()
@@ -62,8 +73,8 @@ def start_agent(settings: Settings, *, on_result: Callable[[str], None] | None =
     attempts = build_order_attempt_store(settings, clock)
     return Agent(
         AgentComponents(
-            router=build_router(settings),
-            writer=MorganaWriter(build_chat_model(settings, WRITER_TEMPERATURE)),
+            router=build_router(settings, callbacks),
+            writer=MorganaWriter(build_chat_model(settings, WRITER_TEMPERATURE, callbacks)),
             catalog=CatalogService(store, index),
             store_info=build_store_info(policy_resources, clock),
             orders=OrderLookup(store, sessions, attempts, clock),

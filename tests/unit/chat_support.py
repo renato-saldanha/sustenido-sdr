@@ -22,6 +22,7 @@ from sustenido_sdr.agent import Agent
 from sustenido_sdr.cli import build_parser, chat
 from sustenido_sdr.config import Settings
 from sustenido_sdr.session import SessionState
+from sustenido_sdr.tracing import TracerFactory
 from tests.unit.agent.conftest import Harness
 
 INTRODUCTION_START = "Oi! Eu sou a Morgana, assistente virtual da Empório da Música."
@@ -103,6 +104,16 @@ def seed_session(harness: Harness) -> str:
     return session_id
 
 
+def attach_callbacks(agent: object, callbacks: Sequence[object]) -> object:
+    """Put the callbacks of the tracer on the chat doubles of the agent, as `start_agent` puts them
+    on the real models (F16): the router's and the writer's, and nobody else's."""
+    components = getattr(agent, "_c", None)
+    if components is not None and callbacks:
+        for model in (components.router.chat_model, components.writer.chat_model):
+            model.callbacks = list(callbacks)
+    return agent
+
+
 class InterruptedAgent:
     """An agent whose answer is the Ctrl+C of the customer, who is waiting for it."""
 
@@ -142,15 +153,25 @@ class ChatRunner:
         lines: Sequence[str] = (),
         stdin: ScriptedStdin | io.StringIO | None = None,
         agent: object | None = None,
-        factory: Callable[[Settings], object] | None = None,
+        factory: Callable[[Settings, Sequence[object]], object] | None = None,
+        tracer_factory: TracerFactory | None = None,
         **env: str,
     ) -> ChatResult:
         """Run the chat with the lines as the standard input (or `stdin`); `env` adds variables.
 
-        The agent is the harness one unless `agent` (or a whole `factory`) says otherwise.
+        The agent is the harness one unless `agent` (or a whole `factory`, called with the settings
+        and the callbacks) says otherwise. `tracer_factory` is the test tracer of F16, if any; the
+        callbacks of its tracer reach the chat doubles of the agent.
         """
         chosen = agent if agent is not None else self.harness.agent
-        return self._run(argv, lines, stdin, factory or (lambda settings: chosen), env)
+        return self._run(
+            argv,
+            lines,
+            stdin,
+            factory or (lambda settings, callbacks: attach_callbacks(chosen, callbacks)),
+            env,
+            tracer_factory,
+        )
 
     def run_real(
         self,
@@ -166,8 +187,9 @@ class ChatRunner:
         argv: Sequence[str],
         lines: Sequence[str],
         stdin: ScriptedStdin | io.StringIO | None,
-        factory: Callable[[Settings], object] | None,
+        factory: Callable[[Settings, Sequence[object]], object] | None,
         env: Mapping[str, str],
+        tracer_factory: TracerFactory | None = None,
     ) -> ChatResult:
         defaults = {
             "LLM_MODE": "fake",
@@ -179,6 +201,9 @@ class ChatRunner:
             self._monkeypatch.setenv(name, value)
         self._monkeypatch.setattr(sys, "stdin", stdin or ScriptedStdin(lines))
         args = build_parser().parse_args(["chat", *argv])
-        code = chat.run(args) if factory is None else chat.run(args, agent_factory=factory)
+        if factory is None:
+            code = chat.run(args, tracer_factory=tracer_factory)
+        else:
+            code = chat.run(args, agent_factory=factory, tracer_factory=tracer_factory)
         captured = self._capsys.readouterr()
         return ChatResult(code, captured.out, captured.err)

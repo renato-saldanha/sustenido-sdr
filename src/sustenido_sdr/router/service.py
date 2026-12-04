@@ -12,6 +12,7 @@ import time
 import traceback
 from collections.abc import Sequence
 
+from langchain_core.callbacks import BaseCallbackHandler
 from langchain_core.language_models import BaseChatModel
 from langchain_core.messages import BaseMessage
 
@@ -221,9 +222,11 @@ def _log_routing(result: RoutingResult, seconds: float) -> None:
     )
 
 
-def build_router(settings: Settings) -> IntentRouter:
-    """The router over the configured chat model at temperature 0. No network call happens here."""
-    return IntentRouter(build_chat_model(settings, temperature=ROUTER_TEMPERATURE))
+def build_router(settings: Settings, callbacks: Sequence[BaseCallbackHandler] = ()) -> IntentRouter:
+    """The router over the configured chat model at temperature 0. No network call happens here.
+
+    The callbacks (the Langfuse handler, F16) go to the chat model and see only its calls."""
+    return IntentRouter(build_chat_model(settings, ROUTER_TEMPERATURE, callbacks))
 
 
 __all__ = [

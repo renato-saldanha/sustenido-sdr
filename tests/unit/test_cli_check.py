@@ -9,13 +9,22 @@ from pathlib import Path
 
 import pytest
 
-from tests.conftest import NO_NETWORK_SITE_DIR, leaks_secret, run_cli
+from sustenido_sdr import providers, startup
+from sustenido_sdr.cli import build_parser, check
+from tests.conftest import (
+    LANGFUSE_PUBLIC_SENTINEL,
+    LANGFUSE_SECRET_SENTINEL,
+    NO_NETWORK_SITE_DIR,
+    leaks_secret,
+    run_cli,
+)
 from tests.unit.data.helpers import drop_column, set_cell
 
 # Oracle: lines and messages copied from the F01 spec (section 5) and the contract.
 FAKE_LINES = [
     "Modo dos provedores: fake",
     "Chave do Gemini: não exigida no modo fake",
+    "Rastreamento (Langfuse): desligado",
     "Dados: 6 arquivos CSV e o PDF de políticas encontrados",
     "Relógio: 31/10/2026 10:00 (REFERENCE_DATE)",
     # F02: the data check runs after the F01 ones (F02 spec §5).
@@ -92,10 +101,10 @@ def test_check_with_invalid_specs_still_succeeds(tmp_path: Path, data_copy: Path
     result = run_cli(tmp_path, "check", LLM_MODE="fake", REFERENCE_DATE="2026-10-31")
     assert result.returncode == 0, result.stderr
     assert result.stdout.splitlines() == [
-        *FAKE_LINES[:4],
+        *FAKE_LINES[:5],
         "Dados carregados: 65 produtos, 9 categorias, 25 promoções, 50 clientes, "
         "20 pedidos e 22 itens de pedido (7 avisos de qualidade no log)",
-        *FAKE_LINES[5:],
+        *FAKE_LINES[6:],
     ]
     (warning,) = [line for line in result.stderr.splitlines() if "invalid_specs_json" in line]
     assert " WARNING " in warning
@@ -303,3 +312,91 @@ def test_help_is_in_portuguese(tmp_path: Path, flag: str) -> None:
     assert result.returncode == 0
     assert "uso: sustenido-sdr" in result.stdout
     assert "check" in result.stdout
+
+
+# --- F16: the tracing line of the `check` (CLI-ACTIVATION-01, 03, 05, 07 and 08). ---
+
+TRACING_OFF = "Rastreamento (Langfuse): desligado"
+TRACING_ON = "Rastreamento (Langfuse): ligado"
+LANGFUSE_KEYS_TOGETHER = (
+    "Defina LANGFUSE_PUBLIC_KEY e LANGFUSE_SECRET_KEY juntas no .env (veja .env.example)."
+)
+F01_CHECK_COUNT = 6
+
+
+def test_check_tracing_line_is_off_without_keys_right_after_the_key_line(
+    tmp_path: Path, data_copy: Path
+) -> None:
+    result = run_cli(tmp_path, "check", LLM_MODE="fake", REFERENCE_DATE="2026-10-31")
+    assert result.returncode == 0, result.stderr
+    lines = result.stdout.splitlines()
+    assert lines[lines.index("Chave do Gemini: não exigida no modo fake") + 1] == TRACING_OFF
+
+
+def test_check_with_both_keys_in_fake_mode_is_off(tmp_path: Path, data_copy: Path) -> None:
+    result = run_cli(
+        tmp_path,
+        "check",
+        LLM_MODE="fake",
+        REFERENCE_DATE="2026-10-31",
+        LANGFUSE_PUBLIC_KEY=LANGFUSE_PUBLIC_SENTINEL,
+        LANGFUSE_SECRET_KEY=LANGFUSE_SECRET_SENTINEL,
+    )
+    assert result.returncode == 0, result.stderr
+    assert TRACING_OFF in result.stdout.splitlines()
+    for key in (LANGFUSE_PUBLIC_SENTINEL, LANGFUSE_SECRET_SENTINEL):
+        assert not leaks_secret(key, result.stdout, result.stderr)
+
+
+def test_check_with_one_langfuse_key_exits_1_with_no_check_line(
+    tmp_path: Path, data_copy: Path
+) -> None:
+    result = run_cli(
+        tmp_path, "check", LLM_MODE="fake", LANGFUSE_PUBLIC_KEY=LANGFUSE_PUBLIC_SENTINEL
+    )
+    assert result.returncode == 1
+    assert LANGFUSE_KEYS_TOGETHER in result.stderr
+    assert result.stdout == ""
+    assert not leaks_secret(LANGFUSE_PUBLIC_SENTINEL, result.stdout, result.stderr)
+
+
+def test_check_with_blank_langfuse_keys_in_dotenv_is_off(tmp_path: Path, data_copy: Path) -> None:
+    (tmp_path / ".env").write_text("LANGFUSE_PUBLIC_KEY=\nLANGFUSE_SECRET_KEY=\n", encoding="utf-8")
+    result = run_cli(tmp_path, "check", LLM_MODE="fake", REFERENCE_DATE="2026-10-31")
+    assert result.returncode == 0, result.stderr
+    assert TRACING_OFF in result.stdout.splitlines()
+    assert LANGFUSE_KEYS_TOGETHER not in result.stderr
+
+
+def test_check_with_both_keys_in_gemini_mode_says_on_without_network_or_key_values(
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+    data_copy: Path,
+    sentinel_key: str,
+    network_attempts: list[tuple[object, ...]],
+) -> None:
+    # The registry holds only the F01 checks, and the key check of F01 is a double that accepts
+    # the key without a network (contract, `check` in the same process).
+    monkeypatch.setattr(startup, "_REGISTRY", list(startup._REGISTRY[:F01_CHECK_COUNT]))
+    monkeypatch.setattr(providers, "validate_gemini_key", lambda settings, timeout: None)
+    monkeypatch.setattr(check, "register_data_checks", lambda: None)
+    monkeypatch.setattr(check, "_register_policy_checks", lambda: None)
+    monkeypatch.setattr(check, "_register_catalog_checks", lambda: None)
+    for name, value in {
+        "LLM_MODE": "gemini",
+        "GOOGLE_API_KEY": sentinel_key,
+        "LANGFUSE_PUBLIC_KEY": LANGFUSE_PUBLIC_SENTINEL,
+        "LANGFUSE_SECRET_KEY": LANGFUSE_SECRET_SENTINEL,
+        "LOG_LEVEL": "DEBUG",
+        "DATA_DIR": str(data_copy),
+        "REFERENCE_DATE": "2026-10-31",
+    }.items():
+        monkeypatch.setenv(name, value)
+    code = check.run(build_parser().parse_args(["check"]))
+    captured = capsys.readouterr()
+    assert code == 0, captured.err
+    lines = captured.out.splitlines()
+    assert lines[lines.index("Chave do Gemini: definida") + 1] == TRACING_ON
+    assert network_attempts == []
+    for key in (sentinel_key, LANGFUSE_PUBLIC_SENTINEL, LANGFUSE_SECRET_SENTINEL):
+        assert not leaks_secret(key, captured.out, captured.err)

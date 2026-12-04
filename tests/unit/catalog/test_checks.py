@@ -31,6 +31,7 @@ pytestmark = pytest.mark.usefixtures("isolated_startup")
 F01_LINES = [
     "Modo dos provedores: fake",
     "Chave do Gemini: não exigida no modo fake",
+    "Rastreamento (Langfuse): desligado",
     "Dados: 6 arquivos CSV e o PDF de políticas encontrados",
     "Relógio: 31/10/2026 10:00 (REFERENCE_DATE)",
 ]

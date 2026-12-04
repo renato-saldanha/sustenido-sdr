@@ -249,13 +249,13 @@
         "F05",
         "F13"
       ],
-      "status": "pending",
+      "status": "done",
       "cycles": 0,
       "failure_reason": null,
-      "report_path": null,
+      "report_path": "docs/F16-rastreamento-de-llm-com-langfuse/eval-report-2026-12-04T18-29-17Z.md",
       "started_at": null,
-      "updated_at": "2026-12-03T15:49:59Z",
-      "completed_at": null
+      "updated_at": "2026-12-04T19:54:16Z",
+      "completed_at": "2026-12-04T19:54:16Z"
     }
   }
 }

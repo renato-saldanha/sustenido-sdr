@@ -10,7 +10,8 @@ from zoneinfo import ZoneInfo
 import pytest
 
 from sustenido_sdr.config import ConfigError, LLMMode, LogLevel, load_settings
-from tests.conftest import leaks_secret
+from sustenido_sdr.logging import mask_sensitive
+from tests.conftest import LANGFUSE_PUBLIC_SENTINEL, LANGFUSE_SECRET_SENTINEL, leaks_secret
 
 # Oracle: messages copied from the F01 spec (section 5), not from the code.
 MISSING_KEY = "Faltou definir GOOGLE_API_KEY no arquivo .env (veja .env.example)."
@@ -226,3 +227,77 @@ def test_policy_min_similarity_default_and_validation(monkeypatch: pytest.Monkey
     for bad in ("abc", "1.5", "-0.1", "nan"):
         error = _config_error(monkeypatch, LLM_MODE="fake", POLICY_MIN_SIMILARITY=bad)
         assert error.message == INVALID_POLICY_MIN_SIMILARITY, bad
+
+
+# --- F16: the Langfuse variables (F16 spec §5; PRD §6 F16). ---
+
+LANGFUSE_KEYS_TOGETHER = (
+    "Defina LANGFUSE_PUBLIC_KEY e LANGFUSE_SECRET_KEY juntas no .env (veja .env.example)."
+)
+BOTH_LANGFUSE_KEYS = {
+    "LANGFUSE_PUBLIC_KEY": LANGFUSE_PUBLIC_SENTINEL,
+    "LANGFUSE_SECRET_KEY": LANGFUSE_SECRET_SENTINEL,
+}
+
+
+def test_langfuse_keys_absent_is_off(monkeypatch: pytest.MonkeyPatch, sentinel_key: str) -> None:
+    settings = _load(monkeypatch, LLM_MODE="gemini", GOOGLE_API_KEY=sentinel_key)
+    assert settings.langfuse_public_key is None
+    assert settings.langfuse_secret_key is None
+    assert settings.tracing_enabled is False
+
+
+def test_blank_langfuse_keys_are_absent(monkeypatch: pytest.MonkeyPatch) -> None:
+    settings = _load(monkeypatch, LLM_MODE="fake", LANGFUSE_PUBLIC_KEY="", LANGFUSE_SECRET_KEY="  ")
+    assert settings.langfuse_public_key is None
+    assert settings.langfuse_secret_key is None
+    assert settings.tracing_enabled is False
+
+
+@pytest.mark.parametrize("mode", ["fake", "gemini"])
+@pytest.mark.parametrize("name", ["LANGFUSE_PUBLIC_KEY", "LANGFUSE_SECRET_KEY"])
+def test_one_langfuse_key_is_an_error(
+    monkeypatch: pytest.MonkeyPatch, sentinel_key: str, mode: str, name: str
+) -> None:
+    env = {"LLM_MODE": mode, "GOOGLE_API_KEY": sentinel_key, name: BOTH_LANGFUSE_KEYS[name]}
+    error = _config_error(monkeypatch, **env)
+    assert error.message == LANGFUSE_KEYS_TOGETHER
+    assert not leaks_secret(BOTH_LANGFUSE_KEYS[name], error.message, repr(error))
+    assert error.__cause__ is None
+    assert error.__context__ is None
+
+
+def test_missing_gemini_key_is_checked_before_the_langfuse_pair(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    error = _config_error(
+        monkeypatch, LLM_MODE="gemini", LANGFUSE_PUBLIC_KEY=LANGFUSE_PUBLIC_SENTINEL
+    )
+    assert error.message == MISSING_KEY
+
+
+def test_tracing_enabled_needs_gemini_mode(
+    monkeypatch: pytest.MonkeyPatch, sentinel_key: str
+) -> None:
+    assert _load(monkeypatch, LLM_MODE="fake", **BOTH_LANGFUSE_KEYS).tracing_enabled is False
+    env = {"LLM_MODE": "gemini", "GOOGLE_API_KEY": sentinel_key, **BOTH_LANGFUSE_KEYS}
+    gemini = _load(monkeypatch, **env)
+    assert gemini.tracing_enabled is True
+
+
+def test_langfuse_base_url_default_and_blank(monkeypatch: pytest.MonkeyPatch) -> None:
+    assert _load(monkeypatch, LLM_MODE="fake").langfuse_base_url == "https://cloud.langfuse.com"
+    blank = _load(monkeypatch, LLM_MODE="fake", LANGFUSE_BASE_URL="")
+    assert blank.langfuse_base_url == "https://cloud.langfuse.com"
+    custom = _load(monkeypatch, LLM_MODE="fake", LANGFUSE_BASE_URL="https://us.cloud.langfuse.com")
+    assert custom.langfuse_base_url == "https://us.cloud.langfuse.com"
+
+
+def test_langfuse_keys_are_registered_secrets_and_hidden(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    settings = _load(monkeypatch, LLM_MODE="fake", **BOTH_LANGFUSE_KEYS)
+    text = f"a {LANGFUSE_PUBLIC_SENTINEL} b {LANGFUSE_SECRET_SENTINEL} c"
+    assert mask_sensitive(text) == "a *** b *** c"
+    assert not leaks_secret(LANGFUSE_SECRET_SENTINEL, repr(settings), str(settings))
+    assert not leaks_secret(LANGFUSE_PUBLIC_SENTINEL, repr(settings), str(settings))

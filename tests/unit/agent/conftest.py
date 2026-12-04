@@ -47,7 +47,7 @@ from tests.unit.session.conftest import read_raw
 DEFAULT_INSTANT = "2026-11-07T10:00"
 EMBEDDING_SIZE = 64
 POLICY_MIN_SIMILARITY = 0.69
-F01_CHECK_COUNT = 5
+F01_CHECK_COUNT = 6
 # Fictitious phones cited by the PRD (Regra 29): the owner of order 8 and a number nobody has.
 OWNER_PHONE = "(67) 99654-7821"
 OWNER_PHONE_MARKER = "99654"

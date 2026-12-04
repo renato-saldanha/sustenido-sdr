@@ -9,6 +9,10 @@ Red zone adjacent (Regras 10 and 15): the session is resumed only by the ID that
 (an ID it refuses creates no file), and nothing here decides what is safe to show. While the chat
 runs, the (masked) log goes to `CHAT_LOG_FILE`, outside the history folder, so the terminal shows
 only the conversation and the error messages (F13 spec §3, decision revised on 10-11-2026).
+
+Optional tracing (F16, ADR-002, red zone): with `Settings.tracing_enabled` the chat builds a tracer,
+hands its handlers to the agent, wraps each turn in a trace and sends what is pending when it
+leaves, waiting at most 5 s. Without the two keys, or in fake mode, none of it is imported.
 """
 
 from __future__ import annotations
@@ -16,7 +20,7 @@ from __future__ import annotations
 import argparse
 import logging
 import sys
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from typing import TYPE_CHECKING, Any, TextIO
 
 from sustenido_sdr.cli.transcript import Transcript, TranscriptWriteError
@@ -26,7 +30,10 @@ from sustenido_sdr.logging import configure_logging
 from sustenido_sdr.startup import UNEXPECTED_ERROR_MESSAGE, StartupError
 
 if TYPE_CHECKING:
+    from langchain_core.callbacks import BaseCallbackHandler
+
     from sustenido_sdr.agent import Agent, AgentReply
+    from sustenido_sdr.tracing import Tracer, TracerFactory
 
 logger = logging.getLogger(__name__)
 
@@ -67,7 +74,10 @@ HELP = "conversa com a Morgana no terminal"
 SESSION_OPTION_HELP = "retoma a conversa da sessão ID (a que o chat mostrou ao abrir)"
 SAVE_OPTION_HELP = "grava a transcrição em Markdown em CAMINHO.md, atualizada a cada turno"
 
-AgentFactory = Callable[[Settings], "Agent"]
+TRACER_START_FAILED_MESSAGE = "Tracer not started (%s); chat goes on without tracing"
+
+# Builds the agent from the settings and the callbacks of the tracer (none without tracing).
+AgentFactory = Callable[[Settings, Sequence["BaseCallbackHandler"]], "Agent"]
 
 
 def add_parser(subparsers: Any, **parser_options: Any) -> None:
@@ -97,12 +107,21 @@ def _show_help() -> None:
         _say(f"{command:<{width}}{description}")
 
 
-def _ask_agent(agent: Agent, session_id: str, message: str) -> AgentReply:
-    """Wait for the reply under the typing indicator, which is erased however the wait ends."""
+def _ask_agent(agent: Agent, session_id: str, message: str, tracer: Tracer | None) -> AgentReply:
+    """Wait for the reply under the typing indicator, which is erased however the wait ends.
+
+    With a tracer, the turn is one trace: the observation opens before the agent answers and takes
+    the reply at the end. No exception is swallowed by it (F16 spec §5).
+    """
     sys.stdout.write(TYPING_TEXT)
     sys.stdout.flush()
     try:
-        return agent.reply(session_id, message)
+        if tracer is None:
+            return agent.reply(session_id, message)
+        with tracer.turn(session_id) as trace:
+            reply = agent.reply(session_id, message)
+            trace.finish(reply)
+        return reply
     finally:
         sys.stdout.write(TYPING_ERASE)
         sys.stdout.flush()
@@ -120,7 +139,9 @@ def _save(transcript: Transcript | None, write: Callable[..., None], *texts: str
     return True
 
 
-def _converse(agent: Agent, session_id: str, transcript: Transcript | None) -> None:
+def _converse(
+    agent: Agent, session_id: str, transcript: Transcript | None, tracer: Tracer | None
+) -> None:
     """The loop: read a line, run a command or answer a message, until the customer leaves."""
     # A terminal echoes the Enter of the customer, so the next output starts a new line; a pipe
     # does not, and the output would continue the prompt line.
@@ -150,7 +171,7 @@ def _converse(agent: Agent, session_id: str, transcript: Transcript | None) -> N
                 _say(UNKNOWN_COMMAND_MESSAGE)
             continue
         try:
-            reply = _ask_agent(agent, session_id, line)
+            reply = _ask_agent(agent, session_id, line, tracer)
         except KeyboardInterrupt:
             return
         _say(f"{REPLY_PREFIX}{reply.text}")
@@ -174,8 +195,47 @@ def _open_log_file(settings: Settings) -> TextIO:
     return path.open("a", encoding="utf-8")
 
 
-def run(args: argparse.Namespace, *, agent_factory: AgentFactory | None = None) -> int:
-    """Run the chat; `agent_factory` builds the agent (`start_agent` unless a test passes one)."""
+def _turn_langsmith_off() -> None:
+    """LangSmith off for this process before anything runs, whoever built the chat models.
+
+    `build_chat_model` does it for every real model; this covers an agent that a caller builds
+    over other models (the tests' doubles), so the contract holds for any agent the chat is given:
+    a turn never reaches LangSmith, which would get the prompts unmasked (F16, Regras 10, 11, 14).
+    """
+    import langsmith
+
+    langsmith.configure(enabled=False)
+
+
+def _start_tracer(settings: Settings, tracer_factory: TracerFactory | None) -> Tracer | None:
+    """The tracer, when the settings turn the tracing on; `None` without it or if it cannot start.
+
+    The SDK is imported only here, behind `tracing_enabled`. A failure to build it is observability
+    lost, not a chat lost: the log gets the error type and the conversation goes on untraced.
+    """
+    if not settings.tracing_enabled:
+        return None
+    from sustenido_sdr.tracing import build_tracer
+    from sustenido_sdr.tracing.logs import quiet_sdk_logs
+
+    quiet_sdk_logs()
+    failure: str | None = None
+    try:
+        return (tracer_factory or build_tracer)(settings)
+    except Exception as error:  # noqa: BLE001 - third-party SDK boundary: only the type is logged
+        failure = type(error).__name__
+    logger.warning(TRACER_START_FAILED_MESSAGE, failure)
+    return None
+
+
+def run(
+    args: argparse.Namespace,
+    *,
+    agent_factory: AgentFactory | None = None,
+    tracer_factory: TracerFactory | None = None,
+) -> int:
+    """Run the chat; the factories build the agent and the tracer (`start_agent` and
+    `build_tracer` unless a test passes others)."""
     _use_utf8_input()
     try:
         settings = load_settings()
@@ -187,28 +247,45 @@ def run(args: argparse.Namespace, *, agent_factory: AgentFactory | None = None) 
         # A path that cannot be opened is a setting problem, told like the others (F13 spec §5).
         return _fail(INVALID_VARIABLE_MESSAGE.format(name=LOG_FILE_VARIABLE))
     configure_logging(settings, stream=log_file)
+    _turn_langsmith_off()
+    tracer = _start_tracer(settings, tracer_factory)
     try:
-        return _run_chat(args, settings, agent_factory)
+        return _run_chat(args, settings, agent_factory, tracer)
     except Exception:
         # The last line of defence of `main`, taken here while the log still goes to the file, so
         # the stack stays out of the terminal (F13 spec §3, rows "Log" and 16).
         logger.exception("Unexpected error in the chat")
         return _fail(UNEXPECTED_ERROR_MESSAGE)
     finally:
+        # Whatever the exit (`/sair`, Ctrl+C, Ctrl+D or an error): send what is pending, for at
+        # most 5 s, while the log still goes to the file; the exit code is not touched.
+        if tracer is not None:
+            tracer.shutdown()
         # Back to stderr before closing, so no later line is written to a closed file.
         configure_logging(settings)
         log_file.close()
 
 
+def _default_agent_factory(settings: Settings, callbacks: Sequence[BaseCallbackHandler]) -> Agent:
+    from sustenido_sdr.agent import start_agent
+
+    return start_agent(settings, callbacks=callbacks)
+
+
 def _run_chat(
-    args: argparse.Namespace, settings: Settings, agent_factory: AgentFactory | None
+    args: argparse.Namespace,
+    settings: Settings,
+    agent_factory: AgentFactory | None,
+    tracer: Tracer | None,
 ) -> int:
     # Imported here and not at the top: the agent loads pandas and the vector indexes, and the
     # executable's `--help` and `check` must not pay for that (a test guards the import of the CLI).
-    from sustenido_sdr.agent import InvalidSessionIdError, SessionNotFoundError, start_agent
+    from sustenido_sdr.agent import InvalidSessionIdError, SessionNotFoundError
 
     try:
-        agent = (agent_factory or start_agent)(settings)
+        agent = (agent_factory or _default_agent_factory)(
+            settings, tracer.callbacks if tracer is not None else ()
+        )
     except StartupError as error:
         return _fail(error.message)
     try:
@@ -228,6 +305,6 @@ def _run_chat(
     _say()
     _say(SESSION_LINE.format(id=start.session_id))
     _say(HELP_HINT)
-    _converse(agent, start.session_id, transcript)
+    _converse(agent, start.session_id, transcript, tracer)
     _say(FAREWELL)
     return EXIT_OK
