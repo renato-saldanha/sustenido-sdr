@@ -1,7 +1,7 @@
 # ADR-002: Rastreamento de LLM com Langfuse
 
 - **Data:** 03-12-2026
-- **Status:** decisões aceitas pelo dono em 03-12-2026 (seção 7). O texto desta ADR aguarda a revisão do dono na PR.
+- **Status:** decisões aceitas pelo dono em 03-12-2026 (seção 7). O texto desta ADR entrou na `main` com a PR #50, mergeada pelo dono em 04-12-2026, e o F16 com a PR #52, da onda 6.
 - **Responsável pela decisão:** dono do projeto.
 - **Relação com a ADR-001:** não altera a ADR-001, que continua valendo como está. Esta ADR acrescenta ao piloto um item que o PRD §7 deixava fora ("Observabilidade e monitoramento avançados (LangSmith e similares)").
 - **Fontes:** `docs/PRD.md` (§2, §6 F01, F04, F05, F11 e F13, §7), `README.md §Known limitations and next steps` (itens 1 e 6), `.claude/rules/integracoes.md`, `.claude/rules/zonas-vermelhas.md`, `.claude/rules/regras-inviolaveis.md` e o código-fonte do SDK `langfuse` 5.3.0, lido em 03-12-2026 sem ser executado.
