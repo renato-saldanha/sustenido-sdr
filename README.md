@@ -218,6 +218,19 @@ uv run sustenido-sdr chat --save conversa.md     # also write the transcript, re
 
 `--session` accepts only an ID the application issued: anything else prints `Não encontrei essa conversa.`, exits with code 2 and creates no file. The transcript keeps the phone masked, and the log goes to `.logs/chat.log`, so the terminal shows only the conversation.
 
+**6. (Optional) Trace the turns in Langfuse.** Tracing is off by default, and Morgana works the same without it. To see each turn's model calls, with latency, tokens, prompt and reply:
+
+- create a free account and a project at [Langfuse Cloud](https://cloud.langfuse.com), in the EU region (the default host of `LANGFUSE_BASE_URL`), and create an API key pair in the project settings;
+- in the `.env`, paste the public key after `LANGFUSE_PUBLIC_KEY=` and the secret key after `LANGFUSE_SECRET_KEY=`. Set both or neither: one alone stops the start;
+- run `check` again: it now prints `Rastreamento (Langfuse): ligado`;
+- talk to Morgana and open the project's traces: one `chat-turn` trace per turn, with one generation per chat-model call (the router, the reply and any retry). Phones and e-mails arrive masked, and the session appears only as a hash: the first 16 hex characters of the SHA-256 of the session ID. To find your conversation, compute the hash of the ID the chat printed:
+
+```bash
+uv run python -c "from sustenido_sdr.tracing import session_hash; print(session_hash('k3f9a2x7qm'))"   # 59b9b284d6dab1b6
+```
+
+What goes to Langfuse, and what does not, is in [Technical decisions](#technical-decisions) and limitation 10.
+
 **No key, no network:** `LLM_MODE=fake` (PowerShell: `$env:LLM_MODE = "fake"`) swaps Gemini for deterministic doubles. `check` and `chat` run end to end, but the replies are the doubles', not Morgana's: it is for trying the commands, not the conversation.
 
 <details>

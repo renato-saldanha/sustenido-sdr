@@ -809,6 +809,19 @@ Formato de cada entrada:
     - o `.claude/`: a atualização do `core.md` e do `arquitetura.md` pelo rascunho e pelo `render` continua como proposta ao dono.
 - **Commit:** "docs: atualiza o CLAUDE.md com o F16 (etapa 1.78)".
 
+### 1.79 README: passo opcional do Langfuse no Quick start
+- **O que fiz:** acrescentei ao Quick start do README o passo "6. (Optional) Trace the turns in Langfuse":
+  - criar a conta e o projeto no Langfuse Cloud, na região UE, e o par de chaves;
+  - pôr as duas chaves no `.env`;
+  - rodar o `check` de novo e conferir que ele mostra `Rastreamento (Langfuse): ligado`;
+  - achar a conversa no painel, nos traces `chat-turn`, pelo hash do ID de sessão, com o comando que o calcula.
+- **Por quê:** o dono perguntou se o README descrevia o Langfuse e como ele funciona. O README já explicava o rastreamento (decisão técnica, stack, variáveis, linha do `check`, limitação 10), mas não dizia como ligá-lo nem como achar a conversa no painel. É um acréscimo, porque nenhuma fonte do desafio pede; o dono decidiu incluí-lo na PR #54.
+- **Resultado / ajuste:** o comando do passo dá `59b9b284d6dab1b6` para o ID de exemplo `k3f9a2x7qm`, igual ao SHA-256 calculado à parte com o `hashlib`. O padrão do `LANGFUSE_BASE_URL` é o endereço da região UE (`https://cloud.langfuse.com`).
+- **Documentos conferidos (Regra 24):**
+  - **Atualizados:** o README, a ADR-002 §8 (linha do README) e este DEVLOG;
+  - **Sem mudança:** o `.env.example`, que já lista as três variáveis; o CHECKLIST, cujo item 9 já está marcado; o `CLAUDE.md`, atualizado na etapa 1.78.
+- **Commit:** "docs: acrescenta ao README o passo opcional do Langfuse (etapa 1.79)".
+
 ---
 
 ## Decisões técnicas
