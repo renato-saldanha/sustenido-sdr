@@ -657,10 +657,11 @@ Formato de cada entrada:
 - **Resultado / ajuste:**
   - antes da correção, o teste novo falhou com o `stdout` igual a `None` e o mesmo aviso (`UnicodeDecodeError: 'utf-8' codec can't decode byte 0xe7`). Depois da correção, passou;
   - o que o filho imprimiu com acento na rodada intermitente não foi identificado. Se foi um erro passageiro de verdade, como um arquivo preso por outro processo, o teste ainda falha numa próxima vez, mas mostra a mensagem do filho em vez de escondê-la;
+  - depois da correção, uma rodada do `make check` ainda reprovou esse teste, e a saída dela se perdeu (filtrada antes de ser guardada). Em seguida, 8 passadas paralelas seguidas, com a saída completa guardada, passaram todas;
   - `make check` verde: 1825 passed na passada paralela e 13 na de tempo;
-  - `tests/unit/test_policy_checks.py` tem o mesmo padrão (`text=True` sem `PYTHONUTF8`), mas só quebraria com o filho já falhando. Ficou como está, como proposta, com o dono como responsável.
-- **Documentos conferidos (Regra 24):** só este DEVLOG mudou. O README, o CHECKLIST, `docs/` e o `.claude/` não descrevem esse auxiliar.
-- **Commit:** "fix(testes): roda em UTF-8 o pytest filho do teste do marcador live (etapa 1.71)".
+  - `tests/unit/test_policy_checks.py` tinha o mesmo padrão (`text=True` sem `PYTHONUTF8`) no subprocesso de `test_importing_package_registers_nothing_and_stays_light`, e o dono decidiu corrigir também. Ganhou a mesma linha, sem teste vermelho próprio: o script desse subprocesso imprime só ASCII, e o mecanismo já está provado pelo teste novo acima.
+- **Documentos conferidos (Regra 24):** só este DEVLOG mudou. O README, o CHECKLIST, `docs/` e o `.claude/` não descrevem esses subprocessos.
+- **Commit:** "fix(testes): roda em UTF-8 o pytest filho do teste do marcador live (etapa 1.71)" e "fix(testes): roda em UTF-8 o subprocesso do teste de importação das políticas (etapa 1.71)".
 
 ---
 
