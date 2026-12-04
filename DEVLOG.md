@@ -648,6 +648,20 @@ Formato de cada entrada:
     - o `CLAUDE.md`, que só muda com permissão.
 - **Commit:** "docs: gera de novo a spec, o plano e o contrato do F16 (etapa 1.70)".
 
+### 1.71 Falha intermitente no teste do marcador `live`
+- **O que fiz:** o auxiliar `_pytest_with_project_config`, de `tests/unit/test_repository.py`, passou a rodar o pytest filho em modo UTF-8 (`PYTHONUTF8=1`), como o `tests/unit/eval/test_eval_commands.py` já fazia. Um teste novo, `test_pytest_subprocess_output_is_read_even_with_non_ascii_text`, reproduz o defeito.
+- **Por quê:**
+  - numa rodada do `make check` da etapa 1.69, o `test_live_test_is_deselected_by_default_and_selected_with_marker` falhou uma vez, com o aviso `PytestUnhandledThreadExceptionWarning`. A falha não se repetiu em 8 rodadas seguidas da passada paralela nem em 200 execuções isoladas do pytest filho;
+  - no Windows, o filho escreve num pipe na página de código ANSI (cp1252), e o `subprocess.run` com `text=True` decodifica a saída como UTF-8 dentro da thread leitora. Um caractere acentuado quebra a leitura, a exceção fica na thread e o `stdout` volta `None`;
+  - as mensagens de erro do Windows desta máquina saem em português com acento, por exemplo "O arquivo já está sendo usado por outro processo." (WinError 32).
+- **Resultado / ajuste:**
+  - antes da correção, o teste novo falhou com o `stdout` igual a `None` e o mesmo aviso (`UnicodeDecodeError: 'utf-8' codec can't decode byte 0xe7`). Depois da correção, passou;
+  - o que o filho imprimiu com acento na rodada intermitente não foi identificado. Se foi um erro passageiro de verdade, como um arquivo preso por outro processo, o teste ainda falha numa próxima vez, mas mostra a mensagem do filho em vez de escondê-la;
+  - `make check` verde: 1825 passed na passada paralela e 13 na de tempo;
+  - `tests/unit/test_policy_checks.py` tem o mesmo padrão (`text=True` sem `PYTHONUTF8`), mas só quebraria com o filho já falhando. Ficou como está, como proposta, com o dono como responsável.
+- **Documentos conferidos (Regra 24):** só este DEVLOG mudou. O README, o CHECKLIST, `docs/` e o `.claude/` não descrevem esse auxiliar.
+- **Commit:** "fix(testes): roda em UTF-8 o pytest filho do teste do marcador live (etapa 1.71)".
+
 ---
 
 ## Decisões técnicas
