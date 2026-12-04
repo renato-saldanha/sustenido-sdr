@@ -601,6 +601,30 @@ Formato de cada entrada:
     - o `CLAUDE.md`, que só muda com permissão.
 - **Commit:** "docs: escreve a spec, o plano e o contrato do F16 (etapa 1.68)".
 
+### 1.69 PRD, ADR-002 e Regra 14 revistos depois das sondagens do F16
+- **O que fiz:**
+  - no PRD §6 F16, troquei "Desligado, nem o SDK nem o OpenTelemetry são carregados" por "Desligado, o SDK `langfuse` não é carregado e nenhum trace é criado; a validação da partida continua em até 10 s.";
+  - no PRD §5, §6 F16 e §9 F16, reescrevi a frase das chaves: a do Gemini e a secreta do Langfuse nunca aparecem no que é enviado, e a pública aparece só no atributo `public_key` do escopo de instrumentação. Em log, exceção e terminal, nenhuma das três aparece;
+  - na ADR-002, registrei as decisões 11 e 12 no §7, com notas de revisão no §4 e no §6 e três linhas novas no §8;
+  - mudei a Regra 14 pelo rascunho e pelo `render`.
+- **Por quê:**
+  - uma primeira implementação do F16, numa branch local e sem PR, foi reprovada em dois itens do contrato (`CLI-ACTIVATION-02` e `CLI-ACTIVATION-04`: nenhum módulo `opentelemetry` com o rastreamento desligado) que nenhum código cumpria. O `langsmith`, que vem com o `langchain-core`, importa o `opentelemetry` sempre e o `opentelemetry.sdk` quando ele está instalado;
+  - uma sondagem na base, com o SDK `langfuse` 5.3.0, chaves sentinela, envio capturado em memória e rede bloqueada, mostrou que o SDK põe a chave pública no escopo de instrumentação de todo span enviado (`public key in OTLP payload bytes: True | secret key: False`), fora do alcance do `mask_otel_spans`. A avaliação daquela implementação aprovou o item das chaves olhando só os atributos dos spans.
+- **Resultado / ajuste:**
+  - medido no `chat` com o rastreamento desligado: na base, 0 módulos `langfuse` e 1 `opentelemetry`; com o F16 instalado, 0 `langfuse` e 40 `opentelemetry`, sendo 12 do `opentelemetry.sdk` e nenhum do exportador;
+  - decisões do dono (03-12-2026): aceitar a chave pública só nesse atributo e tirar o OpenTelemetry da frase do §6, que fica alinhada ao critério do §9;
+  - o `render` gerou de novo só a `regras-inviolaveis.md`, e o `verify` saiu com 0 erros e os 3 avisos conhecidos (o de tamanho passou de 21225 para 21344 bytes). Um agente de contexto novo julgou a Regra 14 SUSTENTADA pelo PRD §6 F01 e F16, nas seis afirmações;
+  - a spec, o plano e o contrato do F16 serão gerados de novo a partir do PRD revisto.
+- **Documentos conferidos (Regra 24):**
+  - **Atualizados:** o PRD (§5, §6 F16 e §9 F16), a ADR-002 (§4, §6, §7 e §8), a Regra 14, o `COMO-ATUALIZAR-REGRAS.md` (número do aviso de tamanho), o `CHECKLIST.md` (situação do item 9) e este DEVLOG.
+  - **Sem mudança:**
+    - o `prd_progress.json`, porque o F16 continua `pending`, sem mudança de ID, dependência ou onda;
+    - a spec, o plano e o contrato do F16, que serão gerados de novo;
+    - o README, que muda na implementação;
+    - as outras regras e os agentes, que o `render` deixou iguais;
+    - o `CLAUDE.md`, que só muda com permissão.
+- **Commit:** "docs: revisa o PRD, a ADR-002 e a Regra 14 depois das sondagens do F16 (etapa 1.69)".
+
 ---
 
 ## Decisões técnicas
