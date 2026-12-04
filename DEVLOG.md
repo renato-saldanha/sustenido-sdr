@@ -772,6 +772,21 @@ Formato de cada entrada:
   - **Sem mudança:** o contrato do F16, que descreve o comportamento (as formas mascaradas também nos valores em JSON) e continua valendo; a ADR-002 e o PRD, que dizem que a máscara trata os valores em JSON sem descrever como; o plano do F16, os relatórios de avaliação e o `living-docs-fragment.md`, que são registros datados; o `.claude/` e o `CLAUDE.md`, que não descrevem a máscara por dentro.
 - **Commit:** "fix(F16): mascara o e-mail acentuado dentro dos valores em JSON do trace (etapa 1.76)" e "docs: registra a correção dos achados da revisão da onda 6 (etapa 1.76)".
 
+### 1.77 Onda 6 mergeada e item 9 do CHECKLIST concluído
+- **O que fiz:** o dono mergeou a PR #52 em 04-12-2026 (merge commit `b953593`), e a issue #51 fechou pelo `Closes #51`. Marquei o item 9 do `CHECKLIST.md` e atualizei o status da ADR-002, que ainda dizia que o texto aguardava a revisão do dono na PR.
+- **Por quê:** o merge da PR da onda era o último ponto pendente do item 9. Os outros já estavam feitos: a ADR, o PRD e o progresso regenerados, as quatro regras, a spec, o plano e o contrato, a implementação com TDD, a avaliação, a revisão independente, o README e o critério manual com chaves reais. A ADR-002 entrou na `main` com a PR #50, que o dono mergeou em 04-12-2026.
+- **Resultado / ajuste:**
+  - o `gh` confirma a PR #52 `MERGED` e a issue #51 `CLOSED`. O F16 já estava `done` no `prd_progress.json` (`bf57eb8`). Com isso, todos os itens do CHECKLIST estão marcados;
+  - seguem com o dono, sem item no CHECKLIST:
+    - os achados 3 a 6 da revisão da onda 6 (etapa 1.76);
+    - a atualização do `core.md` e do `arquitetura.md` do `.claude/`, pelo rascunho e pelo `render`;
+    - o `CLAUDE.md` (estado do projeto, stack decidida e 17 testes `timing`), que só muda com a permissão dele;
+    - as Suposições 6 e 14 a 17 da spec do F16.
+- **Documentos conferidos (Regra 24):**
+  - **Atualizados:** o `CHECKLIST.md`, a ADR-002 (status) e este DEVLOG;
+  - **Sem mudança:** o README, que já descreve o F16 e não fala do estado da PR; o PRD e o `prd_progress.json`, com o F16 `done`; a spec, o plano e o contrato do F16; o `.claude/` e o `CLAUDE.md`, pelas propostas acima.
+- **Commit:** "docs: marca o item 9 do CHECKLIST depois do merge da onda 6 (etapa 1.77)".
+
 ---
 
 ## Decisões técnicas
