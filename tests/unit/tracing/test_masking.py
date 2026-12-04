@@ -61,6 +61,27 @@ def test_masks_json_encoded_values_and_keeps_them_valid_json() -> None:
     assert decoded == [{"role": "user", "content": f"{MASKED_PHONE} e {MASKED_EMAIL} e ***"}]
 
 
+@pytest.mark.parametrize(
+    ("value", "expected"),
+    [
+        ("meu e-mail é joão.sintetico@jmail.com", "meu e-mail é j***@jmail.com"),
+        (
+            [{"role": "user", "content": "e-mail joão.sintetico@jmail.com"}],
+            [{"role": "user", "content": "e-mail j***@jmail.com"}],
+        ),
+    ],
+    ids=["json-string", "json-messages"],
+)
+def test_masks_an_accented_email_inside_json_encoded_values(
+    value: object, expected: object
+) -> None:
+    """The SDK encodes with `ensure_ascii`, so `ã` arrives as `\\u00e3`. Masked as encoded text,
+    the address was cut at the escape: `jo` stayed in the trace and the value stopped being valid
+    JSON (Regra 14)."""
+    patched = _patched({"langfuse.observation.input": json.dumps(value)})
+    assert json.loads(str(patched["langfuse.observation.input"])) == expected
+
+
 def test_masks_text_sequences_item_by_item() -> None:
     patched = _patched({"tags": (PHONE, "sem dado", EMAIL)})
     assert patched == {"tags": (MASKED_PHONE, "sem dado", MASKED_EMAIL)}

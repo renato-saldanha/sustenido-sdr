@@ -9,6 +9,7 @@ and 14).
 
 from __future__ import annotations
 
+import json
 import logging
 from collections.abc import Callable
 from typing import Any
@@ -27,17 +28,41 @@ class TraceMaskError(Exception):
     """The mask failed on a batch. The text is fixed: the original error may carry the data."""
 
 
-def _mask_value(value: Any, mask: MaskText) -> Any:
-    """Mask a text, or each text of a sequence; anything else (numbers, booleans) is as it is.
-
-    The SDK sends the prompt, the answer and the metadata encoded as JSON text. The mask only
-    swaps digits, letters and `*` inside the text, so the quotes and the keys of the JSON stay and
-    the value is still valid JSON.
-    """
+def _mask_decoded(value: Any, mask: MaskText) -> Any:
+    """Mask every text of a decoded JSON value, keys included; numbers and booleans stay."""
     if isinstance(value, str):
         return mask(value)
+    if isinstance(value, list):
+        return [_mask_decoded(item, mask) for item in value]
+    if isinstance(value, dict):
+        return {mask(key): _mask_decoded(item, mask) for key, item in value.items()}
+    return value
+
+
+def _mask_text(text: str, mask: MaskText) -> str:
+    """Mask a text attribute; one that holds a JSON text, list or object is masked decoded.
+
+    The SDK sends the prompt, the answer and the metadata encoded as JSON with `ensure_ascii`:
+    `ã` arrives as `\\u00e3` and a line break as `\\n`. Masked as encoded text, an address is cut
+    at the escape and its start stays in the trace, so the texts are masked after decoding and
+    the value is encoded again only when something changed (Regra 14).
+    """
+    try:
+        decoded = json.loads(text)
+    except ValueError:
+        return mask(text)
+    if not isinstance(decoded, str | list | dict):
+        return mask(text)
+    masked = _mask_decoded(decoded, mask)
+    return text if masked == decoded else json.dumps(masked, ensure_ascii=False)
+
+
+def _mask_value(value: Any, mask: MaskText) -> Any:
+    """Mask a text, or each text of a sequence; anything else (numbers, booleans) is as it is."""
+    if isinstance(value, str):
+        return _mask_text(value, mask)
     if isinstance(value, tuple | list) and all(isinstance(item, str) for item in value):
-        return tuple(mask(item) for item in value)
+        return tuple(_mask_text(item, mask) for item in value)
     return value
 
 
