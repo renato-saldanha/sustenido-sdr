@@ -625,6 +625,29 @@ Formato de cada entrada:
     - o `CLAUDE.md`, que só muda com permissão.
 - **Commit:** "docs: revisa o PRD, a ADR-002 e a Regra 14 depois das sondagens do F16 (etapa 1.69)".
 
+### 1.70 Spec, plano e contrato do F16 gerados de novo
+- **O que fiz:** gerei de novo `spec.md`, `plan.md` e `contract.md` em `docs/F16-rastreamento-de-llm-com-langfuse/`, a partir do PRD revisto na etapa 1.69, e rodei de novo as sondagens da base.
+- **Por quê:** a versão da etapa 1.68 seguia o PRD antigo nas chaves e no OpenTelemetry.
+- **Resultado / ajuste:**
+  - **Contrato:** 27 itens: 24 em `## CLI`, 2 em `## Repository` e 1 em `## Manual`. Os 16 critérios do PRD §9 F16 estão no manifesto com o texto literal, conferido por script. O `CLI-KEYS-01` segue a redação nova do PRD (a pública só no atributo `public_key` do escopo) e não precisa mais de nota de divergência. A frase do OpenTelemetry não vira item.
+  - **Sondagens:** 12 linhas na spec §3, com três scripts (`probe_f16_app.py`, `probe_f16_exit.py` e `probe_f16_sdk.py`). Cada uma rodou no ambiente do projeto e, quando o `langfuse` podia mudar o resultado, também num ambiente descartável do `uv` com `langfuse==5.3.0`. Resultado: 8 holds, 3 changed-by-feature e 1 com as duas partes (`CLI-MASK-02`: o descarte do lote é do SDK, e o texto da falha fora do log é do F16), sem nenhum out-of-reach. A menor folga é a da saída sem rede: 0,27 a 0,36 s hoje, cerca de 46% do limite de 10 s com a espera de 5 s.
+  - **Achados novos, tratados na spec:**
+    - o SDK registra no log o texto do erro do gancho de máscara (`error='simulated mask failure'`), que o erro de texto fixo e o filtro dos logs de terceiros cobrem;
+    - o handler do SDK copia o texto do erro do modelo na descrição do status, que vai no corpo enviado (`status description in payload: True`), como a etapa 1.68 tinha lido no código.
+  - **Divergências:** as três da versão anterior foram resolvidas na etapa 1.69. Resta a proposta para `arquitetura.md` e `core.md`, com o dono como responsável.
+  - **Decisões reaproveitadas:** as respostas do dono da etapa 1.68, porque a revisão da etapa 1.69 não as alterou. As recomendações sem fonte que decida (spec §3, Suposições 4 a 9) ainda não foram revistas pelo dono e ficam como proposta, com ele como responsável.
+  - **Formatação:** o `ruff format --check` do `make check` também confere os blocos de Python dentro do Markdown, e os três scripts da spec saíram sem formatar. O `ruff format` ajustou só o layout deles, e o `make check` ficou verde (1824 passed na passada paralela e 13 na de tempo).
+  - **Nada implementado:** o código não mudou.
+- **Documentos conferidos (Regra 24):**
+  - **Atualizados:** a ADR-002 §8 (linha da spec nova marcada como feita), o `CHECKLIST.md` (situação do item 9) e este DEVLOG.
+  - **Sem mudança:**
+    - o PRD e o `prd_progress.json`, que são a fonte da spec e não mudaram;
+    - o README, que muda na implementação;
+    - as specs de F01, F05 e F13, que o F16 estende sem mudar o comportamento atual;
+    - o `.claude/`, porque a proposta para `arquitetura.md` e `core.md` fica para a entrega da implementação;
+    - o `CLAUDE.md`, que só muda com permissão.
+- **Commit:** "docs: gera de novo a spec, o plano e o contrato do F16 (etapa 1.70)".
+
 ---
 
 ## Decisões técnicas

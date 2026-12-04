@@ -118,4 +118,4 @@ O item sai do PRD §7 e vira o F16 no §6. O PRD e o `prd_progress.json` são re
 | `DEVLOG.md` e `CHECKLIST.md` | Atualizados nesta entrega | Etapas 1.66 a 1.68 e item 9. |
 | `docs/PRD.md` (§5, §6 F16 e §9 F16), decisões 11 e 12 | Feito em 03-12-2026 (DEVLOG, etapa 1.69) | — |
 | `regras-inviolaveis.md` (Regra 14), decisão 11 | Feito em 03-12-2026 pelo rascunho e pelo `render` (DEVLOG, etapa 1.69) | — |
-| Spec, plano e contrato do F16, depois das decisões 11 e 12 | Pendente | Gerar de novo a partir do PRD revisto. |
+| Spec, plano e contrato do F16, depois das decisões 11 e 12 | Feito em 03-12-2026 (DEVLOG, etapa 1.70) | — |
