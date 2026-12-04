@@ -749,6 +749,29 @@ Formato de cada entrada:
     - o `CLAUDE.md` (estado do projeto e stack decidida), que só muda com a permissão do dono. Também fica como proposta.
 - **Commit:** "docs: consolida os documentos vivos da onda 6 (etapa 1.75)".
 
+### 1.76 Correção dos achados da revisão da onda 6
+- **O que fiz:** o `revisor-de-pr` aprovou a PR #52 com ressalvas (7 achados), e o dono escolheu em 04-12-2026 os achados 1, 2 e 7:
+  - **achado 1 (zona vermelha, Regra 14):** a máscara de exportação (`tracing/masking.py`) passou a decodificar o atributo que guarda um texto, uma lista ou um objeto em JSON, mascarar cada texto, chaves inclusive, e codificar de novo sem `ensure_ascii`, só quando algo mudou. Texto que não é JSON, e JSON de número, continua mascarado como texto. O teste novo, `test_masks_an_accented_email_inside_json_encoded_values`, cobre um texto JSON e uma lista de mensagens;
+  - **achado 2:** a frase do README que dizia que a chave do Gemini e a secreta do Langfuse "never leave" passou a dizer que nenhuma das duas aparece nos dados do trace e que a secreta só sai como credencial da requisição de envio;
+  - **achado 7:** o corpo da PR passou a listar os 15 commits que ela traz, com uma nota sobre a etapa 1.71.
+- **Por quê:**
+  - o SDK codifica a entrada e a saída das gerações em JSON com `ensure_ascii`, e `ã` chega como `ã`. A máscara rodava sobre o texto codificado e cortava o endereço no escape: `joão.sintetico@jmail.com` saía como `jo\u***@jmail.com`, com o começo do endereço no trace e o valor inválido como JSON. A Regra 14 manda mascarar e-mail no trace. O PRD §9 F16 só testa e-mail sem acento, mas violação de regra inviolável se corrige mesmo além do critério (Regra 19);
+  - a chave secreta vai no cabeçalho `Authorization` de cada envio, que é o canal de autenticação do provedor, e a do Gemini vai ao Google do mesmo jeito: "never leave" era impreciso;
+  - o revisor apontou que o corpo omitia `9845079` e `3187b4c` (etapa 1.71). Conferido contra a `origin/main`, os dois entraram na `main` pela PR #50 e não fazem parte da PR #52. Na entrega da revisão eu tinha dito que eles estavam na PR, comparando com a `main` local desatualizada. O que faltava no corpo eram os commits de documentos e de merge da branch do F16.
+- **Resultado / ajuste:**
+  - antes da correção, os dois casos do teste novo falharam pelo motivo certo: `JSONDecodeError: Invalid \uXXXX escape`, porque a máscara deixou `\u***`. Depois dela, os 42 testes de `tests/unit/tracing` passaram;
+  - de ponta a ponta, com o SDK real e o exportador em memória (a sondagem do revisor), a geração saiu com `j***@jmail.com` e `z***@jmail.com` em JSON válido, e a entrada do `chat-turn` também;
+  - `make check` verde: ruff limpo, 302 arquivos formatados, 1891 passed na passada paralela e 17 na de tempo. Sem a `GOOGLE_API_KEY`, a suíte sem LLM dá 1907 passed e 1 skipped, e o README passou a 1908 testes sem LLM (os 44 `live` não mudaram);
+  - os achados 3 a 6 ficam com o dono:
+    - 3: nenhum teste passa o modelo real do Gemini, com chave sentinela, pelo handler; vai além do critério;
+    - 4: documentos velhos fora do diff: o `CLAUDE.md` com 13 testes `timing` (são 17), o `.claude/` sem o `tracing/` e as specs de F01, F02, F03 e F06 sem a linha do rastreamento no `check`;
+    - 5: a mensagem do `bf57eb8` traz o ID de sessão do teste manual; reescrever o histórico exige force push;
+    - 6: um handler de log vaza entre testes numa combinação de arquivos com `-n 0`, também na `main`; é decisão do dono pela Regra 19.
+- **Documentos conferidos (Regra 24):**
+  - **Atualizados:** o README (a frase das chaves e a contagem de testes), o CHECKLIST (item 9), a spec do F16 §3 (a linha "Máscara do que é enviado" descrevia a máscara sobre o texto codificado) e este DEVLOG;
+  - **Sem mudança:** o contrato do F16, que descreve o comportamento (as formas mascaradas também nos valores em JSON) e continua valendo; a ADR-002 e o PRD, que dizem que a máscara trata os valores em JSON sem descrever como; o plano do F16, os relatórios de avaliação e o `living-docs-fragment.md`, que são registros datados; o `.claude/` e o `CLAUDE.md`, que não descrevem a máscara por dentro.
+- **Commit:** "fix(F16): mascara o e-mail acentuado dentro dos valores em JSON do trace (etapa 1.76)" e "docs: registra a correção dos achados da revisão da onda 6 (etapa 1.76)".
+
 ---
 
 ## Decisões técnicas
@@ -852,4 +875,6 @@ Formato de cada entrada:
 - **Notas não relidas depois da regeneração (exemplos, etapa 1.54):** ao gerar de novo os 5 exemplos, a IA conferiu cada transcrição contra o histórico e os valores contra os dados, mas não releu as notas "What it demonstrates" contra as conversas novas: no 03, a data prevista passou a sair já no nível 1, e a nota seguiu dizendo que ela era detalhe do nível 2. Na mesma etapa, a troca de 5 s para 10 s pegou só parte dos trechos da spec do F03, e três seguiram com 5 s. A avaliação de 14-11 achou os dois (etapa 1.55).
 - **Hospedagem grátis sem conferir (etapa 1.62):** a IA recomendou um Space Docker do Hugging Face como hospedagem grátis da demo, pela memória, sem pesquisar os planos de hoje. Quando o dono foi criar o Space, o plano gratuito não tinha mais Docker, e o cache de embeddings, com um desvio do PRD, já tinha sido feito para essa hospedagem. Depois disso, a IA pesquisou os planos antes de propor outra opção, e a PR #45 foi fechada.
 - **Teste pesado no PC do dono (etapa 1.62):** o dono tinha pedido a demo "não no meu PC", e a IA testou a imagem no Docker local sem perguntar: baixou duas imagens do Python, instalou as dependências na máquina virtual do Docker e subiu um container. O cliente do Docker caiu com "cannot allocate memory", e o PC travou. A IA removeu o container e as imagens; o dono observou que o teste podia ser na nuvem, e o teste passou a ser previsto só lá.
+- **Máscara sobre o JSON codificado (F16):** a IA aplicou a máscara do trace ao texto que o SDK já tinha codificado em JSON e escreveu na spec que isso mantinha o valor válido, sem testar um e-mail com acento: o escape `ã` cortava o endereço e o começo dele saía no trace. Nem os testes, nem os 20 mutantes, nem a avaliação pegaram; o `revisor-de-pr` da onda 6 achou com uma sondagem, e a correção veio com o teste vermelho antes (etapa 1.76).
+- **Conferência contra a `main` local (PR #52):** ao confirmar um achado do revisor, a IA disse que dois commits da etapa 1.71 estavam na PR, comparando com a `main` local desatualizada; contra a `origin/main`, eles já estavam na `main` pela PR #50. Na mesma onda, escreveu no README que as chaves "never leave", quando a secreta sai como credencial do envio, e pôs na mensagem do `bf57eb8` o ID de sessão do teste manual (etapa 1.76).
 - **Perguntas em inglês (27-11-2026):** a IA escreveu em inglês as perguntas e as opções da caixa de escolha, e o dono respondeu "não entendi" às duas. A memória já pedia tudo em português; ela passou a citar a caixa de escolha de forma explícita.
