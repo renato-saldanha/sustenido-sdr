@@ -179,7 +179,7 @@ RAW_EMAIL = "fulano.teste@exemplo.com"
 def test_the_log_file_masks_phone_email_and_key(chat: ChatRunner) -> None:
     """Zona vermelha (Regras 10, 11 and 14): the file gets the same masked lines as the terminal."""
 
-    def logging_factory(settings: object) -> object:
+    def logging_factory(settings: object, callbacks: object) -> object:
         logging.getLogger("tests.chat").warning(
             "phone %s email %s key %s", RAW_PHONE, RAW_EMAIL, SENTINEL_KEY
         )
@@ -202,7 +202,7 @@ INVALID_LOG_FILE = "Configuração inválida em CHAT_LOG_FILE. Veja .env.example
 def test_an_unexpected_error_goes_to_the_log_file_not_to_the_terminal(chat: ChatRunner) -> None:
     """F13 spec §3 (rows "Log" and 16): the detail goes only to the log, which is the file."""
 
-    def exploding(settings: object) -> object:
+    def exploding(settings: object, callbacks: object) -> object:
         raise RuntimeError("falha simulada no chat")
 
     result = chat.run(factory=exploding, lines=["/sair"])
@@ -229,7 +229,7 @@ def test_a_log_file_that_cannot_be_opened_is_an_invalid_setting(
 
 
 def test_the_message_of_a_failed_start_check_is_shown_as_it_is(chat: ChatRunner) -> None:
-    def failing(settings: object) -> object:
+    def failing(settings: object, callbacks: object) -> object:
         raise StartupError("A verificação X falhou.")
 
     result = chat.run(factory=failing, lines=["/sair"])

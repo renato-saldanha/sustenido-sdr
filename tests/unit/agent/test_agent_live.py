@@ -45,7 +45,7 @@ LIST_MAX_ITEMS = 5
 INTERVAL_VARIABLE = "AGENT_LIVE_MIN_INTERVAL_SECONDS"
 DEFAULT_MIN_INTERVAL_SECONDS = 6.5
 LIVE_INSTANT = "2026-11-07T10:00"  # Saturday morning: the store is open, no closed-store line
-F01_CHECK_COUNT = 5
+F01_CHECK_COUNT = 6
 
 SAMPLE = (
     "quanto custa o Takamine GD20?",

@@ -9,7 +9,9 @@ from collections.abc import Iterator
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 import pytest
+from langchain_core.callbacks import BaseCallbackHandler
 from langchain_core.messages import HumanMessage
+from langsmith.utils import tracing_is_enabled
 
 from sustenido_sdr.config import load_settings
 from sustenido_sdr.providers import (
@@ -345,3 +347,43 @@ def test_key_check_timeout_is_unavailable(
             )
     finally:
         silent.close()
+
+
+# --- F16: callbacks and LangSmith (F16 spec §5). ---
+
+
+class _Recorder(BaseCallbackHandler):
+    def __init__(self) -> None:
+        self.started = 0
+
+    def on_chat_model_start(self, *args: object, **kwargs: object) -> None:
+        self.started += 1
+
+
+def test_fake_chat_passes_the_callbacks_to_the_model(monkeypatch: pytest.MonkeyPatch) -> None:
+    recorder = _Recorder()
+    chat = build_chat_model(_settings(monkeypatch, LLM_MODE="fake"), 0, callbacks=[recorder])
+    chat.invoke("oi")
+    assert recorder.started == 1
+
+
+def test_gemini_chat_passes_the_callbacks_to_the_model(
+    monkeypatch: pytest.MonkeyPatch,
+    sentinel_key: str,
+    network_attempts: list[tuple[object, ...]],
+) -> None:
+    recorder = _Recorder()
+    settings = _settings(monkeypatch, LLM_MODE="gemini", GOOGLE_API_KEY=sentinel_key)
+    chat = build_chat_model(settings, 0, callbacks=[recorder])
+    assert list(chat.callbacks or []) == [recorder]
+    assert network_attempts == []
+
+
+@pytest.mark.parametrize("mode", ["fake", "gemini"])
+def test_building_a_chat_model_turns_langsmith_off(
+    monkeypatch: pytest.MonkeyPatch, langsmith_on_in_env: None, sentinel_key: str, mode: str
+) -> None:
+    settings = _settings(monkeypatch, LLM_MODE=mode, GOOGLE_API_KEY=sentinel_key)
+    assert tracing_is_enabled() is True
+    build_chat_model(settings, 0)
+    assert tracing_is_enabled() is False

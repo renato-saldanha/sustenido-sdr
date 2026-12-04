@@ -113,7 +113,7 @@ O item sai do PRD §7 e vira o F16 no §6. O PRD e o `prd_progress.json` são re
 | `docs/PRD.md` (§1, §2, §5, §6 F01, F05 e F16, §7, §8, §9) e `docs/prd_progress.json` | Feito em 03-12-2026 pelo `prd-writer` (F16 `pending`, onda 6) | — |
 | `.claude/rules/integracoes.md`, `zonas-vermelhas.md`, `limites-criticos.md` e `regras-inviolaveis.md` (Regra 14, segredos novos) | Feito em 03-12-2026 pelo rascunho e pelo `render` (DEVLOG, etapa 1.67) | — |
 | Spec, plano e contrato do F16 | Feito em 03-12-2026 (`docs/F16-rastreamento-de-llm-com-langfuse/`, DEVLOG, etapa 1.68) | — |
-| `README.md` | Na implementação do F16 | Stack, configuração e limitações: dados de nível 2 no Langfuse e a retenção do plano. O hash da sessão vem de um ID de cerca de 50 bits, que pode ser descoberto por força bruta fora da máquina; o ID só vale na máquina que tem o `.history/`. |
+| `README.md` | Feito em 04-12-2026, na integração da onda 6 (DEVLOG, etapa 1.75) | Stack, configuração e limitações: dados de nível 2 no Langfuse e a retenção do plano. O hash da sessão vem de um ID de cerca de 50 bits, que pode ser descoberto por força bruta fora da máquina; o ID só vale na máquina que tem o `.history/`. |
 | `CLAUDE.md` | Só com a permissão do dono | Stack decidida e estado do projeto. |
 | `DEVLOG.md` e `CHECKLIST.md` | Atualizados nesta entrega | Etapas 1.66 a 1.68 e item 9. |
 | `docs/PRD.md` (§5, §6 F16 e §9 F16), decisões 11 e 12 | Feito em 03-12-2026 (DEVLOG, etapa 1.69) | — |

@@ -56,6 +56,7 @@ def test_data_check_line_after_f01_checks(data_dir: Path) -> None:
     assert lines == [
         "Modo dos provedores: fake",
         "Chave do Gemini: não exigida no modo fake",
+        "Rastreamento (Langfuse): desligado",
         "Dados: 6 arquivos CSV e o PDF de políticas encontrados",
         CLOCK_LINE,
         DATA_LINE,

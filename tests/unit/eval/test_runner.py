@@ -17,7 +17,8 @@ from types import SimpleNamespace
 
 import pytest
 
-from sustenido_sdr.agent import INSTABILITY_MESSAGE, AgentReply, ReplyStatus, Source
+from sustenido_sdr.agent import INSTABILITY_MESSAGE, AgentReply, ReplyStatus, Source, TurnStats
+from sustenido_sdr.guardrails import GuardStatus
 from sustenido_sdr.router import Intent
 from sustenido_sdr.startup import StartupError
 from tests.conftest import DATA_DIR
@@ -88,6 +89,7 @@ def make_reply(
         sources=sources,
         customer_text=customer_text,
         status=status,
+        stats=TurnStats(guard=GuardStatus.APPROVED, model_calls=2, duration_ms=1),
     )
 
 

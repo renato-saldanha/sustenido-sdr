@@ -15,7 +15,7 @@ from sustenido_sdr.data.store import DataStore, get_data_store, load_data_store
 from tests.conftest import DATA_DIR
 from tests.unit.catalog.helpers import keyword_service
 
-F01_CHECK_COUNT = 5
+F01_CHECK_COUNT = 6
 
 
 @pytest.fixture(scope="session")

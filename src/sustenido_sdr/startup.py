@@ -1,7 +1,7 @@
 """Startup checks (PRD §6 F01): an extensible, ordered registry that fails closed.
 
-F01 registers, in this order: provider mode, key defined, data files, key accepted (gemini
-mode, network) and clock. F02 and F03 append their own checks; F12 runs them in `lifespan`
+F01 registers, in this order: provider mode, key defined, tracing (F16), data files, key accepted
+(gemini mode, network) and clock. F02 and F03 append their own checks; F12 runs them in `lifespan`
 and the `check` command prints one line per check. The first failure stops the sequence.
 """
 
@@ -35,6 +35,8 @@ PDF_MAGIC = b"%PDF-"
 UNICODE_REPLACEMENT_CHARACTER = "�"
 
 DONE_LINE = "Inicialização concluída."
+TRACING_ON_LINE = "Rastreamento (Langfuse): ligado"
+TRACING_OFF_LINE = "Rastreamento (Langfuse): desligado"
 DATA_OK_LINE = "Dados: 6 arquivos CSV e o PDF de políticas encontrados"
 # The PRD sentence plus a hint; the hint brings the `á` that, with `í` and `ã`, CLI-CHECK-10 uses
 # as the standard accent check (deviation from the PRD, F01 spec §3).
@@ -173,6 +175,11 @@ def _check_key_defined(context: StartupContext) -> str:
     return "Chave do Gemini: definida"
 
 
+def _check_tracing(context: StartupContext) -> str:
+    # Only reads the configuration: no connection, and the keys' values are never read (F16).
+    return TRACING_ON_LINE if context.settings.tracing_enabled else TRACING_OFF_LINE
+
+
 def _data_file_error(path: Path) -> StartupError:
     return StartupError(DATA_FILE_MESSAGE.format(name=path.name))
 
@@ -261,6 +268,8 @@ def _check_clock(context: StartupContext) -> str:
 
 register_check(StartupCheck("Modo dos provedores", _check_mode, LIGHT_CHECK_BUDGET_SECONDS))
 register_check(StartupCheck("Chave definida", _check_key_defined, LIGHT_CHECK_BUDGET_SECONDS))
+# No budget of its own: it only reads the configuration, so the F01 time limits stay as they were.
+register_check(StartupCheck("Rastreamento", _check_tracing))
 register_check(StartupCheck("Dados", _check_data_files, LIGHT_CHECK_BUDGET_SECONDS))
 register_check(StartupCheck("Chave aceita", _check_key_accepted, KEY_CHECK_BUDGET_SECONDS))
 register_check(StartupCheck("Relógio", _check_clock, LIGHT_CHECK_BUDGET_SECONDS))

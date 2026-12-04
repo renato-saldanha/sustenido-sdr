@@ -73,8 +73,8 @@ Padrão de cada item:
     - o critério manual do PRD §9 F16 conferido com chaves reais.
   - **Origem:** decisão do dono (ADR-002, 03-12-2026). É um acréscimo: nenhuma fonte do desafio pede observabilidade.
   - **Situação (04-12-2026):**
-    - feito: ADR-002 escrita, PRD e `prd_progress.json` regenerados (etapa 1.66 do DEVLOG), as quatro regras atualizadas (etapa 1.67), spec, plano e contrato do F16 (etapa 1.68), PRD, ADR-002 e Regra 14 revistos depois das sondagens (etapa 1.69), spec, plano e contrato gerados de novo a partir do PRD revisto (etapa 1.70) e de novo a partir da versão da etapa 1.68, mudando só o que a revisão pede (etapa 1.72);
-    - pendente: a implementação, a avaliação, o README e o critério manual.
+    - feito: ADR-002 escrita, PRD e `prd_progress.json` regenerados (etapa 1.66 do DEVLOG), as quatro regras atualizadas (etapa 1.67), spec, plano e contrato do F16 (etapa 1.68), PRD, ADR-002 e Regra 14 revistos depois das sondagens (etapa 1.69), spec, plano e contrato gerados de novo a partir do PRD revisto (etapa 1.70) e de novo a partir da versão da etapa 1.68, mudando só o que a revisão pede (etapa 1.72); a implementação com TDD e a avaliação contra o contrato da etapa 1.72, com 29 PASS e 1 MANUAL, e o critério manual aceito pelo dono em 04-12-2026 com o projeto do Langfuse Cloud na região UE (etapa 1.73); o README e a integração da onda 6 (etapa 1.75); a revisão independente da PR da onda 6, aprovada com ressalvas, e a correção dos achados 1, 2 e 7 que o dono escolheu (etapa 1.76);
+    - pendente: o merge da PR da onda 6 pelo dono.
 
 ---
 

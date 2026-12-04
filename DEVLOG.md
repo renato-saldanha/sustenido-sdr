@@ -696,6 +696,82 @@ Formato de cada entrada:
     - o `CLAUDE.md`, que só muda com permissão.
 - **Commit:** "docs: gera de novo a spec, o plano e o contrato do F16 a partir da etapa 1.68 (etapa 1.72)".
 
+### 1.73 Implementação e avaliação do F16 (rastreamento de LLM com Langfuse)
+- **O que fiz:** implementei o F16 com TDD, em quatro fases, cada uma com seu commit, no worktree da onda 6 (branch `feat/F16-rastreamento-de-llm-com-langfuse`):
+  - **configuração:** as chaves `LANGFUSE_PUBLIC_KEY` e `LANGFUSE_SECRET_KEY` (as duas juntas ou nenhuma), `LANGFUSE_BASE_URL` e a linha `Rastreamento (Langfuse)` do `check`, ligada só com as duas chaves e `LLM_MODE=gemini`;
+  - **modelo de chat:** callbacks, LangSmith sempre desligado e os números do turno (`TurnStats`) devolvidos pelo agente;
+  - **pacote `tracing/`:** máscara de exportação dos spans, handler que não leva o texto do erro, rastreador sobre o SDK do Langfuse, logs do SDK trocados por um aviso fixo e hash do ID de sessão;
+  - **`chat`:** um trace `chat-turn` por turno e envio pendente limitado a 5 s na saída.
+- **Por quê:** ADR-002 e PRD §6 F16. É um acréscimo ao desafio, opcional e desligado por padrão. Zona vermelha (Regras 10, 11, 14, 15 e 28): o trace só leva texto mascarado, a sessão vai como hash e nenhuma chave aparece em log, exceção ou terminal; no envio, a chave pública aparece só no atributo `public_key` do escopo de instrumentação (decisão 11 da ADR-002).
+- **Resultado / ajuste:**
+  - **Testes:** `make check` verde em cada fase, com testes de unidade e de subprocesso (rede bloqueada) para ativação, trace do turno, sessão, máscara, chaves, isolamento de falha, encerramento, LangSmith desligado e embeddings fora do trace;
+  - **Ataque de invariantes por mutação:** 20 mutantes nos pontos da zona vermelha, 19 mortos de primeira. O sobrevivente (o registro das chaves do Langfuse na máscara do `configure_logging`) foi morto depois com um teste novo (`2f100a0`);
+  - **Avaliações:**
+    - 03-12-2026, contra o contrato da etapa 1.68 (`eval-report-2026-12-03T20-54-25Z.md`): `contract-defect`, com 27 PASS, 2 FAIL e 1 MANUAL. Os 2 FAIL (`CLI-ACTIVATION-02` e `CLI-ACTIVATION-04`) exigiam zero módulos `opentelemetry` com o rastreamento desligado, mas o `langsmith`, que vem com o `langchain-core`, já os importa sem o F16. Virou a decisão 12 e a revisão da etapa 1.69;
+    - 04-12-2026, contra o contrato da etapa 1.70 (`eval-report-2026-12-04T03-34-04Z.md`): `fail`, com 16 PASS, 10 FAIL e 1 MANUAL de 27 itens, sem defeito de implementação. A geração da 1.70 tinha trocado escolhas sem fonte, e a spec foi refeita na etapa 1.72;
+    - 04-12-2026, contra o contrato da etapa 1.72 (`eval-report-2026-12-04T18-29-17Z.md`): 29 PASS, 0 FAIL e 1 MANUAL de 30 itens, sem mudar o código;
+  - **Critério manual (`MANUAL-PANEL-01`, PRD §9 F16):** aceito pelo dono em 04-12-2026. O primeiro projeto do Langfuse Cloud tinha sido criado na região EUA e foi trocado por um na região UE, como pede a ADR-002. Rodei um `chat` real de dois turnos (`quanto custa o Takamine GD20?` e o PIX dele) com o rastreamento ligado, e o dono conferiu no painel: a sessão aparece só como o hash `a8be6b53ac31ccc8`, há dois traces `chat-turn`, e cada um mostra o tempo e os tokens do roteador e da redação. O F16 ficou `done` no `prd_progress.json` (`bf57eb8`);
+  - **Desvios e achados:**
+    - o `opentelemetry-sdk` foi declarado de forma explícita no `pyproject.toml`;
+    - a verificação de rastreamento da partida não tem orçamento de tempo, porque não faz chamada de rede;
+    - o `chat` também desliga o LangSmith, porque os dublês dos testes não passam por `build_chat_model`;
+    - o Langfuse põe um handler de console no logger `httpx`; os logs do SDK são trocados por um aviso fixo.
+- **Documentos conferidos (Regra 24):** na execução da onda, a equipe não edita documentos vivos e devolve um fragmento (`living-docs-fragment.md`, que ficou como registro da execução e ainda diz `contract-defect`). A consolidação no README, no CHECKLIST, na ADR-002 e neste DEVLOG está na etapa 1.75.
+- **Commit:** `0735f0e` (configuração), `4c83e53` (modelo de chat), `53840d5` (pacote `tracing/`), `b983f08` (`chat`), `2f100a0` (teste do mutante sobrevivente), `921c8cb` e `dca583e` (fragmento, diário e primeira avaliação), `1559f09` e `c690bec` (avaliações de 04-12-2026), merge `72af19f` (spec da etapa 1.72 no worktree) e `bf57eb8` (aceite do critério manual e F16 `done`).
+
+### 1.74 Causa da falha intermitente do teste do marcador `live`
+- **O que fiz:** o auxiliar `_pytest_with_project_config`, de `tests/unit/test_repository.py`, passou a dar ao pytest filho `--confcutdir` igual ao `tmp_path`. Um teste novo, `test_pytest_subprocess_collects_nothing_above_tmp_path`, reproduz o defeito.
+- **Por quê:**
+  - no `make check` da integração da onda 6, o `test_live_test_is_deselected_by_default_and_selected_with_marker` falhou de novo. Depois da etapa 1.71, a saída do filho apareceu: `ERROR collecting test session` com `FileNotFoundError: [WinError 2]` numa pasta `irules-*` de `C:\Users\<usuário>\AppData\Local\Temp`. Numa segunda rodada da passada paralela, com a asserção completa, ele e o `test_pytest_subprocess_output_is_read_even_with_non_ascii_text` falharam juntos, cada um numa pasta `irules-*` diferente;
+  - o filho recebe `-c` com o `pyproject.toml` do projeto, que está em `F:`, e o `confcutdir` padrão passa a ser a raiz do projeto. O `tmp_path` fica em `C:`, fora dela, e o corte não vale: a coleta desce a partir da raiz de `C:` e, no Windows, compara cada pasta irmã da pasta `Temp` com `lstat`. Uma pasta temporária que outro processo apaga nesse meio-tempo derruba a coleta. As pastas `irules-*` eram de um processo de fora do projeto, rodando ao mesmo tempo na máquina;
+  - por isso a falha não se repetia em execuções isoladas: ela depende de outro processo criar e apagar pastas na `Temp` durante a coleta.
+- **Resultado / ajuste:**
+  - antes da correção, o teste novo falhou pelo motivo certo: a árvore coletada começava em `<Dir >` (a raiz do disco), seguida de `Users`, e não na pasta do `tmp_path`. Depois da correção, a coleta começa no `tmp_path`, e os 18 testes do arquivo passaram;
+  - é falha pré-existente achada na validação, pequena, e entra no escopo pela Regra 19. Nenhum outro teste roda um pytest filho fora da raiz do repositório: o de `tests/unit/eval/test_eval_commands.py` roda na raiz.
+- **Documentos conferidos (Regra 24):** só este DEVLOG mudou. O README, o CHECKLIST, `docs/` e o `.claude/` não descrevem esse subprocesso.
+- **Commit:** "fix(testes): limita a coleta do pytest filho ao tmp_path (etapa 1.74)".
+
+### 1.75 Integração da onda 6
+- **O que fiz:**
+  - criei a branch `feat/wave-6` a partir da `main` depois do merge da PR #50 (`291b579`) e trouxe a branch do F16 com `merge --no-ff` (`56043ee`);
+  - consolidei o fragmento do F16 nos documentos vivos: no README, a decisão técnica, a linha da stack, as variáveis de ambiente, a linha do `check`, a mensagem de erro das chaves, o pacote `tracing/`, a limitação 10 (a conversa vai a um terceiro, a retenção do plano e o hash da sessão) e a Regra 14 do apêndice; no CHECKLIST, a situação do item 9; na ADR-002 §8, a linha do README; e, neste DEVLOG, as etapas 1.73 e 1.74;
+  - abri a PR da onda e pedi a revisão independente do `revisor-de-pr`.
+- **Por quê:** ADR-001 §6 (uma PR e uma revisão independente por onda) e Regras 22 e 23. A PR toca zona vermelha (rastreamento com Langfuse, configuração e chaves), então o merge exige a revisão humana do dono.
+- **Resultado / ajuste:**
+  - `make check` verde na branch da onda, com a correção da etapa 1.74 e estes documentos: ruff limpo, 302 arquivos formatados, 1889 passed na passada paralela e 17 na de tempo (o F16 trouxe 4 testes `timing`). Com a `GOOGLE_API_KEY` no ambiente, o teste que precisa da chave roda; sem ela, a suíte sem LLM dá 1905 passed e 1 skipped. Os números do README seguem essa contagem sem a chave: 1906 testes sem LLM e 44 `live`;
+  - a revisão do `revisor-de-pr` fica registrada na PR, e os achados vão ao dono sem correção automática.
+- **Documentos conferidos (Regra 24):**
+  - **Atualizados:** o `README.md`, o `CHECKLIST.md` (item 9, que fica desmarcado até o merge), a ADR-002 §8 e este DEVLOG;
+  - **Sem mudança:**
+    - o PRD, o `prd_progress.json` (o F16 já está `done`, `bf57eb8`) e a spec, o plano e o contrato do F16, que não mudaram;
+    - o `living-docs-fragment.md` e os relatórios de avaliação, que são registros datados da execução;
+    - o `.claude/`: a spec §3 propõe atualizar o `core.md` (stack e estrutura com `tracing/`) e o `arquitetura.md` (a camada do rastreamento) pelo rascunho e pelo `render`. Fica como proposta ao dono, que é o responsável;
+    - o `CLAUDE.md` (estado do projeto e stack decidida), que só muda com a permissão do dono. Também fica como proposta.
+- **Commit:** "docs: consolida os documentos vivos da onda 6 (etapa 1.75)".
+
+### 1.76 Correção dos achados da revisão da onda 6
+- **O que fiz:** o `revisor-de-pr` aprovou a PR #52 com ressalvas (7 achados), e o dono escolheu em 04-12-2026 os achados 1, 2 e 7:
+  - **achado 1 (zona vermelha, Regra 14):** a máscara de exportação (`tracing/masking.py`) passou a decodificar o atributo que guarda um texto, uma lista ou um objeto em JSON, mascarar cada texto, chaves inclusive, e codificar de novo sem `ensure_ascii`, só quando algo mudou. Texto que não é JSON, e JSON de número, continua mascarado como texto. O teste novo, `test_masks_an_accented_email_inside_json_encoded_values`, cobre um texto JSON e uma lista de mensagens;
+  - **achado 2:** a frase do README que dizia que a chave do Gemini e a secreta do Langfuse "never leave" passou a dizer que nenhuma das duas aparece nos dados do trace e que a secreta só sai como credencial da requisição de envio;
+  - **achado 7:** o corpo da PR passou a listar os 15 commits que ela traz, com uma nota sobre a etapa 1.71.
+- **Por quê:**
+  - o SDK codifica a entrada e a saída das gerações em JSON com `ensure_ascii`, e `ã` chega como `ã`. A máscara rodava sobre o texto codificado e cortava o endereço no escape: `joão.sintetico@jmail.com` saía como `jo\u***@jmail.com`, com o começo do endereço no trace e o valor inválido como JSON. A Regra 14 manda mascarar e-mail no trace. O PRD §9 F16 só testa e-mail sem acento, mas violação de regra inviolável se corrige mesmo além do critério (Regra 19);
+  - a chave secreta vai no cabeçalho `Authorization` de cada envio, que é o canal de autenticação do provedor, e a do Gemini vai ao Google do mesmo jeito: "never leave" era impreciso;
+  - o revisor apontou que o corpo omitia `9845079` e `3187b4c` (etapa 1.71). Conferido contra a `origin/main`, os dois entraram na `main` pela PR #50 e não fazem parte da PR #52. Na entrega da revisão eu tinha dito que eles estavam na PR, comparando com a `main` local desatualizada. O que faltava no corpo eram os commits de documentos e de merge da branch do F16.
+- **Resultado / ajuste:**
+  - antes da correção, os dois casos do teste novo falharam pelo motivo certo: `JSONDecodeError: Invalid \uXXXX escape`, porque a máscara deixou `\u***`. Depois dela, os 42 testes de `tests/unit/tracing` passaram;
+  - de ponta a ponta, com o SDK real e o exportador em memória (a sondagem do revisor), a geração saiu com `j***@jmail.com` e `z***@jmail.com` em JSON válido, e a entrada do `chat-turn` também;
+  - `make check` verde: ruff limpo, 302 arquivos formatados, 1891 passed na passada paralela e 17 na de tempo. Sem a `GOOGLE_API_KEY`, a suíte sem LLM dá 1907 passed e 1 skipped, e o README passou a 1908 testes sem LLM (os 44 `live` não mudaram);
+  - os achados 3 a 6 ficam com o dono:
+    - 3: nenhum teste passa o modelo real do Gemini, com chave sentinela, pelo handler; vai além do critério;
+    - 4: documentos velhos fora do diff: o `CLAUDE.md` com 13 testes `timing` (são 17), o `.claude/` sem o `tracing/` e as specs de F01, F02, F03 e F06 sem a linha do rastreamento no `check`;
+    - 5: a mensagem do `bf57eb8` traz o ID de sessão do teste manual; reescrever o histórico exige force push;
+    - 6: um handler de log vaza entre testes numa combinação de arquivos com `-n 0`, também na `main`; é decisão do dono pela Regra 19.
+- **Documentos conferidos (Regra 24):**
+  - **Atualizados:** o README (a frase das chaves e a contagem de testes), o CHECKLIST (item 9), a spec do F16 §3 (a linha "Máscara do que é enviado" descrevia a máscara sobre o texto codificado) e este DEVLOG;
+  - **Sem mudança:** o contrato do F16, que descreve o comportamento (as formas mascaradas também nos valores em JSON) e continua valendo; a ADR-002 e o PRD, que dizem que a máscara trata os valores em JSON sem descrever como; o plano do F16, os relatórios de avaliação e o `living-docs-fragment.md`, que são registros datados; o `.claude/` e o `CLAUDE.md`, que não descrevem a máscara por dentro.
+- **Commit:** "fix(F16): mascara o e-mail acentuado dentro dos valores em JSON do trace (etapa 1.76)" e "docs: registra a correção dos achados da revisão da onda 6 (etapa 1.76)".
+
 ---
 
 ## Decisões técnicas
@@ -799,4 +875,6 @@ Formato de cada entrada:
 - **Notas não relidas depois da regeneração (exemplos, etapa 1.54):** ao gerar de novo os 5 exemplos, a IA conferiu cada transcrição contra o histórico e os valores contra os dados, mas não releu as notas "What it demonstrates" contra as conversas novas: no 03, a data prevista passou a sair já no nível 1, e a nota seguiu dizendo que ela era detalhe do nível 2. Na mesma etapa, a troca de 5 s para 10 s pegou só parte dos trechos da spec do F03, e três seguiram com 5 s. A avaliação de 14-11 achou os dois (etapa 1.55).
 - **Hospedagem grátis sem conferir (etapa 1.62):** a IA recomendou um Space Docker do Hugging Face como hospedagem grátis da demo, pela memória, sem pesquisar os planos de hoje. Quando o dono foi criar o Space, o plano gratuito não tinha mais Docker, e o cache de embeddings, com um desvio do PRD, já tinha sido feito para essa hospedagem. Depois disso, a IA pesquisou os planos antes de propor outra opção, e a PR #45 foi fechada.
 - **Teste pesado no PC do dono (etapa 1.62):** o dono tinha pedido a demo "não no meu PC", e a IA testou a imagem no Docker local sem perguntar: baixou duas imagens do Python, instalou as dependências na máquina virtual do Docker e subiu um container. O cliente do Docker caiu com "cannot allocate memory", e o PC travou. A IA removeu o container e as imagens; o dono observou que o teste podia ser na nuvem, e o teste passou a ser previsto só lá.
+- **Máscara sobre o JSON codificado (F16):** a IA aplicou a máscara do trace ao texto que o SDK já tinha codificado em JSON e escreveu na spec que isso mantinha o valor válido, sem testar um e-mail com acento: o escape `ã` cortava o endereço e o começo dele saía no trace. Nem os testes, nem os 20 mutantes, nem a avaliação pegaram; o `revisor-de-pr` da onda 6 achou com uma sondagem, e a correção veio com o teste vermelho antes (etapa 1.76).
+- **Conferência contra a `main` local (PR #52):** ao confirmar um achado do revisor, a IA disse que dois commits da etapa 1.71 estavam na PR, comparando com a `main` local desatualizada; contra a `origin/main`, eles já estavam na `main` pela PR #50. Na mesma onda, escreveu no README que as chaves "never leave", quando a secreta sai como credencial do envio, e pôs na mensagem do `bf57eb8` o ID de sessão do teste manual (etapa 1.76).
 - **Perguntas em inglês (27-11-2026):** a IA escreveu em inglês as perguntas e as opções da caixa de escolha, e o dono respondeu "não entendi" às duas. A memória já pedia tudo em português; ela passou a citar a caixa de escolha de forma explícita.

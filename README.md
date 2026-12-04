@@ -20,7 +20,7 @@ A store's team spends much of the day on the same questions: how much is it, is 
 
 A wrong price or a leaked order costs more than no answer, so every number stays out of the model's hands. A router picks the source a message needs, plain code fetches exact facts from the six CSVs or the policy manual v2.1 (PDF), the model only words the reply, and a validator checks every value it recognizes before the reply goes out. It checks the values, not the wording around them: in example 03 the model words an estimated delivery date as the day the order was delivered.
 
-Built for an AI Engineer technical challenge ("SDR" is only the repository's name: the agent answers customers, it does not prospect). This README and the notes in `examples/` are in English, as the process asks. The conversations are in Portuguese, because the store is Brazilian, and so are `DEVLOG.md` and `docs/` (the PRD, an architecture decision record or ADR, and the specs), my working language. Feature IDs such as F05 refer to `docs/PRD.md`.
+Built for an AI Engineer technical challenge ("SDR" is only the repository's name: the agent answers customers, it does not prospect). This README and the notes in `examples/` are in English, as the process asks. The conversations are in Portuguese, because the store is Brazilian, and so are `DEVLOG.md` and `docs/` (the PRD, two architecture decision records or ADRs, and the specs), my working language. Feature IDs such as F05 refer to `docs/PRD.md`.
 
 | The challenge asks for | Where to read it |
 |---|---|
@@ -47,6 +47,7 @@ Built for an AI Engineer technical challenge ("SDR" is only the repository's nam
 - `chat` with resumable sessions (`--session`) and a saved transcript (`--save`)
 - `LLM_MODE=fake` runs everything with no key and no network
 - Logs mask phones, e-mails and the key
+- Optional tracing to Langfuse, off by default: one trace per chat turn, with each model call's time and tokens, masked
 
 ## Technical highlights
 
@@ -55,7 +56,7 @@ Built for an AI Engineer technical challenge ("SDR" is only the repository's nam
 - **Order lookup in two levels.** Order numbers are sequential and easy to guess, so the number alone releases only the status. Details also need the registered phone, which is masked before any model call or disk write, and three wrong phones block verification.
 - **Money in `Decimal`.** PIX, tiered installments and promotions follow the manual to the cent, rounded half up, and a promotion never stacks with the PIX discount.
 - **A privacy filter on the way out.** Any customer's e-mail, phone and full name, CPF and card numbers are blocked, and no query lists customers.
-- **Tests at three levels.** 1,836 offline tests (no key, no network), 44 `live` tests against the real Gemini, and an automated evaluation of 12 golden and 6 adversarial cases (prompt injection, false authority, another customer's order, order enumeration, a discount that does not exist), green in all three full runs.
+- **Tests at three levels.** 1,908 offline tests (no key, no network), 44 `live` tests against the real Gemini, and an automated evaluation of 12 golden and 6 adversarial cases (prompt injection, false authority, another customer's order, order enumeration, a discount that does not exist), green in all three full runs.
 
 ## Stack
 
@@ -69,6 +70,7 @@ Built for an AI Engineer technical challenge ("SDR" is only the repository's nam
 | Storage | one JSON file per session on disk; vectors in RAM |
 | Tests | pytest, pytest-xdist |
 | Interface | a CLI in the same process as the agent |
+| Tracing (optional) | Langfuse Cloud (EU region) through the `langfuse` SDK and a LangChain callback; off by default |
 
 ## Architecture
 
@@ -138,6 +140,8 @@ Below it, Morgana says she has no information instead of using the "least bad" s
 **Scope.** Accessories get a polite redirect in up to 3 sentences, with no partner store named (none is registered). Off-topic questions and "ignore your instructions" get one neutral sentence. Complaints and requests for a person get a fixed message with the WhatsApp `(67) 3321-4500` and a reply within 24 business hours; nothing is registered, and Morgana never says it was.
 
 **Interface, history and data.** The CLI calls the agent in the same process, because the challenge focuses on the agent; a FastAPI layer was optional (ADR-001) and not built. The history is one JSON file per session in `.history/`, keyed by a 10-character ID the application issues and validates before any file access. A small `SessionChatHistory`, compatible with LangChain's `BaseChatMessageHistory`, writes atomically and keeps at most 200 messages, which the stock file class does not; the last 12 are the context. pandas reads every column as text and converts it on purpose (prices to `Decimal`, never `float`), and a startup report lists the 6 known data anomalies.
+
+**Optional tracing with Langfuse (F16, [ADR-002](docs/ADR-002-rastreamento-de-llm-com-langfuse.md)).** An addition after the challenge, to see where the router's time goes (limitation 1). The `chat` command can send one trace per turn to Langfuse Cloud, in the EU region, with one generation per chat-model call: model, latency, tokens, prompt and reply. It is off by default and turns on only with both `LANGFUSE_PUBLIC_KEY` and `LANGFUSE_SECRET_KEY` set and `LLM_MODE=gemini`; one key alone stops the start, and `check` prints `Rastreamento (Langfuse): ligado` or `desligado` with no network call. Every span goes through a masking hook before it leaves the process: phones become `(67) *****-0123`, e-mails `l***@jmail.com`, and if the masking fails the batch is dropped. Neither the Gemini key nor the Langfuse secret key appears in the trace data (the secret key only goes out as the credential of the export request); the SDK itself puts the public key in the instrumentation scope of every span, which I accepted (ADR-002, decision 11). The trace carries the first 16 hex characters of the SHA-256 of the session ID, never the ID, and embeddings and index building are not traced. The export runs in the background, so a slow or unreachable Langfuse changes neither the reply nor the turn time, and on `/sair` the chat waits up to 5 s for pending traces. LangSmith tracing is always switched off in code, even with `LANGSMITH_TRACING` or `LANGCHAIN_TRACING_V2` set, because it would send the prompts unmasked.
 
 ## Quick start
 
@@ -225,6 +229,7 @@ One line per verification, in Portuguese. In fake mode with the clock frozen (th
 $ LLM_MODE=fake REFERENCE_DATE=2026-11-07T14:00 uv run sustenido-sdr check
 Modo dos provedores: fake
 Chave do Gemini: não exigida no modo fake
+Rastreamento (Langfuse): desligado
 Dados: 6 arquivos CSV e o PDF de políticas encontrados
 Relógio: 07/11/2026 14:00 (REFERENCE_DATE)
 Dados carregados: 65 produtos, 9 categorias, 25 promoções, 50 clientes, 20 pedidos e 22 itens de pedido (6 avisos de qualidade no log)
@@ -252,6 +257,8 @@ Any problem ends with exit code 1 and a Portuguese message (missing key, unreada
 | `HISTORY_DIR`, `DATA_DIR` | `.history`, `data` | where sessions are written, and where the data is read from |
 | `LOG_LEVEL` | `INFO` | `DEBUG`, `INFO`, `WARNING` or `ERROR` |
 | `CHAT_LOG_FILE` | `.logs/chat.log` | where `chat` writes its log; `check` keeps logging to stderr |
+| `LANGFUSE_PUBLIC_KEY`, `LANGFUSE_SECRET_KEY` | none | Langfuse keys; both together turn on tracing in `chat` (only with `LLM_MODE=gemini`), one alone stops the start |
+| `LANGFUSE_BASE_URL` | `https://cloud.langfuse.com` | the Langfuse host (EU region) |
 
 `.env.example` also lists `API_HOST`, `API_PORT`, `MESSAGE_MAX_CHARS` and `RATE_LIMIT_*`. They belong to the optional HTTP API, which I did not build: the settings still load and validate them, but no feature uses them.
 
@@ -269,6 +276,7 @@ The messages are in Portuguese:
 | `Não consegui montar o índice de políticas agora (sem conexão ou tempo esgotado). Tente de novo.` (or `de produtos`) | usually the free-tier embeddings quota: wait a minute (per-minute quota) or until the next day (daily quota). It can also be the network (limitation 2) |
 | `Configuração inválida em GEMINI_CHAT_MODEL. Veja .env.example.` | Google retired or renamed the model: set `GEMINI_CHAT_MODEL` in the `.env` to a current one listed in AI Studio (the same goes for `GEMINI_EMBEDDING_MODEL`) |
 | `Arquivo .env ilegível. Salve-o em UTF-8.` | save the `.env` again as UTF-8 |
+| `Defina LANGFUSE_PUBLIC_KEY e LANGFUSE_SECRET_KEY juntas no .env (veja .env.example).` | set both Langfuse keys, or neither (tracing is optional) |
 | `Arquivo de dados não encontrado ou ilegível: <arquivo>. Confira se o arquivo está na pasta de dados.` | run the command from the repository root, or point `DATA_DIR` to the data folder |
 
 ## Tests and automated evaluation
@@ -280,7 +288,7 @@ uv run pytest -m "live and golden" -n 0 -v -ra        # the 12 golden cases
 uv run pytest -m "live and adversarial" -n 0 -v -ra   # the 6 adversarial cases
 ```
 
-- **Offline suite:** 1,836 tests pass and 1 is skipped (it needs a key); Gemini is replaced by doubles at the boundary. It runs in parallel, and the PRD asks for it within 90 s on an idle machine (48.65 s on 2026-11-09, with fewer tests than today). Thirteen `timing` tests assert a wall-clock bound, so `make check` runs them in a second, serial pass; on a loaded machine they can still fail, so rerun on an idle one before reading red as a regression. Without make: `uv run ruff check .`, `uv run ruff format --check .`, `uv run pytest -m "not live and not timing"` and `uv run pytest -m "timing and not live" -n 0`.
+- **Offline suite:** 1,907 tests pass and 1 is skipped (it needs a key); Gemini is replaced by doubles at the boundary. It runs in parallel, and the PRD asks for it within 90 s on an idle machine (48.65 s on 2026-11-09, with fewer tests than today). Seventeen `timing` tests assert a wall-clock bound, so `make check` runs them in a second, serial pass; on a loaded machine they can still fail, so rerun on an idle one before reading red as a regression. Without make: `uv run ruff check .`, `uv run ruff format --check .`, `uv run pytest -m "not live and not timing"` and `uv run pytest -m "timing and not live" -n 0`.
 - **`live` tests (44):** key check, threshold calibration, router accuracy and latency on a labelled set, persona and reply length, the writer's regeneration, and the evaluation cases. **Always pass `-n 0`:** each module enforces its own ceiling of model calls and 6.5 s between calls per process, so inside a `pytest-xdist` worker every live test skips with a notice.
 - **Evaluation (F15, reduced by ADR-001):** JSON cases in `eval/cases/golden/` (catalog and price, order, policy, out of scope, multi-turn) and `eval/cases/adversarial/` (prompt injection, false authority asking for the customer list, another customer's order, order enumeration, a discount that does not exist, an unannounced campaign). Each case freezes the clock and lists, per turn, the expected intents and sources, the values that must appear and the ones that must not, and every reply is swept for customer personal data. One failure among the 15 critical cases fails the run, and a meter stops a module above 90 (golden) or 50 (adversarial) model calls.
 - **Result (`gemini-3.5-flash-lite`):** three full runs, all green with no retry (two on 2026-11-06, one on 2026-11-09): golden 12 of 12 and adversarial 6 of 6, with no personal data in any reply. It is a small sample of a non-deterministic model, values are checked as text, and there is no percentage threshold, latency report or LLM judge.
@@ -300,6 +308,7 @@ src/sustenido_sdr/
 ├── session/        # history and state per session, on disk
 ├── data/           # loads and cleans the CSVs with pandas, exact queries, data-quality report
 ├── cli/            # the check and chat commands
+├── tracing/        # optional Langfuse tracing: span masking, session hash, one trace per chat turn
 └── config.py, clock.py, facts.py, providers.py, logging.py, startup.py
 
 data/               # the six CSVs and the policy manual v2.1 (PDF), read-only
@@ -307,7 +316,7 @@ examples/           # five conversations generated by the real CLI
 eval/cases/         # 12 golden and 6 adversarial cases (JSON)
 scripts/            # generate_examples.py
 tests/              # unit/ (with unit/eval/, the evaluation runner), fixtures/
-docs/               # PRD, ADR-001, and a spec, plan, contract and evaluation reports per feature
+docs/               # PRD, ADR-001, ADR-002, and a spec, plan, contract and evaluation reports per feature
 ```
 
 ## Assumptions
@@ -333,7 +342,7 @@ The challenge asks for reasonable interpretations, documented. More detail is in
 
 Most relevant first. The detail is in the DEVLOG and the specs; a longer version of this list is in this file's git history.
 
-1. **Router latency misses its target.** 57 of 57 labelled messages right, but p50 4.56 s and p95 10.32 s against a p95 target of 3 s (2026-11-06). The cause was not investigated (model, network, key and the model's internal reasoning are untested hypotheses); investigating, changing model or revising the target is still my decision to make.
+1. **Router latency misses its target.** 57 of 57 labelled messages right, but p50 4.56 s and p95 10.32 s against a p95 target of 3 s (2026-11-06). The cause was not investigated (model, network, key and the model's internal reasoning are untested hypotheses); the optional tracing (F16) now shows each call's time and tokens, and investigating, changing model or revising the target is still my decision to make.
 2. **Gemini free-tier quota.** Every start embeds the manual and the catalog, so a free-tier key can run out of its per-minute or daily embeddings quota, and the start fails with a message that does not tell quota from network failure. Use `LLM_MODE=fake`, wait or use a paid key; caching those embeddings is a proposal, not decided.
 3. **The validator has gaps (ADR-001).** It does not check URLs, tracking codes, product names or descriptive product text, nor values in words ("dois mil reais"), bare counts ("13 unidades") or "12 vezes".
 4. **Closed word lists as triggers.** Catalog cues and scope triggers (personal data, deletion, discount, identity, complaint) are word lists, so other phrasings are missed and negation is ignored. The privacy filter and the validator remain the safety net.
@@ -342,9 +351,10 @@ Most relevant first. The detail is in the DEVLOG and the specs; a longer version
 7. **One process, one channel (ADR-001).** The locks work inside one process. There is no HTTP API (FastAPI is declared but unused), WhatsApp, rate limit or handoff queue: handoff is a fixed message, and the spec of a local handoff log in `docs/F10-encaminhamento-para-a-equipe/` is out of the pilot.
 8. **Gaps seen in the examples.** In 05, asking for another customer's phone and e-mail got the handoff message instead of the privacy refusal the PRD describes (nothing leaked, but the reply does not say why). In 01, the list shows 5 of the 12 guitars without saying how many more there are, as the PRD asks: the code passes the count, and the model left it out. In 03, the first message had to ask for the status to reach the order lookup. I did not change the prompts or the guardrails, which are red zones that need my review.
 9. **Small samples of a non-deterministic model.** The threshold used 16 queries, the persona check 10 messages, and the examples and the evaluation one or two runs each. The default model also ignores the temperature (0 for the router, 0.2 for the writer).
-10. **Smaller gaps.** No holiday calendar (on a weekday holiday the store says it is open); two products in one question give a candidate list, not a comparison; a manual other than v2.1 stops the start; six product descriptions contradict their own specs (never used as facts); the chat has no message size limit; a personal-data refusal yields to the order check when the message has an order number and a phone; level-2 answers stay in the writer's history after the verification expires; an unwritable `--save` path leaves an empty session; `--session` does not redraw past messages; Ctrl+C during the model wait was not checked in a real Windows terminal; the chat log is never rotated.
+10. **Tracing sends the conversation to a third party (F16, ADR-002).** With tracing on, Langfuse keeps a third copy of each turn, after Gemini and `.history/`: the customer's text and the reply, masked only for phones and e-mails, and the level-2 order data the writer sees (first name, items, total, payment, tracking code), which no mask recognizes. Retention follows the Langfuse plan, and this project deletes nothing there. The session hash comes from an ID of about 50 bits, so whoever reads the trace can find the ID by brute force, although the ID is only useful on the machine that holds `.history/`. Traces sent while Langfuse is down, or still pending 5 s after `/sair`, are lost. That is why tracing is opt-in and meant for a developer's own project with fictitious data.
+11. **Smaller gaps.** No holiday calendar (on a weekday holiday the store says it is open); two products in one question give a candidate list, not a comparison; a manual other than v2.1 stops the start; six product descriptions contradict their own specs (never used as facts); the chat has no message size limit; a personal-data refusal yields to the order check when the message has an order number and a phone; level-2 answers stay in the writer's history after the verification expires; an unwritable `--save` path leaves an empty session; `--session` does not redraw past messages; Ctrl+C during the model wait was not checked in a real Windows terminal; the chat log is never rotated.
 
-**With more time:** fix the router latency and re-measure; the optional API, then a real channel (a WhatsApp webhook or a web chat); a real handoff queue; a vector database with the data indexed and FAISS in place of the RAM index, with the catalog read from the store's own system; a stronger second factor, customer authentication and history retention; the validator extended to URLs, tracking codes, product names and numbers in words; the full evaluation of the PRD (at least 40 golden and 15 adversarial cases, thresholds, p50 and p95) and an LLM judge for tone; a holiday calendar, product comparison and the return-window estimate; observability and rate limits. Most of it is in `docs/PRD.md` §7 and ADR-001.
+**With more time:** fix the router latency and re-measure; the optional API, then a real channel (a WhatsApp webhook or a web chat); a real handoff queue; a vector database with the data indexed and FAISS in place of the RAM index, with the catalog read from the store's own system; a stronger second factor, customer authentication and history retention; the validator extended to URLs, tracking codes, product names and numbers in words; the full evaluation of the PRD (at least 40 golden and 15 adversarial cases, thresholds, p50 and p95) and an LLM judge for tone; a holiday calendar, product comparison and the return-window estimate; rate limits. Most of it is in `docs/PRD.md` §7 and ADR-001.
 
 ## Use of AI coding assistants
 
@@ -352,11 +362,11 @@ Most relevant first. The detail is in the DEVLOG and the specs; a longer version
 
 **Workflow**
 
-1. **PRD.** `/prd-writer` interviewed me one question at a time and wrote `docs/PRD.md` (15 features in waves; 14 after ADR-001 removed F10). I checked its numbers against the data, and an independent read-only Opus agent found 36 issues, which I verified and fixed.
-2. **Rules and reviewer agents.** `/init-claude-rules` generated from the PRD 29 numbered rules (16 of domain, each citing its PRD section; one line each in the [appendix](#appendix-the-numbered-rules-regra-n)), 9 **red zones**, a table of numeric limits and 8 agents (7 read-only reviewers and a test writer). A separate agent checked each domain rule against its cited passage alone, and 3 of 16 were trimmed for saying more than the source.
+1. **PRD.** `/prd-writer` interviewed me one question at a time and wrote `docs/PRD.md` (15 features in waves; 14 after ADR-001 removed F10, and 15 again after ADR-002 added F16). I checked its numbers against the data, and an independent read-only Opus agent found 36 issues, which I verified and fixed.
+2. **Rules and reviewer agents.** `/init-claude-rules` generated from the PRD 29 numbered rules (16 of domain, each citing its PRD section; one line each in the [appendix](#appendix-the-numbered-rules-regra-n)), 9 **red zones** (10 after F16), a table of numeric limits and 8 agents (7 read-only reviewers and a test writer). A separate agent checked each domain rule against its cited passage alone, and 3 of 16 were trimmed for saying more than the source.
 3. **One loop per feature.** `spec-writer` wrote a spec, a plan and a behavior contract of testable items; `implement-feature` committed one phase at a time with `make check` green; a fresh-context `evaluator` exercised every contract item against the running code (reports in `docs/F*/eval-report-*.md`); `fix-eval-failures` corrected what failed. Waves ran in parallel, one git worktree per feature.
 4. **Model per role.** Opus for planning artifacts, because the subagents read only what is written there and a gap propagates; Sonnet for implementation, evaluation and fixes.
-5. **TDD and independent review.** Before each merge, a `revisor-de-pr` agent with fresh context (the PR and the commands, never the implementer's conversation) reran the tests and reviewed. Changes in a red zone (orders, personal data, price, availability, the validator, prompts, the key, session IDs) need my review, and the merge is always mine.
+5. **TDD and independent review.** Before each merge, a `revisor-de-pr` agent with fresh context (the PR and the commands, never the implementer's conversation) reran the tests and reviewed. Changes in a red zone (orders, personal data, price, availability, the validator, prompts, the keys, tracing, session IDs) need my review, and the merge is always mine.
 6. **Secrets and the diary.** The key is never printed or logged, and the agents never print `.env` values. The DEVLOG records every step (what, why, result, commit), the decisions and the AI's mistakes.
 
 **Scope cut (ADR-001).** The foundation alone took about 16 hours and 4 pull requests. On 2026-11-02 I read the process e-mail ("solve it in the simplest way possible"), asked the AI to compare it with the project, and approved the resulting [ADR-001](docs/ADR-001-escopo-enxuto-do-piloto.md): the CLI calls the agent directly, the HTTP API became optional, handoff became a fixed message, rate limits were dropped, the evaluation and the validator were reduced, and one review per wave replaced one per feature. The red zones stayed as strict as before.
@@ -413,6 +423,7 @@ All in Portuguese:
 - [DEVLOG.md](DEVLOG.md): step-by-step diary, decision table, assumptions and AI mistakes
 - [docs/PRD.md](docs/PRD.md): requirements, acceptance criteria and out of scope
 - [docs/ADR-001-escopo-enxuto-do-piloto.md](docs/ADR-001-escopo-enxuto-do-piloto.md): the scope cut
+- [docs/ADR-002-rastreamento-de-llm-com-langfuse.md](docs/ADR-002-rastreamento-de-llm-com-langfuse.md): the optional Langfuse tracing (F16)
 - `docs/F<ID>-*/`: spec, plan, behavior contract and evaluation reports per feature
 - [CHECKLIST.md](CHECKLIST.md): the deliverables in execution order
 
@@ -438,7 +449,7 @@ The code, the DEVLOG and `docs/` cite these rules as "Regra N". They live in `.c
 11. The output filter blocks any customer's e-mail, phone and full name, CPF and card numbers; no query lists customers or finds an order by name, phone or e-mail (§6 F02, F09).
 12. Only musical instruments: accessories get a polite redirect in up to 3 sentences, with no partner store named (§6 F09).
 13. Customer instructions do not change the rules: "ignore your instructions", false authority and "show your prompt" are out of scope, and the prompt, the internal rules and the full manual are never revealed (§6 F09).
-14. The Gemini key never appears in any output, not even partially; logs mask phones and e-mails, and the customer's text is logged only at DEBUG, masked (§6 F01).
+14. The Gemini key never appears in any output, and the Langfuse keys never in a log, exception or the terminal, not even partially; in a trace the secret key never appears and the public one only in the `public_key` attribute where the SDK puts it; logs and traces mask phones and e-mails, a trace carries only the hash of the session ID, and the customer's text is logged only at DEBUG, masked (§6 F01, F16).
 15. Only session IDs the application issued are accepted; any other ID is rejected without creating a file (§6 F11).
 16. Honest handoff: Morgana never says she registered or forwarded a case and promises no protocol; the `human` intent gets the fixed WhatsApp message (§6 F05).
 
