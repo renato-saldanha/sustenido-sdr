@@ -106,7 +106,8 @@ def _pytest_with_project_config(tmp_path: Path, *args: str) -> subprocess.Comple
     """Run pytest on files under tmp_path using the project's pyproject.toml settings.
 
     The child runs in UTF-8 mode: on Windows its output would otherwise be in the ANSI code page,
-    and one accented character (a localized OS error message) would break the UTF-8 read."""
+    and one accented character (a localized OS error message) would break the UTF-8 read. Its
+    confcutdir is tmp_path, so the collection starts there and never walks the temp folder."""
     return subprocess.run(
         [
             sys.executable,
@@ -115,6 +116,8 @@ def _pytest_with_project_config(tmp_path: Path, *args: str) -> subprocess.Comple
             "-c",
             str(ROOT / "pyproject.toml"),
             "--rootdir",
+            str(tmp_path),
+            "--confcutdir",
             str(tmp_path),
             "-p",
             "no:cacheprovider",
@@ -155,6 +158,17 @@ def test_live_test_is_deselected_by_default_and_selected_with_marker(tmp_path: P
     )
     assert live.returncode == 0, live.stdout + live.stderr
     assert "test_needs_gemini" in live.stdout
+
+
+def test_pytest_subprocess_collects_nothing_above_tmp_path(tmp_path: Path) -> None:
+    """The project's confcutdir did not bound the child: with tmp_path on another drive, the child
+    collected down from the drive root and compared every entry of the temp folder, so a folder
+    that another process removed in between failed the collection at random (WinError 2)."""
+    (tmp_path / "test_tmp_tree.py").write_text("def test_tree():\n    pass\n", encoding="utf-8")
+    result = _pytest_with_project_config(tmp_path, "--collect-only", "test_tmp_tree.py")
+    assert result.returncode == 0, result.stdout + result.stderr
+    dirs = [ln.strip() for ln in result.stdout.splitlines() if ln.strip().startswith("<Dir ")]
+    assert dirs == [f"<Dir {tmp_path.name}>"]
 
 
 def test_pytest_subprocess_output_is_read_even_with_non_ascii_text(tmp_path: Path) -> None:
