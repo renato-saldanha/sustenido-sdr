@@ -507,6 +507,195 @@ Formato de cada entrada:
 - **Documentos conferidos (Regra 24):** atualizados: o `CHECKLIST.md` e este `DEVLOG.md`. Sem mudança: o `README.md`, que já aponta o repositório público no passo 2 do Quick start; o `CLAUDE.md`, que não cita a visibilidade.
 - **Commit:** "docs: marca o item do repositório público no CHECKLIST (etapa 1.65)".
 
+### 1.66 ADR-002 e o F16 (rastreamento de LLM com Langfuse) no PRD
+- **O que fiz:** a pedido do dono, depois de uma avaliação do Langfuse que não mudou o repositório, escrevi a ADR-002 (`docs/ADR-002-rastreamento-de-llm-com-langfuse.md`), um documento novo que deixa a ADR-001 intocada, e regenerei o PRD pelo `prd-writer`. Mudanças no PRD:
+  - §1 ganhou uma frase sobre o rastreamento opcional;
+  - §2 ganhou a dor "comportamento do modelo sem visibilidade" e a oportunidade correspondente;
+  - §5 ganhou 8 histórias do F16;
+  - §6 ganhou o F16, e o F01 e o F05 ganharam entradas de Provides para ele;
+  - §7 trocou "Observabilidade e monitoramento avançados (LangSmith e similares)" pelo que continua fora;
+  - §8 ganhou a linha do F16 (prioridade 3, dependências F01, F05 e F13), a onda 6 (F14, F16) e 3 arestas no diagrama;
+  - §9 ganhou 16 critérios do F16 e 4 de integração.
+
+  O `prd_progress.json` ganhou o F16 como `pending`, e as outras 15 entradas ficaram como estavam.
+- **Por quê:** nenhuma fonte pede observabilidade, então o F16 é um acréscimo. O dono decidiu fazer, pelo portfólio e para investigar a latência do roteador (limitação 1 do README: p95 de 10,32 s contra 3 s).
+- **Decisões do dono (03-12-2026, ADR-002 §7):**
+  - Langfuse Cloud na região UE;
+  - entrada e saída da redação capturadas, porque os dados são fictícios;
+  - sessão em hash;
+  - metadados em JSON tratados pela máscara;
+  - desligado por padrão;
+  - teste da saída do chat sem rede;
+  - LangSmith desligado no código;
+  - traces só do `chat`;
+  - decisão numa ADR nova, sem alterar a ADR-001.
+- **Resultado / ajuste:**
+  - **Validação do PRD:** um script conferiu as 9 seções, os mesmos 15 IDs em §5, §6, §8 e §9, a ordem topológica, as ondas recalculadas, as arestas do Mermaid contra as dependências e cada `(used by ...)` contra o Consumes do consumidor. Tudo bateu.
+  - **SDK conferido:** os nomes do SDK vêm do código do pacote `langfuse` 5.3.0, lido sem executar:
+    - as variáveis `LANGFUSE_PUBLIC_KEY`, `LANGFUSE_SECRET_KEY` e `LANGFUSE_BASE_URL`;
+    - o endereço padrão `https://cloud.langfuse.com`;
+    - o timeout padrão de 5 s;
+    - os parâmetros `mask` e `mask_otel_spans`.
+  - **Nada implementado:** o código não mudou.
+- **Documentos conferidos (Regra 24):**
+  - **Atualizados:** o PRD, o `prd_progress.json`, a ADR-002 (nova), este DEVLOG (esta etapa e a linha "Rastreamento de LLM (ADR-002)" na tabela de decisões) e o `CHECKLIST.md` (item 9, aberto).
+  - **Sem mudança nesta etapa:**
+    - a ADR-001, por decisão do dono;
+    - o README, que muda na implementação do F16;
+    - as specs de F01, F05 e F13, que a spec do F16 vai citar;
+    - o `CLAUDE.md`, que só muda com permissão;
+    - as regras `integracoes.md`, `zonas-vermelhas.md`, `limites-criticos.md` e `regras-inviolaveis.md`, que mudam pelo rascunho e pelo `render`, como proposta da ADR-002 §8, com o dono como responsável.
+- **Commit:** "docs: escreve a ADR-002 e acrescenta o F16 (Langfuse) ao PRD (etapa 1.66)".
+
+### 1.67 Regras do `.claude/` para o F16
+- **O que fiz:** atualizei quatro regras pelo rascunho e pelo `render`, como pede a ADR-002 §8. O `.claude/` fica fora do git.
+  - **Regra 14** (`regras-inviolaveis.md`): passou a cobrir as chaves do Langfuse, a máscara no trace e o hash do ID de sessão. A numeração das regras não mudou.
+  - **`zonas-vermelhas.md`:** a zona da configuração passou a incluir as chaves do Langfuse, e entrou a zona do rastreamento: máscara na saída, hash do ID de sessão, envio só com as duas chaves e LangSmith desligado.
+  - **`limites-criticos.md`:** duas linhas novas:
+    - a espera de até 5 s pelo envio pendente na saída do chat, que encerra em até 10 s sem rede;
+    - os 16 caracteres do hash da sessão.
+  - **`integracoes.md`:** o Langfuse entrou como integração opcional, com a regra de que a falha dele não chega ao cliente.
+- **Por quê:** a ADR-002 §8 pedia as regras antes da spec do F16, para que a spec e a implementação já sigam as regras novas.
+- **Resultado / ajuste:**
+  - **Fonte da Regra 14 conferida:** um agente de contexto novo comparou o texto da regra com o PRD §6 F01 e F16.
+    - Primeira rodada: PARCIAL. O PRD não diz que as chaves do Langfuse ficam fora da resposta ao cliente; ele cita só o trace, o log, a exceção e o terminal.
+    - Ajustei a regra para dizer só o que o PRD diz. Segunda rodada: SUSTENTADA.
+  - **Render e verificação:** `render` escreveu 4 arquivos, com backup, e manteve os outros 15 iguais. O `verify` deu 0 erros e 3 avisos: os 2 de caminho que já existiam e um novo, de tamanho. As regras sempre carregadas somam 21.225 bytes, acima do limite sugerido de 20.480; nada foi enxugado, porque cortar texto delas é decisão do dono.
+- **Documentos conferidos (Regra 24):**
+  - **Atualizados:**
+    - a ADR-002 §8: linha das regras marcada como feita;
+    - o `CHECKLIST.md`: situação do item 9;
+    - este DEVLOG.
+  - **Sem mudança:**
+    - o PRD, que já descreve o F16 e é a fonte das regras;
+    - o README, que muda na implementação;
+    - o `CLAUDE.md`, que só muda com permissão.
+- **Commit:** "docs: registra as regras do F16 na ADR-002, no DEVLOG e no CHECKLIST (etapa 1.67)".
+
+### 1.68 Spec, plano e contrato do F16
+- **O que fiz:** escrevi `spec.md`, `plan.md` e `contract.md` em `docs/F16-rastreamento-de-llm-com-langfuse/`, a partir do PRD §6 e §9 F16 e do código atual.
+- **Decisões do dono na entrevista (03-12-2026):**
+  - quality gate: só `make check`;
+  - `langfuse` como dependência obrigatória, com import tardio;
+  - o `chat` abre o trace de cada turno, e a resposta do agente ganha os números do turno (guardrail, chamadas ao modelo e duração), os mesmos da linha de log;
+  - o handler chega às chamadas por um parâmetro `callbacks` explícito em `build_chat_model`, `build_router` e `start_agent`;
+  - uma chave do Langfuse sem a outra encerra com código 1 também no modo `fake`.
+- **Por quê:** a ADR-002 §8 pedia a spec depois das regras, antes da implementação.
+- **Resultado / ajuste:**
+  - **Contrato:** 30 itens: 27 em `## CLI`, 2 em `## Repository` e 1 em `## Manual`. Os 16 critérios do PRD §9 F16 estão no manifesto, com o texto literal, conferido por script. Os 4 critérios de integração ficam fora do manifesto, como manda o modelo do contrato, mas os itens exercitam o mesmo comportamento.
+  - **Achados no código do SDK `langfuse` 5.3.0, tratados na spec:**
+    - o gancho `mask_otel_spans` descarta o lote inteiro quando levanta exceção, que é a falha fechada do PRD;
+    - o handler do LangChain põe o texto do erro do modelo no status do span, fora do alcance do gancho. Uma subclasse troca o erro pelo tipo;
+    - uma exceção que atravessa o trace vira evento com a mensagem. O rastreador não deixa nenhuma atravessar;
+    - o exportador do OpenTelemetry registra o corpo da resposta numa falha. Um handler troca esses registros por um aviso fixo;
+    - um `TracerProvider` próprio, sem `atexit`, deixa a espera da saída só com os nossos 5 s.
+  - **LangSmith:** fica desligado por `langsmith.configure(enabled=False)` em `build_chat_model`. É a API pública, que passa na frente das variáveis de ambiente, que o `langsmith` guarda em cache.
+  - **Nada implementado:** o código não mudou.
+- **Documentos conferidos (Regra 24):**
+  - **Atualizados:** a ADR-002 §8 (linha da spec marcada como feita), o `CHECKLIST.md` (situação do item 9) e este DEVLOG.
+  - **Sem mudança:**
+    - o PRD, que é a fonte da spec;
+    - o README, que muda na implementação;
+    - as specs de F01, F05 e F13, cujas interfaces a spec do F16 estende sem mudar o comportamento atual;
+    - o `.claude/`, em que `core.md` e `arquitetura.md` ficam como proposta para a entrega da implementação (spec §3, "Divergências encontradas");
+    - o `CLAUDE.md`, que só muda com permissão.
+- **Commit:** "docs: escreve a spec, o plano e o contrato do F16 (etapa 1.68)".
+
+### 1.69 PRD, ADR-002 e Regra 14 revistos depois das sondagens do F16
+- **O que fiz:**
+  - no PRD §6 F16, troquei "Desligado, nem o SDK nem o OpenTelemetry são carregados" por "Desligado, o SDK `langfuse` não é carregado e nenhum trace é criado; a validação da partida continua em até 10 s.";
+  - no PRD §5, §6 F16 e §9 F16, reescrevi a frase das chaves: a do Gemini e a secreta do Langfuse nunca aparecem no que é enviado, e a pública aparece só no atributo `public_key` do escopo de instrumentação. Em log, exceção e terminal, nenhuma das três aparece;
+  - na ADR-002, registrei as decisões 11 e 12 no §7, com notas de revisão no §4 e no §6 e três linhas novas no §8;
+  - mudei a Regra 14 pelo rascunho e pelo `render`.
+- **Por quê:**
+  - uma primeira implementação do F16, numa branch local e sem PR, foi reprovada em dois itens do contrato (`CLI-ACTIVATION-02` e `CLI-ACTIVATION-04`: nenhum módulo `opentelemetry` com o rastreamento desligado) que nenhum código cumpria. O `langsmith`, que vem com o `langchain-core`, importa o `opentelemetry` sempre e o `opentelemetry.sdk` quando ele está instalado;
+  - uma sondagem na base, com o SDK `langfuse` 5.3.0, chaves sentinela, envio capturado em memória e rede bloqueada, mostrou que o SDK põe a chave pública no escopo de instrumentação de todo span enviado (`public key in OTLP payload bytes: True | secret key: False`), fora do alcance do `mask_otel_spans`. A avaliação daquela implementação aprovou o item das chaves olhando só os atributos dos spans.
+- **Resultado / ajuste:**
+  - medido no `chat` com o rastreamento desligado: na base, 0 módulos `langfuse` e 1 `opentelemetry`; com o F16 instalado, 0 `langfuse` e 40 `opentelemetry`, sendo 12 do `opentelemetry.sdk` e nenhum do exportador;
+  - decisões do dono (03-12-2026): aceitar a chave pública só nesse atributo e tirar o OpenTelemetry da frase do §6, que fica alinhada ao critério do §9;
+  - o `render` gerou de novo só a `regras-inviolaveis.md`, e o `verify` saiu com 0 erros e os 3 avisos conhecidos (o de tamanho passou de 21225 para 21344 bytes). Um agente de contexto novo julgou a Regra 14 SUSTENTADA pelo PRD §6 F01 e F16, nas seis afirmações;
+  - a spec, o plano e o contrato do F16 serão gerados de novo a partir do PRD revisto.
+- **Documentos conferidos (Regra 24):**
+  - **Atualizados:** o PRD (§5, §6 F16 e §9 F16), a ADR-002 (§4, §6, §7 e §8), a Regra 14, o `COMO-ATUALIZAR-REGRAS.md` (número do aviso de tamanho), o `CHECKLIST.md` (situação do item 9) e este DEVLOG.
+  - **Sem mudança:**
+    - o `prd_progress.json`, porque o F16 continua `pending`, sem mudança de ID, dependência ou onda;
+    - a spec, o plano e o contrato do F16, que serão gerados de novo;
+    - o README, que muda na implementação;
+    - as outras regras e os agentes, que o `render` deixou iguais;
+    - o `CLAUDE.md`, que só muda com permissão.
+- **Commit:** "docs: revisa o PRD, a ADR-002 e a Regra 14 depois das sondagens do F16 (etapa 1.69)".
+
+### 1.70 Spec, plano e contrato do F16 gerados de novo
+- **O que fiz:** gerei de novo `spec.md`, `plan.md` e `contract.md` em `docs/F16-rastreamento-de-llm-com-langfuse/`, a partir do PRD revisto na etapa 1.69, e rodei de novo as sondagens da base.
+- **Por quê:** a versão da etapa 1.68 seguia o PRD antigo nas chaves e no OpenTelemetry.
+- **Resultado / ajuste:**
+  - **Contrato:** 27 itens: 24 em `## CLI`, 2 em `## Repository` e 1 em `## Manual`. Os 16 critérios do PRD §9 F16 estão no manifesto com o texto literal, conferido por script. O `CLI-KEYS-01` segue a redação nova do PRD (a pública só no atributo `public_key` do escopo) e não precisa mais de nota de divergência. A frase do OpenTelemetry não vira item.
+  - **Sondagens:** 12 linhas na spec §3, com três scripts (`probe_f16_app.py`, `probe_f16_exit.py` e `probe_f16_sdk.py`). Cada uma rodou no ambiente do projeto e, quando o `langfuse` podia mudar o resultado, também num ambiente descartável do `uv` com `langfuse==5.3.0`. Resultado: 8 holds, 3 changed-by-feature e 1 com as duas partes (`CLI-MASK-02`: o descarte do lote é do SDK, e o texto da falha fora do log é do F16), sem nenhum out-of-reach. A menor folga é a da saída sem rede: 0,27 a 0,36 s hoje, cerca de 46% do limite de 10 s com a espera de 5 s.
+  - **Achados novos, tratados na spec:**
+    - o SDK registra no log o texto do erro do gancho de máscara (`error='simulated mask failure'`), que o erro de texto fixo e o filtro dos logs de terceiros cobrem;
+    - o handler do SDK copia o texto do erro do modelo na descrição do status, que vai no corpo enviado (`status description in payload: True`), como a etapa 1.68 tinha lido no código.
+  - **Divergências:** as três da versão anterior foram resolvidas na etapa 1.69. Resta a proposta para `arquitetura.md` e `core.md`, com o dono como responsável.
+  - **Decisões reaproveitadas:** as respostas do dono da etapa 1.68, porque a revisão da etapa 1.69 não as alterou. As recomendações sem fonte que decida (spec §3, Suposições 4 a 9) ainda não foram revistas pelo dono e ficam como proposta, com ele como responsável.
+  - **Formatação:** o `ruff format --check` do `make check` também confere os blocos de Python dentro do Markdown, e os três scripts da spec saíram sem formatar. O `ruff format` ajustou só o layout deles, e o `make check` ficou verde (1824 passed na passada paralela e 13 na de tempo).
+  - **Nada implementado:** o código não mudou.
+- **Documentos conferidos (Regra 24):**
+  - **Atualizados:** a ADR-002 §8 (linha da spec nova marcada como feita), o `CHECKLIST.md` (situação do item 9) e este DEVLOG.
+  - **Sem mudança:**
+    - o PRD e o `prd_progress.json`, que são a fonte da spec e não mudaram;
+    - o README, que muda na implementação;
+    - as specs de F01, F05 e F13, que o F16 estende sem mudar o comportamento atual;
+    - o `.claude/`, porque a proposta para `arquitetura.md` e `core.md` fica para a entrega da implementação;
+    - o `CLAUDE.md`, que só muda com permissão.
+- **Commit:** "docs: gera de novo a spec, o plano e o contrato do F16 (etapa 1.70)".
+
+### 1.71 Falha intermitente no teste do marcador `live`
+- **O que fiz:** o auxiliar `_pytest_with_project_config`, de `tests/unit/test_repository.py`, passou a rodar o pytest filho em modo UTF-8 (`PYTHONUTF8=1`), como o `tests/unit/eval/test_eval_commands.py` já fazia. Um teste novo, `test_pytest_subprocess_output_is_read_even_with_non_ascii_text`, reproduz o defeito.
+- **Por quê:**
+  - numa rodada do `make check` da etapa 1.69, o `test_live_test_is_deselected_by_default_and_selected_with_marker` falhou uma vez, com o aviso `PytestUnhandledThreadExceptionWarning`. A falha não se repetiu em 8 rodadas seguidas da passada paralela nem em 200 execuções isoladas do pytest filho;
+  - no Windows, o filho escreve num pipe na página de código ANSI (cp1252), e o `subprocess.run` com `text=True` decodifica a saída como UTF-8 dentro da thread leitora. Um caractere acentuado quebra a leitura, a exceção fica na thread e o `stdout` volta `None`;
+  - as mensagens de erro do Windows desta máquina saem em português com acento, por exemplo "O arquivo já está sendo usado por outro processo." (WinError 32).
+- **Resultado / ajuste:**
+  - antes da correção, o teste novo falhou com o `stdout` igual a `None` e o mesmo aviso (`UnicodeDecodeError: 'utf-8' codec can't decode byte 0xe7`). Depois da correção, passou;
+  - o que o filho imprimiu com acento na rodada intermitente não foi identificado. Se foi um erro passageiro de verdade, como um arquivo preso por outro processo, o teste ainda falha numa próxima vez, mas mostra a mensagem do filho em vez de escondê-la;
+  - depois da correção, uma rodada do `make check` ainda reprovou esse teste, e a saída dela se perdeu (filtrada antes de ser guardada). Em seguida, 8 passadas paralelas seguidas, com a saída completa guardada, passaram todas;
+  - `make check` verde: 1825 passed na passada paralela e 13 na de tempo;
+  - `tests/unit/test_policy_checks.py` tinha o mesmo padrão (`text=True` sem `PYTHONUTF8`) no subprocesso de `test_importing_package_registers_nothing_and_stays_light`, e o dono decidiu corrigir também. Ganhou a mesma linha, sem teste vermelho próprio: o script desse subprocesso imprime só ASCII, e o mecanismo já está provado pelo teste novo acima.
+- **Documentos conferidos (Regra 24):** só este DEVLOG mudou. O README, o CHECKLIST, `docs/` e o `.claude/` não descrevem esses subprocessos.
+- **Commit:** "fix(testes): roda em UTF-8 o pytest filho do teste do marcador live (etapa 1.71)" e "fix(testes): roda em UTF-8 o subprocesso do teste de importação das políticas (etapa 1.71)".
+
+### 1.72 Spec, plano e contrato do F16 gerados de novo a partir da etapa 1.68
+- **O que fiz:** gerei de novo `spec.md`, `plan.md` e `contract.md` em `docs/F16-rastreamento-de-llm-com-langfuse/`. A versão de partida foi a da etapa 1.68 (`b53b74d`), que a implementação da onda seguiu, e só mudou o que a revisão da etapa 1.69 pede.
+- **Por quê:** a geração da etapa 1.70 partiu do zero e trocou escolhas que nenhuma fonte fazia:
+  - o nome do span do turno (`chat-turn` virou `turn`);
+  - o cenário de três itens: o primeiro turno com intenção `chat` só recebe a apresentação e não chama a redação;
+  - a leitura do isolamento das variáveis `LANGFUSE_*`.
+
+  Avaliado contra aquele contrato, o código da onda reprovou 10 itens sem defeito de implementação.
+- **Resultado / ajuste:**
+  - **Contrato:** 30 itens (27 em `## CLI`, 2 em `## Repository` e 1 em `## Manual`), com os mesmos IDs e cenários da etapa 1.68, conferidos por script. Os 16 critérios do PRD §9 F16 estão no manifesto com o texto literal.
+  - **Mudanças em relação à etapa 1.68** (spec §3, "Changes from the previous version"):
+    - `CLI-ACTIVATION-02` e `CLI-ACTIVATION-04` não exigem mais a ausência do `opentelemetry` (decisão 12);
+    - `CLI-SECRETS-01` e `CLI-SECRETS-02` aceitam a chave pública só no atributo `public_key` do escopo de instrumentação (decisão 11);
+    - o escopo de instrumentação entra nas varreduras do `CLI-SESSION-01` e do `CLI-MASK-01`;
+    - as três chaves sentinela não podem ter nenhum trecho de 6 caracteres em comum, porque a pública agora aparece no que é enviado.
+  - **Sondagens:** 24 linhas na spec §3, com 7 scripts. Resultado, contado na tabela: 14 holds, 4 changed-by-feature e 6 com as duas partes (o que já existe se cumpre, e o trecho novo vem de um componente da spec), sem nenhum out-of-reach.
+    - Além das afirmações, as sondagens agora conferem as pré-condições dos cenários (por exemplo, que `quanto custa o Takamine GD20?` dá um turno com roteador e redação) e calculam os valores mascarados com a máscara do F01.
+    - A sondagem do `CLI-MASK-01` prova a máscara e que o texto chega aos dublês, mas não que a redação é chamada. O cenário é o da etapa 1.68, que passou na primeira avaliação.
+    - A menor folga é a do `CLI-ISOLATION-02`: 1,4 s a frio para o limite de 2 s (30%).
+  - **`REPO-ENVIRONMENT-02`:** volta à leitura da etapa 1.68 (as três variáveis da aplicação). O PRD §6 F16 não mudou nesse ponto, e o código da onda já a cumpre.
+  - **Suposições:** as 1 a 5 são decisões do dono na entrevista da etapa 1.68. As recomendações sem fonte, entre elas a 6 (o nome `chat-turn`) e as novas 14 a 17, ficam como proposta, com o dono como responsável.
+  - **Formatação:** o `ruff format` ajustou o layout dos blocos de Python da spec. O `make check` ficou verde: 1825 passed na passada paralela e 13 na de tempo.
+  - **Nada implementado:** o código não mudou.
+- **Documentos conferidos (Regra 24):**
+  - **Atualizados:** a ADR-002 §8 (linha desta geração), o `CHECKLIST.md` (situação do item 9) e este DEVLOG.
+  - **Sem mudança:**
+    - o PRD e o `prd_progress.json`, que são a fonte da spec e não mudaram;
+    - o README, que muda na implementação;
+    - as specs de F01, F05 e F13, que o F16 estende sem mudar o comportamento atual;
+    - o `.claude/`, porque a proposta para `arquitetura.md` e `core.md` continua para a entrega da implementação;
+    - o `CLAUDE.md`, que só muda com permissão.
+- **Commit:** "docs: gera de novo a spec, o plano e o contrato do F16 a partir da etapa 1.68 (etapa 1.72)".
+
 ---
 
 ## Decisões técnicas
@@ -567,6 +756,7 @@ Formato de cada entrada:
 | Tempo das chamadas ao Gemini (F05) | Cada operação que fala com o modelo roda numa thread daemon com espera de 15 s, até 2 novas tentativas (1 s e 2 s) e prazo de 45 s por mensagem, contando a trava; só a falha do provedor é repetida | Timeout do cliente LangChain; repetir também o F07 | `build_chat_model` (F01) não recebe timeout e os embeddings não têm timeout por chamada; a thread com prazo é o padrão das verificações do F03 e do F06. O F07 grava estado e contadores, e repetir contaria duas vezes. Preço: uma chamada pendurada continua em segundo plano até terminar, sem efeito |
 | CLI de conversa (F13) | Subcomando `sustenido-sdr chat` que chama o agente do F05 no mesmo processo; leitura por `input()` em UTF-8; indicador de digitação apagado com `\r`; transcrição `--save` com a mensagem mascarada, reescrita inteira a cada turno por arquivo temporário e troca atômica | Executável separado; sequências ANSI para o indicador; acrescentar no fim do arquivo da transcrição; gravar a linha digitada | Um comando só, com a mesma ajuda em pt-BR e o mesmo tratamento de erro do `check`. O `\r` funciona também no console legado do Windows. A reescrita atômica nunca deixa o arquivo pela metade e ele sempre bate com o que foi exibido. Gravar a mensagem que o F05 devolve mantém o telefone completo fora do disco (Regra 10) |
 | Tempo da suíte sem LLM (F15) | Até 90 s com a máquina livre (CPU abaixo de 10% antes do comando); com carga, o tempo pode passar disso sem reprovar. Os 13 testes de tempo de parede rodam numa passada em série do `make check` | 60 s fixos (PRD até 08-11-2026); a suíte toda em série | Decisão do dono (08-11-2026, etapa 1.52). O tempo depende da máquina: com carga externa, a suíte passava de 60 s sem defeito no código, e com o `-n 4` os testes de tempo disputavam a CPU com os próprios processos do xdist. Medido em 09-11-2026: 48,65 s com a CPU abaixo de 10% |
+| Rastreamento de LLM (ADR-002) | Langfuse Cloud (região UE), desligado por padrão, só no `chat`: um trace por turno com as chamadas ao modelo, máscara de telefone, e-mail e segredos, sessão em hash e LangSmith sempre desligado | LangSmith; Langfuse em instalação própria; só metadados, sem a entrada e a saída da redação | Acréscimo decidido pelo dono em 03-12-2026, pelo portfólio e para investigar a latência do roteador. O LangSmith manda os prompts sem máscara e por fora da configuração; a instalação própria exige Docker pesado; capturar a entrada e a saída é aceitável porque os dados são fictícios (Regra 29). |
 
 ## Suposições assumidas
 

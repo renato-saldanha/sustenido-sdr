@@ -239,6 +239,23 @@
       "started_at": null,
       "updated_at": "2026-11-09T18:26:37Z",
       "completed_at": "2026-11-09T18:26:37Z"
+    },
+    "F16": {
+      "name": "Rastreamento de LLM com Langfuse",
+      "priority": 3,
+      "wave": 6,
+      "dependencies": [
+        "F01",
+        "F05",
+        "F13"
+      ],
+      "status": "pending",
+      "cycles": 0,
+      "failure_reason": null,
+      "report_path": null,
+      "started_at": null,
+      "updated_at": "2026-12-03T15:49:59Z",
+      "completed_at": null
     }
   }
 }

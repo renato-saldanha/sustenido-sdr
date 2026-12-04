@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import logging
+import os
 import socket
 import subprocess
 import sys
@@ -122,9 +123,12 @@ def test_importing_package_registers_nothing_and_stays_light(tmp_path: Path) -> 
         "print('langchain_core.vectorstores' in sys.modules)\n"
         "print('sustenido_sdr.providers' in sys.modules)\n"
     )
+    # UTF-8 mode: on Windows the child's output would be in the ANSI code page, and one accented
+    # character (a localized OS error message) would break the UTF-8 read (DEVLOG.md §1.71).
     completed = subprocess.run(
         [sys.executable, "-c", script],
         cwd=tmp_path,
+        env={**os.environ, "PYTHONUTF8": "1"},
         capture_output=True,
         text=True,
         encoding="utf-8",

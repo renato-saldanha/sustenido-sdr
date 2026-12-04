@@ -62,6 +62,20 @@ Padrão de cada item:
   - **Critério:** [ADR-001](docs/ADR-001-escopo-enxuto-do-piloto.md) aprovada ou ajustada pelo dono (corte de funcionalidades, CLI no mesmo processo e uma PR por onda); depois da aprovação, PRD e `prd_progress.json` regenerados, `limites-criticos.md` atualizado pelo rascunho e `render`, e `CLAUDE.md` ajustado com a permissão do dono (ADR aprovada pelo dono em 02-11-2026, como está; `CLAUDE.md`, `documentacao.md` e `revisor-de-documentacao` ajustados no mesmo dia, etapa 1.20 do DEVLOG; também no mesmo dia, o PRD e o `prd_progress.json` regenerados pelo `prd-writer` e o `limites-criticos.md` atualizado pelo rascunho e `render`, com as metas adiadas)
   - **Origem:** decisão do dono; e-mail do processo ("the simplest way possible")
 
+- [ ] **9. Rastreamento de LLM com Langfuse (F16)**
+  - **Critério:**
+    - [ADR-002](docs/ADR-002-rastreamento-de-llm-com-langfuse.md) revisada pelo dono;
+    - PRD e `prd_progress.json` regenerados;
+    - `integracoes.md`, `zonas-vermelhas.md`, `limites-criticos.md` e `regras-inviolaveis.md` atualizados pelo rascunho e pelo `render`;
+    - spec, plano e contrato do F16;
+    - implementação com TDD, avaliação e PR com revisão independente;
+    - README com a configuração e as limitações;
+    - o critério manual do PRD §9 F16 conferido com chaves reais.
+  - **Origem:** decisão do dono (ADR-002, 03-12-2026). É um acréscimo: nenhuma fonte do desafio pede observabilidade.
+  - **Situação (04-12-2026):**
+    - feito: ADR-002 escrita, PRD e `prd_progress.json` regenerados (etapa 1.66 do DEVLOG), as quatro regras atualizadas (etapa 1.67), spec, plano e contrato do F16 (etapa 1.68), PRD, ADR-002 e Regra 14 revistos depois das sondagens (etapa 1.69), spec, plano e contrato gerados de novo a partir do PRD revisto (etapa 1.70) e de novo a partir da versão da etapa 1.68, mudando só o que a revisão pede (etapa 1.72);
+    - pendente: a implementação, a avaliação, o README e o critério manual.
+
 ---
 
 ## Antes da entrega
