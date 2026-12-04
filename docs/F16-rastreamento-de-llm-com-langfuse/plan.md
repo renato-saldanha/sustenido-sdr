@@ -1,38 +1,36 @@
 # Implementation Plan: F16. Rastreamento de LLM com Langfuse
 
 **Prerequisites:**
-- F01, F05 e F13 implementados (o `chat` no mesmo processo, `start_agent` e a política de chamadas do F05), com o `make check` verde antes de começar
-- Python 3.11 ou superior e `uv`; GNU make para o alvo `check` (sem make, os comandos `uv run` equivalentes do README)
-- Dependências novas: `langfuse` 5.x, com o SDK e o exportador do OpenTelemetry que ele traz, e `langsmith` declarado de forma explícita (spec §4)
-- Variáveis de ambiente novas: `LANGFUSE_PUBLIC_KEY`, `LANGFUSE_SECRET_KEY` e `LANGFUSE_BASE_URL` (spec §5); tudo roda sem chave real e sem rede, com o envio capturado em memória
-- **Zona vermelha** (Regras 10, 11, 14, 15 e 28): configuração e chaves, rastreamento com Langfuse e o bloco de fatos no trace. Avisar antes de mexer, fazer a menor mudança, provar em teste e marcar a entrega (spec §1)
+- F01, F05 e F13 implementados (estão na `main`), com o resto do pipeline por trás do F05.
+- Python 3.11 ou superior e `uv`. GNU make para o alvo `check`; sem make, valem os comandos `uv run` equivalentes do README.
+- Dependências novas: `langfuse` 5.x, que traz o OpenTelemetry, e `langsmith`, declarado. Com o `langfuse` instalado, o `langsmith` carrega o OpenTelemetry mesmo com o rastreamento desligado (ADR-002, decisão 12); o que o desligado garante é que o `langfuse` não é carregado.
+- Variáveis novas: `LANGFUSE_PUBLIC_KEY`, `LANGFUSE_SECRET_KEY` e `LANGFUSE_BASE_URL`. Os testes rodam sem chave e sem rede, com o rastreamento ligado só pelo rastreador de teste.
+- **Zona vermelha** (Regras 10, 11, 14, 15 e 28): configuração e chaves, máscara do que sai, hash do ID de sessão e LangSmith desligado. No que é enviado, a chave do Gemini e a secreta do Langfuse nunca aparecem, e a pública só no atributo `public_key` do escopo de instrumentação, onde o SDK a põe (ADR-002, decisão 11; Regra 14). Avisar antes de mexer, fazer a menor mudança e provar cada comportamento em teste (spec §1).
 
 ### Stage 1: Configuração e partida
 
-**1. Dependências** - Acrescentar o SDK do Langfuse e as bibliotecas que o código passa a importar diretamente ao `pyproject.toml`, com piso pela versão resolvida, e atualizar o `uv.lock`, conforme a §4 da spec.
+**1. Variáveis do Langfuse** - Acrescentar as três variáveis à configuração central, com a validação do par, o endereço padrão, a decisão de ligar e o registro das duas chaves como segredo. Atualizar os quatro lugares que a regra de arquitetura exige para variável nova, conforme a §3 e a §5 da spec (Regras 14 e 28).
 
-**2. Variáveis e regra do par** - Acrescentar as duas chaves como segredos e o endereço opcional à configuração central, com o valor em branco tratado como ausente, a regra que encerra a partida com uma chave sem a outra, a propriedade que diz se o rastreamento liga e o registro das chaves na máscara do logger, conforme a §3 (decisões 2 e 3) e a §5 da spec.
+**2. Linha do `check`** - Acrescentar a verificação de rastreamento ao registro de partida, logo depois da linha da chave do Gemini, só a partir da configuração, conforme a §5 da spec.
 
-**3. Linha do `check`** - Registrar a verificação leve do rastreamento na sequência de partida do F01, logo depois da chave do Gemini, mostrando ligado ou desligado sem rede e sem valor de chave, e ajustar a contagem de verificações do F01 que os testes usam, conforme a §3 (decisão 4) e a §5 da spec.
+**3. Dependências** - Declarar o SDK do Langfuse e o `langsmith` no `pyproject.toml` e atualizar o `uv.lock`, conforme a §3 da spec.
 
-**4. Exemplo de configuração e isolamento dos testes** - Acrescentar o bloco do Langfuse ao `.env.example` e fazer os testes removerem do ambiente toda variável com o prefixo do Langfuse, no processo e no subprocesso da CLI, conforme a §5 e a Suposição 7 da spec.
+### Stage 2: Ganchos nas camadas existentes
 
-### Stage 2: Rastreador
+**4. Callbacks e LangSmith** - Permitir que a montagem do modelo de chat, do roteador e do agente receba callbacks opcionais. Desligar o LangSmith no código em toda montagem de modelo de chat, conforme a §3 e a §5 da spec.
 
-**5. Contrato do rastreador e modo desligado** - Criar o pacote de rastreamento com o contrato do rastreador e do turno, o rastreador sem efeito, o hash da sessão, os metadados do turno e a fábrica que só importa o SDK quando o rastreamento liga, com o exportador substituível para os testes, conforme a §4 e a §5 da spec.
+**5. Números do turno** - Fazer o pipeline calcular uma vez, por turno, o resultado do guardrail, o número de chamadas ao modelo e a duração. Usar esses valores na linha de log e devolvê-los na resposta do agente. Atualizar quem constrói essa resposta (Regra 25), conforme a §4 e a §5 da spec.
 
-**6. Máscara na saída** - Implementar o gancho que aplica a máscara do logger do F01 a todo atributo de texto dos spans de cada lote e descarta o lote quando a máscara falha, com o aviso que leva só o tipo do erro, conforme a §3 (decisão 9) da spec.
+### Stage 3: Pacote de rastreamento
 
-**7. Rastreador ligado** - Implementar o rastreador do Langfuse: o cliente com o provedor de spans próprio e sem os ganchos de saída do SDK, a sessão em hash propagada, o span raiz aberto e fechado sem gravar exceção, o handler do LangChain que troca o texto do erro pelo tipo, o tratamento dos logs de terceiros e o encerramento com espera limitada, conforme a §3 (decisões 7, 8, 10, 12 e 13) e a §6 da spec.
+**6. API leve e log do SDK** - Criar o pacote de rastreamento com a parte que não carrega o SDK `langfuse` e a redução do log do SDK e do OpenTelemetry a um aviso fixo, conforme a §3 e a §5 da spec.
 
-### Stage 3: Integração
+**7. Máscara de exportação e handler** - Implementar o gancho de máscara de exportação com falha fechada e o handler do LangChain que troca o texto do erro do modelo pelo tipo, conforme a §3 e a §6 da spec (Regras 10, 11 e 14).
 
-**8. Callbacks e LangSmith** - Fazer o modelo de chat, o roteador e a composição do agente receberem os callbacks do rastreador, e desligar o rastreamento do LangSmith na construção do modelo de chat, nos dois modos, conforme a §3 (decisões 6 e 14) e a §5 da spec.
+**8. Rastreador** - Implementar o rastreador sobre o SDK, com o cliente num provedor próprio e a máscara, a observação do turno com a sessão em hash e sem deixar exceção atravessá-la, o envio pendente com espera limitada e o mecanismo de teste que captura o que seria enviado. Detalhes na §3, na §5 e na §6 da spec (Regra 15).
 
-**9. Números do turno** - Acrescentar à resposta do agente o resultado do guardrail, as chamadas ao modelo e a duração do turno, com a duração calculada uma única vez e igual à da linha de log, e ajustar quem constrói essa resposta, conforme a §4 e a §5 da spec.
+### Stage 4: Chat e documentação
 
-**10. Trace por turno no `chat`** - Fazer o `chat` construir o rastreador depois de mandar o log ao arquivo, montar o agente com os callbacks dele, abrir o trace em volta de cada resposta do agente e gravar a entrada, a saída e os metadados, e fazer o envio pendente na saída, com espera limitada, antes de devolver o log ao terminal, sem mudar a tela nem o código de saída, conforme o Fluxo e o Error Handling da §5 da spec.
+**9. Rastreamento no `chat`** - Ligar o rastreador ao `chat` quando a configuração manda: import tardio do SDK, callbacks na montagem do agente, um trace em volta de cada turno e o envio pendente em toda saída, sem mudar a tela nem o código de saída. Detalhes no Fluxo da §5 da spec.
 
-### Stage 4: Documentação
-
-**11. Documentação da funcionalidade** - Registrar no `README.md` como ligar o rastreamento, a dependência e as limitações (os dados de nível 2 no Langfuse e a retenção do plano, a chave pública no escopo dos spans, o hash de um ID de cerca de 50 bits e o escape de JSON), a etapa no `DEVLOG.md`, o item no `CHECKLIST.md` e a situação na ADR-002 §8. Conferir um a um os documentos que a funcionalidade pode deixar velhos e levar ao dono a proposta da §3 da spec (Divergências encontradas) para `arquitetura.md` e `core.md`, pelo rascunho e pelo `render`, nunca à mão, e a do `CLAUDE.md`, que só muda com a permissão dele.
+**10. Documentação da funcionalidade** - Registrar no `README.md`, em inglês, a configuração opcional, as decisões e as limitações (dados de nível 2 no Langfuse, a retenção do plano e o hash de cerca de 50 bits da sessão), mais a etapa no `DEVLOG.md` e o item 9 no `CHECKLIST.md`. Conferir um a um os documentos que a funcionalidade pode deixar velhos e propor ao dono as atualizações do `.claude/` (pelo rascunho e pelo `render`) e do `CLAUDE.md` (só com permissão).

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import ast
+import os
 import re
 import shutil
 import subprocess
@@ -102,7 +103,10 @@ def test_pytest_markers_registered_and_live_excluded_by_default() -> None:
 
 
 def _pytest_with_project_config(tmp_path: Path, *args: str) -> subprocess.CompletedProcess[str]:
-    """Run pytest on files under tmp_path using the project's pyproject.toml settings."""
+    """Run pytest on files under tmp_path using the project's pyproject.toml settings.
+
+    The child runs in UTF-8 mode: on Windows its output would otherwise be in the ANSI code page,
+    and one accented character (a localized OS error message) would break the UTF-8 read."""
     return subprocess.run(
         [
             sys.executable,
@@ -117,6 +121,7 @@ def _pytest_with_project_config(tmp_path: Path, *args: str) -> subprocess.Comple
             *args,
         ],
         cwd=tmp_path,
+        env={**os.environ, "PYTHONUTF8": "1"},
         capture_output=True,
         text=True,
         encoding="utf-8",
@@ -150,6 +155,16 @@ def test_live_test_is_deselected_by_default_and_selected_with_marker(tmp_path: P
     )
     assert live.returncode == 0, live.stdout + live.stderr
     assert "test_needs_gemini" in live.stdout
+
+
+def test_pytest_subprocess_output_is_read_even_with_non_ascii_text(tmp_path: Path) -> None:
+    """On Windows a child writes to a pipe in the ANSI code page unless told otherwise. One
+    non-ASCII character (a localized OS error message, say) broke the UTF-8 read in the reader
+    thread and left stdout as None, which failed the marker test above at random."""
+    (tmp_path / "test_tmp_accent.py").write_text("def test_ação():\n    pass\n", encoding="utf-8")
+    result = _pytest_with_project_config(tmp_path, "--collect-only", "-q", "test_tmp_accent.py")
+    assert result.stdout is not None, "the child's output could not be decoded"
+    assert "test_ação" in result.stdout
 
 
 def test_tzdata_declared() -> None:

@@ -648,6 +648,54 @@ Formato de cada entrada:
     - o `CLAUDE.md`, que só muda com permissão.
 - **Commit:** "docs: gera de novo a spec, o plano e o contrato do F16 (etapa 1.70)".
 
+### 1.71 Falha intermitente no teste do marcador `live`
+- **O que fiz:** o auxiliar `_pytest_with_project_config`, de `tests/unit/test_repository.py`, passou a rodar o pytest filho em modo UTF-8 (`PYTHONUTF8=1`), como o `tests/unit/eval/test_eval_commands.py` já fazia. Um teste novo, `test_pytest_subprocess_output_is_read_even_with_non_ascii_text`, reproduz o defeito.
+- **Por quê:**
+  - numa rodada do `make check` da etapa 1.69, o `test_live_test_is_deselected_by_default_and_selected_with_marker` falhou uma vez, com o aviso `PytestUnhandledThreadExceptionWarning`. A falha não se repetiu em 8 rodadas seguidas da passada paralela nem em 200 execuções isoladas do pytest filho;
+  - no Windows, o filho escreve num pipe na página de código ANSI (cp1252), e o `subprocess.run` com `text=True` decodifica a saída como UTF-8 dentro da thread leitora. Um caractere acentuado quebra a leitura, a exceção fica na thread e o `stdout` volta `None`;
+  - as mensagens de erro do Windows desta máquina saem em português com acento, por exemplo "O arquivo já está sendo usado por outro processo." (WinError 32).
+- **Resultado / ajuste:**
+  - antes da correção, o teste novo falhou com o `stdout` igual a `None` e o mesmo aviso (`UnicodeDecodeError: 'utf-8' codec can't decode byte 0xe7`). Depois da correção, passou;
+  - o que o filho imprimiu com acento na rodada intermitente não foi identificado. Se foi um erro passageiro de verdade, como um arquivo preso por outro processo, o teste ainda falha numa próxima vez, mas mostra a mensagem do filho em vez de escondê-la;
+  - depois da correção, uma rodada do `make check` ainda reprovou esse teste, e a saída dela se perdeu (filtrada antes de ser guardada). Em seguida, 8 passadas paralelas seguidas, com a saída completa guardada, passaram todas;
+  - `make check` verde: 1825 passed na passada paralela e 13 na de tempo;
+  - `tests/unit/test_policy_checks.py` tinha o mesmo padrão (`text=True` sem `PYTHONUTF8`) no subprocesso de `test_importing_package_registers_nothing_and_stays_light`, e o dono decidiu corrigir também. Ganhou a mesma linha, sem teste vermelho próprio: o script desse subprocesso imprime só ASCII, e o mecanismo já está provado pelo teste novo acima.
+- **Documentos conferidos (Regra 24):** só este DEVLOG mudou. O README, o CHECKLIST, `docs/` e o `.claude/` não descrevem esses subprocessos.
+- **Commit:** "fix(testes): roda em UTF-8 o pytest filho do teste do marcador live (etapa 1.71)" e "fix(testes): roda em UTF-8 o subprocesso do teste de importação das políticas (etapa 1.71)".
+
+### 1.72 Spec, plano e contrato do F16 gerados de novo a partir da etapa 1.68
+- **O que fiz:** gerei de novo `spec.md`, `plan.md` e `contract.md` em `docs/F16-rastreamento-de-llm-com-langfuse/`. A versão de partida foi a da etapa 1.68 (`b53b74d`), que a implementação da onda seguiu, e só mudou o que a revisão da etapa 1.69 pede.
+- **Por quê:** a geração da etapa 1.70 partiu do zero e trocou escolhas que nenhuma fonte fazia:
+  - o nome do span do turno (`chat-turn` virou `turn`);
+  - o cenário de três itens: o primeiro turno com intenção `chat` só recebe a apresentação e não chama a redação;
+  - a leitura do isolamento das variáveis `LANGFUSE_*`.
+
+  Avaliado contra aquele contrato, o código da onda reprovou 10 itens sem defeito de implementação.
+- **Resultado / ajuste:**
+  - **Contrato:** 30 itens (27 em `## CLI`, 2 em `## Repository` e 1 em `## Manual`), com os mesmos IDs e cenários da etapa 1.68, conferidos por script. Os 16 critérios do PRD §9 F16 estão no manifesto com o texto literal.
+  - **Mudanças em relação à etapa 1.68** (spec §3, "Changes from the previous version"):
+    - `CLI-ACTIVATION-02` e `CLI-ACTIVATION-04` não exigem mais a ausência do `opentelemetry` (decisão 12);
+    - `CLI-SECRETS-01` e `CLI-SECRETS-02` aceitam a chave pública só no atributo `public_key` do escopo de instrumentação (decisão 11);
+    - o escopo de instrumentação entra nas varreduras do `CLI-SESSION-01` e do `CLI-MASK-01`;
+    - as três chaves sentinela não podem ter nenhum trecho de 6 caracteres em comum, porque a pública agora aparece no que é enviado.
+  - **Sondagens:** 24 linhas na spec §3, com 7 scripts. Resultado, contado na tabela: 14 holds, 4 changed-by-feature e 6 com as duas partes (o que já existe se cumpre, e o trecho novo vem de um componente da spec), sem nenhum out-of-reach.
+    - Além das afirmações, as sondagens agora conferem as pré-condições dos cenários (por exemplo, que `quanto custa o Takamine GD20?` dá um turno com roteador e redação) e calculam os valores mascarados com a máscara do F01.
+    - A sondagem do `CLI-MASK-01` prova a máscara e que o texto chega aos dublês, mas não que a redação é chamada. O cenário é o da etapa 1.68, que passou na primeira avaliação.
+    - A menor folga é a do `CLI-ISOLATION-02`: 1,4 s a frio para o limite de 2 s (30%).
+  - **`REPO-ENVIRONMENT-02`:** volta à leitura da etapa 1.68 (as três variáveis da aplicação). O PRD §6 F16 não mudou nesse ponto, e o código da onda já a cumpre.
+  - **Suposições:** as 1 a 5 são decisões do dono na entrevista da etapa 1.68. As recomendações sem fonte, entre elas a 6 (o nome `chat-turn`) e as novas 14 a 17, ficam como proposta, com o dono como responsável.
+  - **Formatação:** o `ruff format` ajustou o layout dos blocos de Python da spec. O `make check` ficou verde: 1825 passed na passada paralela e 13 na de tempo.
+  - **Nada implementado:** o código não mudou.
+- **Documentos conferidos (Regra 24):**
+  - **Atualizados:** a ADR-002 §8 (linha desta geração), o `CHECKLIST.md` (situação do item 9) e este DEVLOG.
+  - **Sem mudança:**
+    - o PRD e o `prd_progress.json`, que são a fonte da spec e não mudaram;
+    - o README, que muda na implementação;
+    - as specs de F01, F05 e F13, que o F16 estende sem mudar o comportamento atual;
+    - o `.claude/`, porque a proposta para `arquitetura.md` e `core.md` continua para a entrega da implementação;
+    - o `CLAUDE.md`, que só muda com permissão.
+- **Commit:** "docs: gera de novo a spec, o plano e o contrato do F16 a partir da etapa 1.68 (etapa 1.72)".
+
 ---
 
 ## Decisões técnicas
