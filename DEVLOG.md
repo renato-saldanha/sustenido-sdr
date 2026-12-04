@@ -601,6 +601,53 @@ Formato de cada entrada:
     - o `CLAUDE.md`, que só muda com permissão.
 - **Commit:** "docs: escreve a spec, o plano e o contrato do F16 (etapa 1.68)".
 
+### 1.69 PRD, ADR-002 e Regra 14 revistos depois das sondagens do F16
+- **O que fiz:**
+  - no PRD §6 F16, troquei "Desligado, nem o SDK nem o OpenTelemetry são carregados" por "Desligado, o SDK `langfuse` não é carregado e nenhum trace é criado; a validação da partida continua em até 10 s.";
+  - no PRD §5, §6 F16 e §9 F16, reescrevi a frase das chaves: a do Gemini e a secreta do Langfuse nunca aparecem no que é enviado, e a pública aparece só no atributo `public_key` do escopo de instrumentação. Em log, exceção e terminal, nenhuma das três aparece;
+  - na ADR-002, registrei as decisões 11 e 12 no §7, com notas de revisão no §4 e no §6 e três linhas novas no §8;
+  - mudei a Regra 14 pelo rascunho e pelo `render`.
+- **Por quê:**
+  - uma primeira implementação do F16, numa branch local e sem PR, foi reprovada em dois itens do contrato (`CLI-ACTIVATION-02` e `CLI-ACTIVATION-04`: nenhum módulo `opentelemetry` com o rastreamento desligado) que nenhum código cumpria. O `langsmith`, que vem com o `langchain-core`, importa o `opentelemetry` sempre e o `opentelemetry.sdk` quando ele está instalado;
+  - uma sondagem na base, com o SDK `langfuse` 5.3.0, chaves sentinela, envio capturado em memória e rede bloqueada, mostrou que o SDK põe a chave pública no escopo de instrumentação de todo span enviado (`public key in OTLP payload bytes: True | secret key: False`), fora do alcance do `mask_otel_spans`. A avaliação daquela implementação aprovou o item das chaves olhando só os atributos dos spans.
+- **Resultado / ajuste:**
+  - medido no `chat` com o rastreamento desligado: na base, 0 módulos `langfuse` e 1 `opentelemetry`; com o F16 instalado, 0 `langfuse` e 40 `opentelemetry`, sendo 12 do `opentelemetry.sdk` e nenhum do exportador;
+  - decisões do dono (03-12-2026): aceitar a chave pública só nesse atributo e tirar o OpenTelemetry da frase do §6, que fica alinhada ao critério do §9;
+  - o `render` gerou de novo só a `regras-inviolaveis.md`, e o `verify` saiu com 0 erros e os 3 avisos conhecidos (o de tamanho passou de 21225 para 21344 bytes). Um agente de contexto novo julgou a Regra 14 SUSTENTADA pelo PRD §6 F01 e F16, nas seis afirmações;
+  - a spec, o plano e o contrato do F16 serão gerados de novo a partir do PRD revisto.
+- **Documentos conferidos (Regra 24):**
+  - **Atualizados:** o PRD (§5, §6 F16 e §9 F16), a ADR-002 (§4, §6, §7 e §8), a Regra 14, o `COMO-ATUALIZAR-REGRAS.md` (número do aviso de tamanho), o `CHECKLIST.md` (situação do item 9) e este DEVLOG.
+  - **Sem mudança:**
+    - o `prd_progress.json`, porque o F16 continua `pending`, sem mudança de ID, dependência ou onda;
+    - a spec, o plano e o contrato do F16, que serão gerados de novo;
+    - o README, que muda na implementação;
+    - as outras regras e os agentes, que o `render` deixou iguais;
+    - o `CLAUDE.md`, que só muda com permissão.
+- **Commit:** "docs: revisa o PRD, a ADR-002 e a Regra 14 depois das sondagens do F16 (etapa 1.69)".
+
+### 1.70 Spec, plano e contrato do F16 gerados de novo
+- **O que fiz:** gerei de novo `spec.md`, `plan.md` e `contract.md` em `docs/F16-rastreamento-de-llm-com-langfuse/`, a partir do PRD revisto na etapa 1.69, e rodei de novo as sondagens da base.
+- **Por quê:** a versão da etapa 1.68 seguia o PRD antigo nas chaves e no OpenTelemetry.
+- **Resultado / ajuste:**
+  - **Contrato:** 27 itens: 24 em `## CLI`, 2 em `## Repository` e 1 em `## Manual`. Os 16 critérios do PRD §9 F16 estão no manifesto com o texto literal, conferido por script. O `CLI-KEYS-01` segue a redação nova do PRD (a pública só no atributo `public_key` do escopo) e não precisa mais de nota de divergência. A frase do OpenTelemetry não vira item.
+  - **Sondagens:** 12 linhas na spec §3, com três scripts (`probe_f16_app.py`, `probe_f16_exit.py` e `probe_f16_sdk.py`). Cada uma rodou no ambiente do projeto e, quando o `langfuse` podia mudar o resultado, também num ambiente descartável do `uv` com `langfuse==5.3.0`. Resultado: 8 holds, 3 changed-by-feature e 1 com as duas partes (`CLI-MASK-02`: o descarte do lote é do SDK, e o texto da falha fora do log é do F16), sem nenhum out-of-reach. A menor folga é a da saída sem rede: 0,27 a 0,36 s hoje, cerca de 46% do limite de 10 s com a espera de 5 s.
+  - **Achados novos, tratados na spec:**
+    - o SDK registra no log o texto do erro do gancho de máscara (`error='simulated mask failure'`), que o erro de texto fixo e o filtro dos logs de terceiros cobrem;
+    - o handler do SDK copia o texto do erro do modelo na descrição do status, que vai no corpo enviado (`status description in payload: True`), como a etapa 1.68 tinha lido no código.
+  - **Divergências:** as três da versão anterior foram resolvidas na etapa 1.69. Resta a proposta para `arquitetura.md` e `core.md`, com o dono como responsável.
+  - **Decisões reaproveitadas:** as respostas do dono da etapa 1.68, porque a revisão da etapa 1.69 não as alterou. As recomendações sem fonte que decida (spec §3, Suposições 4 a 9) ainda não foram revistas pelo dono e ficam como proposta, com ele como responsável.
+  - **Formatação:** o `ruff format --check` do `make check` também confere os blocos de Python dentro do Markdown, e os três scripts da spec saíram sem formatar. O `ruff format` ajustou só o layout deles, e o `make check` ficou verde (1824 passed na passada paralela e 13 na de tempo).
+  - **Nada implementado:** o código não mudou.
+- **Documentos conferidos (Regra 24):**
+  - **Atualizados:** a ADR-002 §8 (linha da spec nova marcada como feita), o `CHECKLIST.md` (situação do item 9) e este DEVLOG.
+  - **Sem mudança:**
+    - o PRD e o `prd_progress.json`, que são a fonte da spec e não mudaram;
+    - o README, que muda na implementação;
+    - as specs de F01, F05 e F13, que o F16 estende sem mudar o comportamento atual;
+    - o `.claude/`, porque a proposta para `arquitetura.md` e `core.md` fica para a entrega da implementação;
+    - o `CLAUDE.md`, que só muda com permissão.
+- **Commit:** "docs: gera de novo a spec, o plano e o contrato do F16 (etapa 1.70)".
+
 ---
 
 ## Decisões técnicas

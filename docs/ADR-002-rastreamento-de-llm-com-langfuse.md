@@ -62,7 +62,7 @@ O item sai do PRD §7 e vira o F16 no §6. O PRD e o `prd_progress.json` são re
 - **Dados de nível 2 vão a um terceiro (Regras 8, 10 e 11).** O prompt da redação leva o bloco de fatos e o histórico: primeiro nome, itens, total, pagamento e rastreio. Nenhuma máscara reconhece esses valores. Decisão do dono: aceitar, porque os dados são fictícios (Regra 29). Com o rastreamento ligado, o Langfuse guarda uma terceira cópia desses dados, depois do Gemini e do `.history/`, com a retenção do plano. Isso fica registrado como limitação no README.
 - **E-mail.** Hoje o e-mail digitado pelo cliente vai ao Gemini sem máscara (limitação 6 do README). No trace, ele sai mascarado.
 - **ID da sessão (Regra 15).** Vai só o hash.
-- **Chaves (Regras 14 e 28).** As duas chaves do Langfuse são segredos novos. Ficam em `SecretStr`, entram na máscara do logger e aparecem sem valor no `.env.example` e nas listas de variáveis dos testes. Um teste com chaves sentinela (a do Gemini e as duas do Langfuse) procura cada uma delas em tudo o que seria enviado, nos logs e no terminal. Um teste local feito na avaliação, com uma chave falsa de valor conhecido, não a encontrou no modelo serializado nem nos parâmetros que o callback recebe. Isso não substitui o teste da implementação.
+- **Chaves (Regras 14 e 28).** As duas chaves do Langfuse são segredos novos. Ficam em `SecretStr`, entram na máscara do logger e aparecem sem valor no `.env.example` e nas listas de variáveis dos testes. Um teste com chaves sentinela (a do Gemini e as duas do Langfuse) procura cada uma delas em tudo o que seria enviado, nos logs e no terminal. Um teste local feito na avaliação, com uma chave falsa de valor conhecido, não a encontrou no modelo serializado nem nos parâmetros que o callback recebe. Isso não substitui o teste da implementação. **Revisto em 03-12-2026 (decisão 11 do §7):** esse teste não olhou o escopo de instrumentação, onde o SDK põe a chave pública em todo span enviado. A busca em tudo o que é enviado vale para a do Gemini e a secreta; a pública aparece só no atributo `public_key` do escopo.
 - **Zonas vermelhas tocadas:** configuração, chave e `.env` (F01); dados pessoais no logger e no histórico; e o bloco de fatos, que passa a ir também ao trace. A implementação segue o rito de `zonas-vermelhas.md`.
 
 ## 5. Alternativas descartadas
@@ -86,7 +86,7 @@ O item sai do PRD §7 e vira o F16 no §6. O PRD e o `prd_progress.json` são re
 
 **Negativas e riscos**
 - **Dados fora da máquina:** com o rastreamento ligado, os dados de nível 2 (fictícios) ficam fora da máquina, com a retenção do plano gratuito.
-- **Dependência nova:** o SDK traz o OpenTelemetry. O import tardio protege a partida, mas o `uv.lock` cresce.
+- **Dependência nova:** o SDK traz o OpenTelemetry. O import tardio protege a partida, mas o `uv.lock` cresce. **Revisto em 03-12-2026 (decisão 12 do §7):** o import tardio vale para o `langfuse`; com o SDK instalado, o `langsmith` carrega o `opentelemetry.sdk` mesmo com o rastreamento desligado.
 - **Traces perdidos:** se o Langfuse estiver fora do ar, os traces daquele período se perdem. A resposta ao cliente não é afetada.
 - **Limites do plano gratuito:** o dono confere os limites atuais na página de preços do Langfuse antes de ligar.
 - **Documentos que mudam:** a regra `integracoes.md` deixa de ser verdadeira ("o Gemini é a única integração externa") e muda pelo rascunho e pelo `render`.
@@ -103,6 +103,8 @@ O item sai do PRD §7 e vira o F16 no §6. O PRD e o `prd_progress.json` são re
 8. **LangSmith:** desligado no código, e não só documentado.
 9. **Abrangência:** só o `chat`.
 10. **Documentos:** a decisão vem numa ADR nova. A ADR-001 não é alterada, e decisão antiga substituída é marcada como substituída, não reescrita.
+11. **Chave pública no envio (depois de uma sondagem na base, com o SDK 5.3.0, chaves sentinela, envio capturado em memória e rede bloqueada):** o SDK põe a chave pública no atributo `public_key` do escopo de instrumentação de todo span, e o gancho `mask_otel_spans` não alcança o escopo (`public key in OTLP payload bytes: True | secret key: False`). Aceito: a pública aparece só nesse atributo, e a do Gemini e a secreta nunca aparecem no que é enviado. Mudam o PRD §5, §6 F16 e §9 F16 e a Regra 14.
+12. **OpenTelemetry com o rastreamento desligado:** a frase do PRD §6 F16 "nem o SDK nem o OpenTelemetry são carregados" não podia ser cumprida. O `langsmith`, que vem com o `langchain-core`, importa o `opentelemetry` sempre, e o `opentelemetry.sdk` quando ele está instalado. Medido no `chat` com o rastreamento desligado: na base, 1 módulo `opentelemetry` e nenhum do SDK; com o F16 instalado, 40 módulos `opentelemetry`, 12 deles do `opentelemetry.sdk` e nenhum do exportador. O PRD §6 passa a dizer só que o SDK `langfuse` não é carregado e nenhum trace é criado, como o critério do §9 já dizia.
 
 ## 8. Documentos afetados
 
@@ -114,3 +116,6 @@ O item sai do PRD §7 e vira o F16 no §6. O PRD e o `prd_progress.json` são re
 | `README.md` | Na implementação do F16 | Stack, configuração e limitações: dados de nível 2 no Langfuse e a retenção do plano. O hash da sessão vem de um ID de cerca de 50 bits, que pode ser descoberto por força bruta fora da máquina; o ID só vale na máquina que tem o `.history/`. |
 | `CLAUDE.md` | Só com a permissão do dono | Stack decidida e estado do projeto. |
 | `DEVLOG.md` e `CHECKLIST.md` | Atualizados nesta entrega | Etapas 1.66 a 1.68 e item 9. |
+| `docs/PRD.md` (§5, §6 F16 e §9 F16), decisões 11 e 12 | Feito em 03-12-2026 (DEVLOG, etapa 1.69) | — |
+| `regras-inviolaveis.md` (Regra 14), decisão 11 | Feito em 03-12-2026 pelo rascunho e pelo `render` (DEVLOG, etapa 1.69) | — |
+| Spec, plano e contrato do F16, depois das decisões 11 e 12 | Feito em 03-12-2026 (DEVLOG, etapa 1.70) | — |
