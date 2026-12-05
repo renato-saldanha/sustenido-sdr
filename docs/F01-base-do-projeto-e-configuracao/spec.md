@@ -161,6 +161,7 @@ Modo `fake`:
 ```text
 Modo dos provedores: fake
 Chave do Gemini: não exigida no modo fake
+Rastreamento (Langfuse): desligado
 Dados: 6 arquivos CSV e o PDF de políticas encontrados
 Relógio: 31/10/2026 10:00 (REFERENCE_DATE)
 Inicialização concluída.
@@ -170,6 +171,7 @@ Modo `gemini`:
 ```text
 Modo dos provedores: gemini
 Chave do Gemini: definida
+Rastreamento (Langfuse): desligado
 Dados: 6 arquivos CSV e o PDF de políticas encontrados
 Chave do Gemini: aceita
 Relógio: 01/11/2026 14:32 (relógio do sistema, America/Campo_Grande)
@@ -178,7 +180,8 @@ Inicialização concluída.
 
 - **Depois do F02:** a composição do comando (`cli/check.py`) registra a verificação `Dados carregados` do F02 depois do relógio, então a linha `Dados carregados: ...` aparece antes de `Inicialização concluída.`, e o relatório de qualidade dos dados sai no stderr (linhas WARNING). O stderr do caso de sucesso deixa de ser vazio, e o item `CLI-CHECK-01` do contrato fica velho até a regeneração (F02 spec, Suposição 16; proposta com o dono como responsável).
 - **Integrado com a onda 2:** o `check` mostra também as linhas das outras funcionalidades, na ordem em que `cli/check.py` as registra (`Dados carregados`, do F02, e depois `Manual de políticas` e `Índice de políticas`, do F03, entre o relógio e `Inicialização concluída.`), e o stderr do caso de sucesso traz as 6 linhas WARNING do relatório de qualidade do F02. Com a onda 3, entra também `Índice de produtos: 65 produtos, em memória` (F06), depois de `Índice de políticas`.
-- **Ordem das verificações:** configuração (inclui `REFERENCE_DATE` e `LLM_MODE`) → chave definida (modo `gemini`) → arquivos de dados → chave aceita (modo `gemini`, rede) → relógio. A primeira falha encerra.
+- **Com o F16 (onda 6, ADR-002):** o F01 registra também a verificação `Rastreamento`, logo depois da chave definida. A linha é `Rastreamento (Langfuse): desligado`, ou `ligado` com as duas chaves do Langfuse e `LLM_MODE=gemini`, e não faz chamada de rede; os blocos acima já a mostram.
+- **Ordem das verificações:** configuração (inclui `REFERENCE_DATE` e `LLM_MODE`) → chave definida (modo `gemini`) → rastreamento (F16, sem chamada de rede) → arquivos de dados → chave aceita (modo `gemini`, rede) → relógio. A primeira falha encerra.
 - **Tempo:** a sequência inteira termina em até 10 s de relógio, contando o início do processo e o encerramento (5 s até 10-11-2026). O orçamento interno é de 8,4 s (verificações leves 4 × 0,1 s e a chave 8 s), porque no pior caso (o Gemini aceita a conexão e nunca responde) o processo leva cerca de 0,5 s para começar e 0,5 s para encerrar; medido em 10-11-2026, o pior caso fica em 9,0 s. O import do SDK do Gemini (1,6 a 1,9 s, mais com a máquina fria) sai do mesmo orçamento, então a chamada de validação da chave tem uma janela de cerca de 6,5 s (8,3 s que a verificação vê, menos o import); com os 3 s de antes, a janela era de cerca de 1,5 s, e uma chave válida falhou fechada com a mensagem de "não consegui validar" na primeira execução do dono, com a máquina fria. Cada verificação vê só os orçamentos registrados até ela (a da chave vê 8,3 s; o relógio, registrado depois, completa os 8,4 s do total), para que verificações registradas depois, como a de dados e a do índice de políticas, não ampliem a janela da chave. O limite de 10 s vale para o caso medido (o servidor aceita a conexão e não responde): o orçamento é orçado, não imposto, porque o `elapsed > budget` só roda depois que a verificação retorna e o timeout do SDK não cobre a resolução de DNS. Simulado em 01-11-2026 um DNS parado por 8 s, a validação levou 8,1 s contra o orçamento de então, 3,4 s. Proposta (responsável: dono): prazo duro, com o validador numa thread e `join(timeout=restante)`; gatilho: antes de o `serve` (F12) reaproveitar a verificação de partida, ou antes da entrega, se o dono quiser o limite garantido com DNS lento. Registrado em 01-11-2026.
 
 ### Interfaces Python (consumidas por outras funcionalidades)

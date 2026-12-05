@@ -289,7 +289,7 @@ Each gate must pass for the feature to be considered ready.
 - given: um processo Python novo, com o projeto instalado
 - when: importar o pacote de políticas
 - then:
-  - o registro de verificações continua só com as cinco verificações do F01
+  - o registro de verificações continua só com as verificações do F01 (seis desde o F16, que acrescentou a do rastreamento)
   - a biblioteca de PDF não foi importada
   - o vector store em memória não foi importado
 

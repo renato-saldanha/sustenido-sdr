@@ -463,9 +463,9 @@ Each gate must pass for the feature to be considered ready.
 - when: executar `sustenido-sdr check`
 - then:
   - o código de saída é 0
-  - stdout é exatamente, nesta ordem: `Modo dos provedores: fake`, `Chave do Gemini: não exigida no modo fake`, `Dados: 6 arquivos CSV e o PDF de políticas encontrados`, `Relógio: 31/10/2026 10:00 (REFERENCE_DATE)`, `Dados carregados: 65 produtos, 9 categorias, 25 promoções, 50 clientes, 20 pedidos e 22 itens de pedido (6 avisos de qualidade no log)` e `Inicialização concluída.`
+  - stdout é exatamente, nesta ordem: `Modo dos provedores: fake`, `Chave do Gemini: não exigida no modo fake`, `Rastreamento (Langfuse): desligado`, `Dados: 6 arquivos CSV e o PDF de políticas encontrados`, `Relógio: 31/10/2026 10:00 (REFERENCE_DATE)`, `Dados carregados: 65 produtos, 9 categorias, 25 promoções, 50 clientes, 20 pedidos e 22 itens de pedido (6 avisos de qualidade no log)` e `Inicialização concluída.`
   - a execução termina em até 5 segundos
-- notes: vale para o F02 isolado. Na partida integrada, as linhas do manual e dos índices de políticas e de produtos (F03 e F06) entram entre `Dados carregados` e `Inicialização concluída.`, 9 linhas no total; o teste em vigor é `test_check_succeeds_in_fake_mode`, em `tests/unit/test_cli_check.py` (`DEVLOG.md` §1.57)
+- notes: vale para o F02 isolado. Na partida integrada, as linhas do manual e dos índices de políticas e de produtos (F03 e F06) entram entre `Dados carregados` e `Inicialização concluída.`, 10 linhas no total (com a do rastreamento, registrada pelo F01 com o F16); o teste em vigor é `test_check_succeeds_in_fake_mode`, em `tests/unit/test_cli_check.py` (`DEVLOG.md` §1.57)
 
 #### `CLI-DATA-02` — relatório de qualidade na partida
 - given: (default)

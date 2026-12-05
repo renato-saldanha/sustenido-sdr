@@ -10,11 +10,12 @@ import threading
 import time
 from typing import Any
 
+import httpx
 import pytest
 from opentelemetry.sdk.trace.export.in_memory_span_exporter import InMemorySpanExporter
 from opentelemetry.trace import format_span_id, format_trace_id
 
-from sustenido_sdr.providers import FakeChatModel
+from sustenido_sdr.providers import FakeChatModel, build_chat_model
 from sustenido_sdr.tracing import SESSION_HASH_LENGTH, TURN_TRACE_NAME, session_hash
 from tests.conftest import (
     LANGFUSE_PUBLIC_SENTINEL,
@@ -30,6 +31,7 @@ from tests.unit.tracing.conftest import (
     all_span_text,
     make_reply,
     spans_of,
+    tracing_settings,
 )
 
 PHONE = "(67) 99789-0123"
@@ -190,6 +192,31 @@ def test_model_error_is_sanitized(tracer_kit: TracerKit) -> None:
     assert "99789" not in text
     for key in (SENTINEL_KEY, LANGFUSE_PUBLIC_SENTINEL, LANGFUSE_SECRET_SENTINEL):
         assert not leaks_secret(key, text)
+
+
+@pytest.mark.filterwarnings("ignore:Model .* uses fixed sampling defaults:UserWarning")
+def test_the_real_gemini_model_puts_no_key_in_the_spans(
+    tracer_kit: TracerKit, network_attempts: list[tuple[object, ...]]
+) -> None:
+    """The doubles of the other tests hold no key, so their scan cannot fail. The real chat model,
+    built by `build_chat_model` with the sentinel keys and the tracer's callbacks, holds the Gemini
+    key; its call is refused at the socket, and no key reaches any field of the spans (Regra 14)."""
+    settings = tracing_settings()
+    exporter = InMemorySpanExporter()
+    tracer = tracer_kit.build(exporter, settings=settings)
+    model = build_chat_model(settings, 0.2, tracer.callbacks)
+    model.max_retries = 0  # type: ignore[attr-defined]  # one refused attempt is enough
+    with tracer.turn("sessao-1234"), pytest.raises(httpx.ConnectError):
+        model.invoke(f"oi, meu telefone é {PHONE}")
+    tracer.shutdown()
+
+    assert network_attempts
+    (generation,) = _generations(exporter)
+    assert generation.attributes[f"{OBSERVATION}.status_message"] == "ConnectError"
+    text = all_span_text(exporter)
+    for key in (SENTINEL_KEY, LANGFUSE_PUBLIC_SENTINEL, LANGFUSE_SECRET_SENTINEL):
+        assert not leaks_secret(key, text)
+    assert "99789" not in text
 
 
 class _Collector(logging.Handler):

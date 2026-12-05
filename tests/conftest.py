@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import logging
 import os
 import shutil
 import socket
@@ -215,6 +216,27 @@ def isolated_env(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> Path:
         monkeypatch.delenv(name, raising=False)
     monkeypatch.chdir(tmp_path)
     return tmp_path
+
+
+@pytest.fixture(autouse=True)
+def restored_root_logger() -> Iterator[None]:
+    """Undo, after each test, what `configure_logging` did to the root logger.
+
+    `check` and `chat` run in-process call it: the root logger stays at their level, with the
+    application's handler on a stream that pytest closes after the test. The next test then
+    captured records it never asked for (`Logging error ... details suppressed`). Only the
+    application's handlers go: pytest's own capture handlers are left alone.
+    """
+    root = logging.getLogger()
+    level = root.level
+    yield
+    app_logging = sys.modules.get("sustenido_sdr.logging")
+    if app_logging is not None:
+        for handler in list(root.handlers):
+            if getattr(handler, app_logging._HANDLER_MARK, False):
+                root.removeHandler(handler)
+                handler.close()
+    root.setLevel(level)
 
 
 @pytest.fixture
