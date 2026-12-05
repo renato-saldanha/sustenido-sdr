@@ -867,6 +867,15 @@ Formato de cada entrada:
   - **Sem mudança:** o contrato do F01 e as specs e contratos de F02, F03 e F06, que a etapa 1.80 já atualizou; o README, o CHECKLIST e o `CLAUDE.md`, que não listam as verificações do F01 nessa tabela.
 - **Commit:** "docs: inclui o rastreamento do F16 na tabela de arquivos da spec do F01 (etapa 1.82)".
 
+### 1.83 README: o que cada trace do Langfuse traz
+- **O que fiz:** no passo 6 do Quick start do README, acrescentei o que cada trace `chat-turn` traz: a mensagem do cliente mascarada como entrada, a resposta final como saída e os metadados do turno (`intents`, `sources`, `status`, `guard`, `model_calls` e `duration_ms`), com os valores possíveis de `sources` e `status` e exemplos de `guard`. A frase do hash da sessão passou a dizer que o comando só imprime o hash, sem ler nada do Langfuse, e que o valor é o ID da sessão no projeto.
+- **Por quê:** o dono perguntou se havia explicação de como obter as informações do Langfuse. O passo 6 explicava como ligar o rastreamento e achar a conversa pelo hash da sessão, mas os metadados do turno só estavam na spec do F16 (Suposição 7). É um acréscimo pequeno, que nenhuma fonte exige, feito a pedido do dono.
+- **Resultado / ajuste:** as chaves e os valores conferem com o código do rastreador (`tracing/langfuse_tracer.py`), com os enums `ReplyStatus`, `Source` e `GuardStatus` e com o teste `test_turn_has_input_output_metadata`. O README não diz em que tela do Langfuse filtrar por sessão, porque isso depende do painel do Langfuse, que não foi conferido.
+- **Documentos conferidos (Regra 24):**
+  - **Atualizados:** o README e este DEVLOG;
+  - **Sem mudança:** a spec, o plano e o contrato do F16, que já descrevem os metadados; a ADR-002 e o PRD, que pedem "os mesmos valores da linha de log" sem listar as chaves; o CHECKLIST, sem item aberto; o `CLAUDE.md`, que não descreve o trace por dentro.
+- **Commit:** "docs: descreve no README o que cada trace do Langfuse traz (etapa 1.83)".
+
 ---
 
 ## Decisões técnicas
