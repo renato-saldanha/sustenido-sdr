@@ -223,11 +223,19 @@ uv run sustenido-sdr chat --save conversa.md     # also write the transcript, re
 - create a free account and a project at [Langfuse Cloud](https://cloud.langfuse.com), in the EU region (the default host of `LANGFUSE_BASE_URL`), and create an API key pair in the project settings;
 - in the `.env`, paste the public key after `LANGFUSE_PUBLIC_KEY=` and the secret key after `LANGFUSE_SECRET_KEY=`. Set both or neither: one alone stops the start;
 - run `check` again: it now prints `Rastreamento (Langfuse): ligado`;
-- talk to Morgana and open the project's traces: one `chat-turn` trace per turn, with one generation per chat-model call (the router, the reply and any retry). Phones and e-mails arrive masked, and the session appears only as a hash: the first 16 hex characters of the SHA-256 of the session ID. To find your conversation, compute the hash of the ID the chat printed:
+- talk to Morgana and open the project's traces: one `chat-turn` trace per turn, with one generation per chat-model call (the router, the reply and any retry). Phones and e-mails arrive masked, and the session appears only as a hash: the first 16 hex characters of the SHA-256 of the session ID. To find your conversation, compute the hash of the ID the chat printed (the command only prints the hash; it reads nothing from Langfuse) and look for that value as the session ID in the project:
 
 ```bash
 uv run python -c "from sustenido_sdr.tracing import session_hash; print(session_hash('k3f9a2x7qm'))"   # 59b9b284d6dab1b6
 ```
+
+Each `chat-turn` trace has the customer's message, masked, as input and Morgana's final reply as output, plus the turn's metadata:
+
+- `intents`: the router's intents;
+- `sources`: where the reply's content came from (`data`, `policy`, `order`, `handoff` or `scope`);
+- `status`: `answered`, or `unavailable` when the model did not answer in time;
+- `guard`: the guardrail result, such as `approved` or `safe_text`;
+- `model_calls` and `duration_ms`: the turn's model calls and its duration.
 
 What goes to Langfuse, and what does not, is in [Technical decisions](#technical-decisions) and limitation 10.
 
