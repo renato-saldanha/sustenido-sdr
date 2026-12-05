@@ -844,6 +844,20 @@ Formato de cada entrada:
   - **Sem mudança:** o PRD e a spec do F16, que não descrevem os testes por dentro; o CHECKLIST, sem item aberto; o `CLAUDE.md`, que não cita contagem de testes sem LLM.
 - **Commit:** "fix(testes): isola o logger raiz e o envio do Langfuse entre testes (etapa 1.80)", "test(F16): passa o modelo real do Gemini com chave sentinela pelo rastreamento (etapa 1.80)" e "docs: acrescenta a linha do rastreamento às specs de F01, F02, F03 e F06 (etapa 1.80)".
 
+### 1.81 Regras do `.claude/` com o F16 e suposições da spec do F16 aceitas
+- **O que fiz:**
+  - **regras do `.claude/`:** atualizei pelo rascunho e pelo `render` as duas propostas da spec do F16 §2. Em `core.md`, o PRD passou a F01 a F16, a stack ganhou o rastreamento opcional com Langfuse, a estrutura ganhou o subpacote `tracing` e `docs/` passou a citar a ADR-002. Em `arquitetura.md`, entrou a camada do rastreamento (F16, opcional), e a direção das dependências ganhou o F16. No mesmo `render`, os oito agentes do `.claude/agents/` ganharam o campo `effort` (`high` em sete e `medium` no revisor de documentação), por decisão do dono. O `.claude/` fica fora do git;
+  - **suposições da spec do F16:** o dono aceitou em 04-12-2026 as Suposições 6 (nome `chat-turn` da observação do turno) e 14 a 17 (como o contrato confere a chave pública, chaves sentinela sem janela em comum, campos varridos com o escopo de instrumentação e `langfuse==5.3.0` nas sondagens). A coluna de origem delas, na spec, passou de recomendação a decisão do dono.
+- **Por quê:** a spec do F16 §2 deixava `core.md` e `arquitetura.md` como proposta, e as etapas 1.75 a 1.80 as registraram como pendentes com o dono. As cinco suposições eram recomendações sem fonte, que ficavam como proposta até ele revisar. O `render` não escrevia nada sem o `effort` nos agentes, e o dono escolheu os valores de referência do kit.
+- **Resultado / ajuste:**
+  - o ensaio do `render`, antes de qualquer edição, só reprovou pela falta do `effort` nos oito agentes. Com o campo, o ensaio passou e o `render` regenerou 10 arquivos (os oito agentes, `core.md` e `arquitetura.md`); os outros nove saíram iguais. O `verify` deu 19 arquivos, 0 erro e 3 avisos;
+  - os avisos são os de sempre: dois falsos positivos de caminho relativo e o tamanho das regras sempre carregadas, que já passava do limite sugerido de 20480 bytes e foi de 21344 a 21652 com o F16 em `core.md`. O limite é só sugerido, e cortar texto dessas regras é decisão do dono;
+  - nenhuma linha de código mudou: o `chat-turn` e as varreduras das Suposições 14 a 16 já estavam no código e nos testes.
+- **Documentos conferidos (Regra 24):**
+  - **Atualizados:** a spec do F16 (as cinco suposições e a proposta do `.claude/`, agora feita), a ADR-002 §8 (linha do `core.md` e do `arquitetura.md`) e este DEVLOG. Fora do git, o guia de atualização das regras do `.claude/` registra a atualização e o novo tamanho;
+  - **Sem mudança:** o README, que não descreve as regras do `.claude/` além do resumo das regras invioláveis, que não mudaram; o CHECKLIST, sem item aberto; o `CLAUDE.md`, que já descreve o F16 e o `tracing` (etapa 1.78); o PRD, o plano e o contrato do F16, que não citam essas suposições como pendentes; as outras regras do `.claude/`, que saíram iguais no `render`.
+- **Commit:** "docs: registra as suposições do F16 aceitas pelo dono e as regras do .claude com o F16 (etapa 1.81)".
+
 ---
 
 ## Decisões técnicas

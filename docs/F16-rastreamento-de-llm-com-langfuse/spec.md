@@ -50,7 +50,7 @@ Valem a menor mudança possível, um teste que prove cada comportamento de segur
 - Documentação:
   - **README:** configuração opcional e limitações (os dados de nível 2 no Langfuse e o hash de cerca de 50 bits);
   - **`DEVLOG.md` e `CHECKLIST.md`:** a etapa e o item 9;
-  - **propostas para o `.claude/`:** `core.md` e `arquitetura.md`, pelo rascunho e pelo `render`.
+  - **propostas para o `.claude/`:** `core.md` e `arquitetura.md`, pelo rascunho e pelo `render` (feito em 04-12-2026, DEVLOG, etapa 1.81).
 
 **Excluded (owned by other features or out of the pilot, PRD §7):**
 - Trace de embeddings, da construção dos índices, do `check`, dos testes sem LLM e da avaliação `live`.
@@ -174,7 +174,7 @@ graph TD
 | 3 | Quem abre o trace | O `chat` (F13), com os números do turno na `AgentReply` | Dono (entrevista) |
 | 4 | Como o handler chega às chamadas | Parâmetro `callbacks` explícito | Dono (entrevista) |
 | 5 | Uma chave só, no modo `fake` | Também encerra com código 1 | Dono (entrevista) |
-| 6 | Nome da observação do turno | `chat-turn`. As gerações levam o nome que o handler do SDK dá (a classe do modelo de chat) | Recomendação, sem fonte; identificador em inglês (CLAUDE.md) |
+| 6 | Nome da observação do turno | `chat-turn`. As gerações levam o nome que o handler do SDK dá (a classe do modelo de chat) | Dono (04-12-2026), sobre recomendação sem fonte; identificador em inglês (CLAUDE.md) |
 | 7 | Chaves dos metadados | `intents` (lista), `sources` (lista), `status`, `guard`, `model_calls`, `duration_ms`. São os valores da linha de log, que traz as listas unidas por vírgula ou `-` | PRD §6 F16 ("os mesmos valores da linha de log") |
 | 8 | Entrada do trace | `AgentReply.customer_text`, posta no fim do turno. A linha digitada nunca é posta no trace | PRD §6 F16 ("telefone já mascarado (F04)"); Regra 10 |
 | 9 | Turno que levanta exceção | Observação com nível `ERROR`, mensagem = tipo da exceção, sem entrada nem saída. A exceção segue para o `chat` como hoje | Decisão "Exceção dentro do turno" |
@@ -182,10 +182,10 @@ graph TD
 | 11 | Variáveis do SDK fora do PRD | O cliente recebe as chaves e o endereço explícitos, com `debug=False`. As outras variáveis `LANGFUSE_*` do SDK (amostragem, ambiente) não são tratadas | Mínimo que cumpre a fonte |
 | 12 | Superfícies do contrato | `## CLI` (o `check` e o `chat`, no mesmo processo ou em subprocesso, com o que é enviado capturado em memória), `## Repository` (o `.env.example` e o isolamento dos testes) e `## Manual` (o critério com chaves reais). Não há `## Service`, porque o F16 não tem consumidor fora dele | Template do contrato |
 | 13 | "Enviado capturado em memória" | O rastreador aceita, como mecanismo de teste do F16, um exportador de spans no lugar do exportador de rede, a função de máscara e o tamanho do lote (`flush_at`, 1 para enviar cada span assim que termina). O exportador recebe o lote depois do gancho de máscara, ou seja, exatamente o que seria enviado | PRD §9 F16 |
-| 14 | Como o contrato confere a chave pública | O atributo `public_key` do escopo de instrumentação de cada span capturado é igual à pública sentinela, e a varredura por janelas, com esse único atributo retirado, não a encontra em nenhum outro campo | Recomendação, sem revisão do dono (ausente nesta geração); PRD §9 F16 revisto |
-| 15 | Chaves sentinela sem janela em comum | As três chaves sentinela não têm nenhuma janela em comum, no tamanho da varredura (`SECRET_WINDOW`, 6 caracteres), porque a pública aparece no que é enviado e uma janela compartilhada faria a do Gemini ou a secreta parecer vazada | Recomendação, sem revisão do dono; valor esperado calculado a partir da decisão 11 |
-| 16 | Campos varridos nos spans capturados | Nome, atributos, status, eventos, recurso e escopo de instrumentação (nome, versão e atributos). O escopo entra também nas varreduras da sessão (`CLI-SESSION-01`) e da máscara (`CLI-MASK-01`) | Recomendação, sem revisão do dono; ADR-002, decisão 11 (o escopo viaja no corpo OTLP) |
-| 17 | Versão do SDK nas sondagens | `langfuse==5.3.0`, o piso de `langfuse>=5.3,<6` (Suposição 2), num ambiente descartável do `uv` | Recomendação, sem revisão do dono |
+| 14 | Como o contrato confere a chave pública | O atributo `public_key` do escopo de instrumentação de cada span capturado é igual à pública sentinela, e a varredura por janelas, com esse único atributo retirado, não a encontra em nenhum outro campo | Dono (04-12-2026), sobre recomendação; PRD §9 F16 revisto |
+| 15 | Chaves sentinela sem janela em comum | As três chaves sentinela não têm nenhuma janela em comum, no tamanho da varredura (`SECRET_WINDOW`, 6 caracteres), porque a pública aparece no que é enviado e uma janela compartilhada faria a do Gemini ou a secreta parecer vazada | Dono (04-12-2026), sobre recomendação; valor esperado calculado a partir da decisão 11 |
+| 16 | Campos varridos nos spans capturados | Nome, atributos, status, eventos, recurso e escopo de instrumentação (nome, versão e atributos). O escopo entra também nas varreduras da sessão (`CLI-SESSION-01`) e da máscara (`CLI-MASK-01`) | Dono (04-12-2026), sobre recomendação; ADR-002, decisão 11 (o escopo viaja no corpo OTLP) |
+| 17 | Versão do SDK nas sondagens | `langfuse==5.3.0`, o piso de `langfuse>=5.3,<6` (Suposição 2), num ambiente descartável do `uv` | Dono (04-12-2026), sobre recomendação |
 
 ### Divergências encontradas
 
