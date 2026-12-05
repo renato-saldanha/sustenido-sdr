@@ -181,6 +181,19 @@ def _reset_sdk_state() -> None:
     LangfuseResourceManager._instances.clear()
 
 
+def _stop_exporters(tracer: object) -> None:
+    """End the retries of a send the network refused.
+
+    The tracer's shutdown waits a bounded time, by design, and leaves the SDK's thread retrying in
+    the background. In the test process that thread outlives the test, and the next test of the
+    worker that watches the network saw its connections to Langfuse. Shutting the exporter down
+    ends the retries at once.
+    """
+    provider = tracer._client._resources.tracer_provider  # type: ignore[attr-defined]
+    for processor in provider._active_span_processor._span_processors:
+        processor._batch_processor._exporter.shutdown()
+
+
 @pytest.fixture
 def tracer_kit() -> Iterator[TracerKit]:
     _reset_sdk_state()
@@ -199,6 +212,7 @@ def tracer_kit() -> Iterator[TracerKit]:
             exporter.release.set()
     for tracer in kit.created:
         tracer.shutdown(timeout=2)  # type: ignore[attr-defined]
+        _stop_exporters(tracer)
     _reset_sdk_state()
     for name, (level, propagate, handlers) in saved.items():
         logger = logging.getLogger(name)
