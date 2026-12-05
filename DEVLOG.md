@@ -822,6 +822,28 @@ Formato de cada entrada:
   - **Sem mudança:** o `.env.example`, que já lista as três variáveis; o CHECKLIST, cujo item 9 já está marcado; o `CLAUDE.md`, atualizado na etapa 1.78.
 - **Commit:** "docs: acrescenta ao README o passo opcional do Langfuse (etapa 1.79)".
 
+### 1.80 Achados 3 a 6 da revisão da onda 6
+- **O que fiz:** o dono pediu para fazer os achados que tinham ficado com ele ("pode fazer os 3"):
+  - **achado 6, handler de log que vazava entre testes:** um fixture autouse em `tests/conftest.py`, `restored_root_logger`, tira os handlers da aplicação do logger raiz e devolve o nível dele depois de cada teste. Os handlers do pytest ficam;
+  - **achado 3, modelo real do Gemini pelo rastreamento:** o teste `test_the_real_gemini_model_puts_no_key_in_the_spans`, em `tests/unit/tracing/test_tracer.py`, monta o `ChatGoogleGenerativeAI` real com `build_chat_model`, a chave sentinela e os callbacks do rastreador. A rede recusa a chamada, e o teste confere que nenhuma das três chaves chega a um campo dos spans;
+  - **achado 4, specs e contratos sem a linha do rastreamento:** a saída do `check` nas specs de F01, F02, F03 e F06 ganhou a linha `Rastreamento (Langfuse): desligado`. A lista exata dos contratos de F01 e F02 também, e a partida integrada passou de 9 para 10 linhas. As "cinco verificações do F01" dos contratos de F03 e F06 viraram seis. Os relatórios de avaliação ficam como estão, porque são registros datados;
+  - **achado 5, ID de sessão na mensagem do `bf57eb8`:** a sessão já não existe. Ela estava no `.history/` do worktree do F16, apagado depois do merge, e nenhum arquivo versionado traz o ID. `chat --session jffa65dg8j` sai com o código 2 e não cria arquivo (Regra 15). O histórico não foi reescrito;
+  - **falha achada na validação, a thread de envio do Langfuse:** a limpeza do `tracer_kit` (`tests/unit/tracing/conftest.py`) passou a encerrar o exportador de cada rastreador de teste.
+- **Por quê:**
+  - achado 6: o `chat` e o `check` rodados no mesmo processo chamam o `configure_logging`, que deixa o logger raiz em INFO, com o handler da aplicação num fluxo que o pytest fecha no fim do teste. O teste seguinte capturava registros que não pediu: o `test_the_turn_log_has_the_shape_and_never_the_text` achava 2 linhas em vez de 1;
+  - achado 3: a varredura da chave do Gemini rodava sobre dublês, que não guardam chave, e por isso não podia falhar. É um acréscimo além do critério do PRD §9 F16, que o dono decidiu fazer;
+  - achado 4: o F16 mudou a saída do `check`, e a spec e o contrato mudam no mesmo ciclo do comportamento (Regra 24, `documentacao.md`);
+  - a thread de envio: na validação, a suíte sem a chave falhou em 2 de 3 rodadas no `test_langsmith_env_makes_no_connection_with_the_real_start`, com tentativas de conexão a `cloud.langfuse.com`. Com o fixture de rede instrumentado, todas vinham da thread `OtelBatchSpanRecordProcessor` deixada pelo `test_exit_without_network_within_ten_seconds`. O `shutdown` do rastreador tem prazo, por projeto, e a thread seguia reenviando enquanto os testes seguintes rodavam no mesmo processo. A falha era anterior a esta etapa: o teste novo mudou a distribuição da suíte paralela e juntou os dois no mesmo processo. É pequena e entra no escopo pela Regra 19.
+- **Resultado / ajuste:**
+  - achado 6: antes do fixture, a combinação de arquivos do revisor (`test_cli_check`, `test_startup`, `test_config`, `test_providers`, `test_logging`, `test_cli_chat`, `agent/test_turn` e `eval/test_runner`, com `-n 0`) falhou no `test_turn`. Depois, deu `255 passed`, sem nenhuma linha `Logging error`;
+  - achado 3: o teste passa, porque o comportamento já existia. No controle negativo (Regra 26), com a máscara desligada e a chave nos metadados do modelo, ele reprova na varredura das chaves. Só com a máscara desligada, a varredura das chaves passa e ele reprova apenas no telefone: o modelo real, sozinho, não põe chave nos spans. O aviso da biblioteca de que o `gemini-3.5-flash-lite` ignora a temperatura é filtrado só nesse teste;
+  - a thread de envio: numa sondagem com a rede bloqueada, as tentativas de conexão continuaram depois do `shutdown` (de 2 para 6 entre 1 s e 5 s). Encerrando o exportador, pararam na hora. Um teste unitário determinístico exigiria esperar, e as regras de teste proíbem `sleep`, então a prova é a sondagem e as rodadas da suíte. Depois da correção, o teste do LangSmith não falhou mais;
+  - `make check` verde: ruff limpo, 302 arquivos formatados, 1892 passed na passada paralela e 17 na de tempo. Sem a `GOOGLE_API_KEY`, 1908 passed e 1 skipped, e o README passou a 1909 testes sem LLM. Algumas rodadas no meio passaram do tempo, e três testes `timing` falharam com a máquina carregada por processos de fora do projeto (num deles, um subprocesso morreu com `OpenBLAS error: Memory allocation still failed`); com a máquina livre, tudo passou.
+- **Documentos conferidos (Regra 24):**
+  - **Atualizados:** as specs e os contratos de F01, F02, F03 e F06, o README (contagem de testes) e este DEVLOG;
+  - **Sem mudança:** o PRD e a spec do F16, que não descrevem os testes por dentro; o CHECKLIST, sem item aberto; o `CLAUDE.md`, que não cita contagem de testes sem LLM.
+- **Commit:** "fix(testes): isola o logger raiz e o envio do Langfuse entre testes (etapa 1.80)", "test(F16): passa o modelo real do Gemini com chave sentinela pelo rastreamento (etapa 1.80)" e "docs: acrescenta a linha do rastreamento às specs de F01, F02, F03 e F06 (etapa 1.80)".
+
 ---
 
 ## Decisões técnicas

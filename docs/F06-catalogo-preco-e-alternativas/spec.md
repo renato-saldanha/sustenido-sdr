@@ -251,6 +251,7 @@ A verificação `Índice de produtos` (orçamento de 2 s) roda depois das do F03
 ```text
 Modo dos provedores: fake
 Chave do Gemini: não exigida no modo fake
+Rastreamento (Langfuse): desligado
 Dados: 6 arquivos CSV e o PDF de políticas encontrados
 Relógio: 31/10/2026 10:00 (REFERENCE_DATE)
 Dados carregados: 65 produtos, 9 categorias, 25 promoções, 50 clientes, 20 pedidos e 22 itens de pedido (6 avisos de qualidade no log)
@@ -260,7 +261,7 @@ Manual de políticas: 25 trechos e 4 tabelas conferidas
 Inicialização concluída.
 ```
 
-O stderr continua só com as 6 linhas WARNING do relatório de qualidade do F02: a verificação do F06 só registra em DEBUG quando passa. No modo `fake`, o `check` inteiro continua em até 5 s.
+A linha `Rastreamento (Langfuse)` é registrada pelo F01 e entrou com o F16 (onda 6, ADR-002), logo depois da linha da chave. O stderr continua só com as 6 linhas WARNING do relatório de qualidade do F02: a verificação do F06 só registra em DEBUG quando passa. No modo `fake`, o `check` inteiro continua em até 5 s.
 
 ### Error Handling
 

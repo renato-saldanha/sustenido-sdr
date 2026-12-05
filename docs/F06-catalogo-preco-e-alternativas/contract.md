@@ -23,7 +23,7 @@ execution until it is restored.
 - ambiente padrão dos itens: sem `GOOGLE_API_KEY`, sem leitura de `.env` e com `LLM_MODE=fake`
 - "o serviço de catálogo padrão" é o serviço de catálogo construído sobre o armazém do F02 carregado da cópia de `data/` e sobre um índice de produtos montado, a partir dos 65 produtos desse armazém, com o dublê de embeddings por palavras-chave; os dois podem ser montados uma vez e reaproveitados pelos itens que não alteram a cópia
 - cada requisição é montada diretamente no item, com a mensagem do cliente (texto sintético, sem telefone) e, quando o item diz, o produto citado, a categoria e o preço máximo (este em `Decimal`); o roteador não participa dos itens, e o mapeamento das entidades dele para a requisição é do consumidor
-- nos itens `SVC-STARTUP-*`: `REFERENCE_DATE=2026-10-31` e `DATA_DIR` apontando para a cópia; o registro de verificações de partida começa só com as cinco verificações do F01, isolado entre itens; o armazém do processo começa sem cache; a verificação do índice de produtos aceita por parâmetro a fábrica de embeddings (mecanismo entregue pelo F06); sem parâmetro, vale a fábrica do F01
+- nos itens `SVC-STARTUP-*`: `REFERENCE_DATE=2026-10-31` e `DATA_DIR` apontando para a cópia; o registro de verificações de partida começa só com as verificações do F01 (seis desde o F16, que acrescentou a do rastreamento), isolado entre itens; o armazém do processo começa sem cache; a verificação do índice de produtos aceita por parâmetro a fábrica de embeddings (mecanismo entregue pelo F06); sem parâmetro, vale a fábrica do F01
 - chave sentinela: o texto sintético `TEST-SENTINEL-KEY-0123456789abcdefXYZ`, nunca uma chave real (SVC-STARTUP-02)
 - log da aplicação capturado em nível DEBUG em SVC-STARTUP-02
 

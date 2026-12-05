@@ -230,6 +230,7 @@ As verificações do F03 rodam depois das do F01. Saída de sucesso no modo `fak
 ```text
 Modo dos provedores: fake
 Chave do Gemini: não exigida no modo fake
+Rastreamento (Langfuse): desligado
 Dados: 6 arquivos CSV e o PDF de políticas encontrados
 Relógio: 31/10/2026 10:00 (REFERENCE_DATE)
 Manual de políticas: 25 trechos e 4 tabelas conferidas
@@ -237,7 +238,7 @@ Manual de políticas: 25 trechos e 4 tabelas conferidas
 Inicialização concluída.
 ```
 
-Verificações registradas por outras funcionalidades da mesma onda (F02) entram na ordem em que a raiz de composição as registra; as linhas do F03 ficam sempre depois da linha do relógio e antes da conclusão.
+A linha `Rastreamento (Langfuse)` é registrada pelo F01 e entrou com o F16 (onda 6, ADR-002), logo depois da linha da chave. Verificações registradas por outras funcionalidades da mesma onda (F02) entram na ordem em que a raiz de composição as registra; as linhas do F03 ficam sempre depois da linha do relógio e antes da conclusão.
 
 ### Ordem das conferências do manual
 
