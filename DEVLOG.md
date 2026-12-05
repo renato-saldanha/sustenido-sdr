@@ -858,6 +858,15 @@ Formato de cada entrada:
   - **Sem mudança:** o README, que não descreve as regras do `.claude/` além do resumo das regras invioláveis, que não mudaram; o CHECKLIST, sem item aberto; o `CLAUDE.md`, que já descreve o F16 e o `tracing` (etapa 1.78); o PRD, o plano e o contrato do F16, que não citam essas suposições como pendentes; as outras regras do `.claude/`, que saíram iguais no `render`.
 - **Commit:** "docs: registra as suposições do F16 aceitas pelo dono e as regras do .claude com o F16 (etapa 1.81)".
 
+### 1.82 Revisão da PR #55: tabela de arquivos da spec do F01
+- **O que fiz:** na tabela de arquivos da spec do F01, a linha do `startup.py` passou a listar também a verificação do rastreamento do F16 entre as do F01: modo, chave definida, rastreamento, arquivos de dados, chave aceita e relógio.
+- **Por quê:** o `revisor-de-pr` aprovou a PR #55 (etapa 1.80) com duas sugestões, e o dono decidiu corrigir esta. A tabela ainda listava as cinco verificações de antes do F16, o que contradizia a §5 da mesma spec, que a etapa 1.80 atualizou com a verificação nova e a ordem delas. A outra sugestão fica como está, também por decisão do dono: a limpeza dos testes de rastreamento depende de atributos privados do SDK e, se o SDK mudar de versão, falha com erro visível, sem passar em silêncio.
+- **Resultado / ajuste:** a tabela bate com a §5 e com a ordem de registro do `startup.py`. A PR #55 e a PR #56 (etapa 1.81) foram mergeadas pelo dono em 04-12-2026, antes desta correção, que por isso vai numa PR própria.
+- **Documentos conferidos (Regra 24):**
+  - **Atualizados:** a spec do F01 e este DEVLOG;
+  - **Sem mudança:** o contrato do F01 e as specs e contratos de F02, F03 e F06, que a etapa 1.80 já atualizou; o README, o CHECKLIST e o `CLAUDE.md`, que não listam as verificações do F01 nessa tabela.
+- **Commit:** "docs: inclui o rastreamento do F16 na tabela de arquivos da spec do F01 (etapa 1.82)".
+
 ---
 
 ## Decisões técnicas
