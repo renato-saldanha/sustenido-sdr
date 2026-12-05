@@ -115,6 +115,7 @@ O item sai do PRD §7 e vira o F16 no §6. O PRD e o `prd_progress.json` são re
 | Spec, plano e contrato do F16 | Feito em 03-12-2026 (`docs/F16-rastreamento-de-llm-com-langfuse/`, DEVLOG, etapa 1.68) | — |
 | `README.md` | Feito em 04-12-2026, na integração da onda 6 (DEVLOG, etapa 1.75); passo opcional no Quick start na etapa 1.79 | Stack, configuração e limitações: dados de nível 2 no Langfuse e a retenção do plano. O hash da sessão vem de um ID de cerca de 50 bits, que pode ser descoberto por força bruta fora da máquina; o ID só vale na máquina que tem o `.history/`. |
 | `CLAUDE.md` | Feito em 04-12-2026, com a permissão do dono (DEVLOG, etapa 1.78) | Stack decidida e estado do projeto. |
+| `.claude/rules/core.md` e `arquitetura.md` | Feito em 04-12-2026 pelo rascunho e pelo `render` (DEVLOG, etapa 1.81) | Stack, estrutura com `tracing` e a camada do rastreamento. |
 | `DEVLOG.md` e `CHECKLIST.md` | Atualizados nesta entrega | Etapas 1.66 a 1.68 e item 9. |
 | `docs/PRD.md` (§5, §6 F16 e §9 F16), decisões 11 e 12 | Feito em 03-12-2026 (DEVLOG, etapa 1.69) | — |
 | `regras-inviolaveis.md` (Regra 14), decisão 11 | Feito em 03-12-2026 pelo rascunho e pelo `render` (DEVLOG, etapa 1.69) | — |
