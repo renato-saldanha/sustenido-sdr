@@ -81,6 +81,11 @@ Padrão de cada item:
   - **Origem:** decisão do dono (07-12-2026). É um acréscimo: nenhuma fonte exige CI.
   - **Situação (07-12-2026):** workflow `.github/workflows/ci.yml`, badge e linha no README feitos na branch `ci/github-actions` (etapa 1.84 do DEVLOG), e o workflow passou no runner na PR #60; falta o merge da PR e a execução verde na `main`.
 
+- [ ] **11. GIF da demo no README**
+  - **Critério:** um GIF de uma conversa real com a CLI e o Gemini, gravado na nuvem (nada roda no PC do dono), com os valores conferidos contra os dados, no topo do README, e o modo de gravar de novo documentado.
+  - **Origem:** decisão do dono (07-12-2026), no lugar da demo ao vivo descartada na etapa 1.62. É um acréscimo: nenhuma fonte exige demo.
+  - **Situação (07-12-2026):** fita `scripts/demo.tape`, workflow `.github/workflows/demo.yml` e `docs/demo.gif` (gravação 47906645324, com os valores conferidos nos CSVs) feitos na branch `feat/demo-gif` (etapa 1.87 do DEVLOG); falta o merge da PR, depois das PRs #60, #61 e #62.
+
 ---
 
 ## Antes da entrega
