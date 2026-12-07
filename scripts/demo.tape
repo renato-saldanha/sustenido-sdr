@@ -3,6 +3,8 @@
 # it needs GOOGLE_API_KEY, LLM_MODE=gemini and REFERENCE_DATE, which the workflow sets.
 # The chat saves the transcript to demo-transcript.md, so the values can be checked
 # against the data before the GIF is committed. Fictitious data only (Regra 29).
+# To record again on a branch, push a change to this file or to the workflow: GitHub runs the
+# workflow by hand only once it is on main, and a run that failed at startup cannot be rerun.
 
 Output docs/demo.gif
 
