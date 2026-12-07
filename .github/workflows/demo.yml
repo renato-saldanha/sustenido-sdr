@@ -1,0 +1,62 @@
+# Records docs/demo.gif from scripts/demo.tape: the real chat CLI talking to Gemini, in VHS.
+# Runs by hand (Actions tab, "Run workflow") or on a push that changes the tape or this file
+# on a branch other than main. It never commits: it uploads the GIF and the chat's transcript
+# as an artifact, and the GIF enters the repository through a pull request, after its values
+# are checked against the data.
+#
+# Red zone (Regras 14 and 28): GOOGLE_API_KEY comes from a repository secret and is only read
+# by the chat process; nothing here prints it, and the CLI never shows it. Secrets are not
+# passed to workflows from forks. Langfuse stays off (no LANGFUSE_* keys are set).
+name: Demo GIF
+
+on:
+  workflow_dispatch:
+  push:
+    branches-ignore: [main]
+    paths:
+      - scripts/demo.tape
+      - .github/workflows/demo.yml
+
+permissions:
+  contents: read
+
+concurrency:
+  group: demo-gif
+  cancel-in-progress: false
+
+jobs:
+  record:
+    name: Record the demo GIF
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      GOOGLE_API_KEY: ${{ secrets.GOOGLE_API_KEY }}
+      LLM_MODE: gemini
+      # A Monday at 10:00 in Campo Grande, so the store is open and the replies are stable.
+      REFERENCE_DATE: "2026-12-07T10:00"
+    steps:
+      - name: Require the GOOGLE_API_KEY secret
+        run: |
+          if [ -z "$GOOGLE_API_KEY" ]; then
+            echo "::error::Set the GOOGLE_API_KEY repository secret (Settings > Secrets and variables > Actions)."
+            exit 1
+          fi
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10.4.2
+        with:
+          python-version: "3.11"
+      - name: Install the locked dependencies
+        run: uv sync --locked
+      - name: Install an emoji font
+        run: sudo apt-get update -q && sudo apt-get install -y -q fonts-noto-color-emoji
+      - uses: charmbracelet/vhs-action@v3
+        with:
+          path: scripts/demo.tape
+      - uses: actions/upload-artifact@v7
+        with:
+          name: demo-gif
+          path: |
+            docs/demo.gif
+            demo-transcript.md
+          if-no-files-found: error
+          retention-days: 7
