@@ -7,8 +7,9 @@ only frames it (F13 spec §5).
 
 Red zone adjacent (Regras 10 and 15): the session is resumed only by the ID that the agent validates
 (an ID it refuses creates no file), and nothing here decides what is safe to show. While the chat
-runs, the (masked) log goes to `CHAT_LOG_FILE`, outside the history folder, so the terminal shows
-only the conversation and the error messages (F13 spec §3, decision revised on 10-11-2026).
+runs, the (masked) log goes to `CHAT_LOG_FILE`, outside the history folder, and so do Python
+warnings, so the terminal shows only the conversation and the error messages (F13 spec §3,
+decision revised on 10-11-2026).
 
 Optional tracing (F16, ADR-002, red zone): with `Settings.tracing_enabled` the chat builds a tracer,
 hands its handlers to the agent, wraps each turn in a trace and sends what is pending when it
@@ -247,6 +248,9 @@ def run(
         # A path that cannot be opened is a setting problem, told like the others (F13 spec §5).
         return _fail(INVALID_VARIABLE_MESSAGE.format(name=LOG_FILE_VARIABLE))
     configure_logging(settings, stream=log_file)
+    # Python warnings go to the same masked log, not to the terminal: the Gemini SDK warns on every
+    # call that the default model ignores the temperature (F13 spec §3, row "Log"; Regra 14).
+    logging.captureWarnings(True)
     _turn_langsmith_off()
     tracer = _start_tracer(settings, tracer_factory)
     try:
@@ -262,6 +266,7 @@ def run(
         if tracer is not None:
             tracer.shutdown()
         # Back to stderr before closing, so no later line is written to a closed file.
+        logging.captureWarnings(False)
         configure_logging(settings)
         log_file.close()
 
