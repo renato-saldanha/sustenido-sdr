@@ -75,6 +75,11 @@ Padrão de cada item:
   - **Situação (04-12-2026):**
     - feito: ADR-002 escrita, PRD e `prd_progress.json` regenerados (etapa 1.66 do DEVLOG), as quatro regras atualizadas (etapa 1.67), spec, plano e contrato do F16 (etapa 1.68), PRD, ADR-002 e Regra 14 revistos depois das sondagens (etapa 1.69), spec, plano e contrato gerados de novo a partir do PRD revisto (etapa 1.70) e de novo a partir da versão da etapa 1.68, mudando só o que a revisão pede (etapa 1.72); a implementação com TDD e a avaliação contra o contrato da etapa 1.72, com 29 PASS e 1 MANUAL, e o critério manual aceito pelo dono em 04-12-2026 com o projeto do Langfuse Cloud na região UE (etapa 1.73); o README e a integração da onda 6 (etapa 1.75); a revisão independente da PR da onda 6, aprovada com ressalvas, e a correção dos achados 1, 2 e 7 que o dono escolheu (etapa 1.76); e o merge da PR da onda 6 (#52) pelo dono em 04-12-2026, que fechou a issue #51 (etapa 1.77).
 
+- [ ] **10. CI no GitHub Actions**
+  - **Critério:** um workflow que roda o `make check` (sem os testes `live` e sem segredo) em toda PR e em todo push na `main`, verde na `main`, e o badge do CI no topo do README.
+  - **Origem:** decisão do dono (07-12-2026). É um acréscimo: nenhuma fonte exige CI.
+  - **Situação (07-12-2026):** workflow `.github/workflows/ci.yml`, badge e linha no README feitos na branch `ci/github-actions` (etapa 1.84 do DEVLOG), e o workflow passou no runner na PR #60; falta o merge da PR e a execução verde na `main`.
+
 ---
 
 ## Antes da entrega
