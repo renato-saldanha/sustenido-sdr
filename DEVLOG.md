@@ -923,7 +923,7 @@ Formato de cada entrada:
 - **O que fiz:** criei a fita `scripts/demo.tape` e o workflow `.github/workflows/demo.yml`. No GitHub Actions, o [VHS](https://github.com/charmbracelet/vhs) grava uma conversa real da CLI com o Gemini e sobe como artefato o GIF e a transcrição que o chat grava com `--save`.
   - A conversa tem 4 mensagens: o preço do Takamine GD20, uma pergunta de acompanhamento sem o nome do violão, cordas (acessório) e o status do pedido 7.
   - A partida (chave e índices) fica fora da gravação, e a espera de cada resposta é real.
-  - O workflow nunca faz commit, e o GIF entra pela PR depois de conferido. Ele roda com `LLM_MODE=gemini`, `REFERENCE_DATE=2026-12-07T10:00` (segunda-feira, loja aberta), o Langfuse desligado e a chave no segredo `GOOGLE_API_KEY` do repositório, que o dono criou.
+  - O workflow nunca faz commit, e o GIF entra pela PR depois de conferido. Ele roda com `LLM_MODE=gemini`, `REFERENCE_DATE=2026-12-07T10:00` (segunda-feira, loja aberta), o Langfuse desligado e a chave no segredo `GOOGLE_API_KEY` do repositório, que o dono criou. A chave fica só nos dois passos que a usam: o que confere se o segredo existe e o da gravação.
   - O GIF está em `docs/demo.gif`, no topo do README, com uma frase que diz como foi gravado. A seção de exemplos ganhou o bloco "Recording the demo GIF", e a árvore do projeto ganhou a fita, o GIF e o workflow.
 - **Por quê:** o dono pediu uma demo que não rode só no terminal. A demo ao vivo tinha sido descartada na etapa 1.62 por custo, e hoje o Hugging Face cobra também os Spaces Gradio, não só os Docker (só os estáticos seguem grátis). O Streamlit Community Cloud aparece como grátis em fontes de terceiros, mas exigiria uma interface web nova e dividiria a cota da chave entre os visitantes. O dono escolheu o GIF gravado na nuvem: sem hospedagem, sem custo, sem cota dividida e nada rodando no PC dele. É um acréscimo que nenhuma fonte pede.
 - **Resultado / ajuste:**
@@ -932,18 +932,23 @@ Formato de cada entrada:
     - A primeira foi um disparo manual numa branch, que o GitHub só aceita para workflow que já está na `main`.
     - A segunda caiu na interrupção do GitHub Actions de 07-12-2026, e uma execução que falhou na partida não pode ser reexecutada.
     - Por isso, o comentário do workflow, o README e a fita passaram a dizer como gravar de novo numa branch: com um push que muda a fita ou o workflow.
-  - **Gravação final** (execução 47906645324, `fbf27fa`, já com a correção da etapa 1.85): 50,8 s, 1269 quadros e 129 KB (a primeira, com os avisos, tinha 1,18 MB). Os quadros extraídos não têm aviso, e os acentos e o emoji saem certos. É também a prova de ponta a ponta da etapa 1.85 com o Gemini real.
+  - **Gravação final** (execução 47906645324, `fbf27fa`, já com a correção da etapa 1.85): 50,8 s, 1269 quadros e 129 KB (a primeira, com os avisos, tinha 1,18 MB). Os quadros extraídos não têm aviso, os acentos saem certos e o emoji da despedida ("Até mais! 🎶") aparece no último quadro. É também a prova de ponta a ponta da etapa 1.85 com o Gemini real.
   - **Valores conferidos nos CSVs** (`products.csv`, `promotions.csv` e `orders.csv`), com um script em pandas e `Decimal`:
     - o GD20 (produto 95) está `active` e tem estoque, então está disponível; a quantidade não aparece;
     - o preço é R$ 2.199,00, o PIX R$ 2.089,05 e o parcelamento 12x de R$ 183,25;
     - a promoção de 12% está inativa e não foi oferecida;
     - o pedido 7 está `delivered`, com previsão 17/02/2026, e só saiu o nível 1, com o pedido do telefone para os detalhes;
     - as cordas foram recusadas em 3 frases, sem loja parceira.
-  - **Custo (Regra 26):** a fita tem 4 mensagens fixas, e cada uma usa no máximo uma chamada do roteador e duas da redação, mais os embeddings da partida. As duas gravações que rodaram somam 8 mensagens de cliente.
+  - **Custo (Regra 26):** a fita tem 4 mensagens fixas. Cada uma usa até 2 chamadas do roteador (a segunda só com saída inválida), até 2 da redação (o rascunho e uma regeneração) e o embedding da pergunta quando há busca vetorial, e uma chamada que falha tem até 2 novas tentativas. Os embeddings da partida vêm por cima. As duas gravações que rodaram somam 8 mensagens de cliente.
+  - **Revisão da PR #63** (`revisor-de-pr`, contexto novo, Regra 23), com três ressalvas, todas corrigidas:
+    - **Zona vermelha (Regras 14 e 28):** a chave estava no `env:` do job, e com isso o checkout, o uv, o apt e o upload também a recebiam, ao contrário do que dizia o comentário do workflow. Agora ela está só nos dois passos que a usam, e o comentário diz isso.
+    - **Orçamento:** o README e esta etapa diziam "no máximo uma chamada do roteador e duas da redação", e o código permite mais: a nova chamada do roteador com saída inválida, o embedding da pergunta e as novas tentativas de `src/sustenido_sdr/agent/calls.py`. O texto agora conta tudo isso.
+    - **Emoji:** "o emoji sai certo" virou o que foi conferido, o emoji da despedida no último quadro.
+    - As sugestões que não violam regra nem critério ficam com o dono: fixar as actions por SHA, o `cancel-in-progress` nos pushes da `main` no `ci.yml`, a ordem do `finally` do chat (o rastreador fecha antes de os avisos voltarem ao stderr) e os avisos emitidos antes de o log ir para o arquivo.
 - **Documentos conferidos (Regra 24):**
   - **Atualizados:** o README, o CHECKLIST (item 11) e este DEVLOG (etapa, linha na tabela de decisões e erro da IA);
   - **Sem mudança:** `docs/`, porque nenhuma spec trata da demo, e o contrato do F14 conta só os 5 arquivos de `examples/`, por isso o GIF fica em `docs/`. O `CLAUDE.md` e as regras do `.claude/` também não mudam, porque não descrevem a demo. Fica como proposta ao dono citar o workflow da demo na seção "Comandos" do `CLAUDE.md`, que só muda com a permissão dele.
-- **Commits:** "feat: grava o GIF da demo com o VHS no GitHub Actions", "ci: explica no workflow da demo quando o disparo manual funciona", "docs: explica na fita da demo como gravar de novo numa branch" e "docs: põe no README o GIF da demo, gravado na nuvem (etapa 1.87)".
+- **Commits:** "feat: grava o GIF da demo com o VHS no GitHub Actions", "ci: explica no workflow da demo quando o disparo manual funciona", "docs: explica na fita da demo como gravar de novo numa branch" e "docs: põe no README o GIF da demo, gravado na nuvem (etapa 1.87)" e "ci: corrige as ressalvas da revisão da PR #63".
 
 ---
 
