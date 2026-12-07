@@ -963,15 +963,19 @@ Formato de cada entrada:
 - **Por quê:** as revisões das PRs #60, #61 e #63 deixaram as quatro sugestões com o dono, porque não violavam regra nem critério de aceite. Pela regra do `CLAUDE.md`, um achado assim vira limitação documentada, salvo decisão do dono, e o dono decidiu fazê-las. São acréscimos que nenhuma fonte pede. Os quatro merges seguidos mostraram o problema da concorrência na prática: as execuções do CI em `7a6fbb1`, `eec02f7` e `feacbcd` foram canceladas, e só a de `51a8ea4` terminou. Só trocar o `cancel-in-progress` por `false` não bastaria, porque o GitHub mantém uma única execução pendente por grupo e cancela a pendente quando chega outra. O `CLAUDE.md` só muda com a permissão do dono, que ela deu. As regras sem "desafio" completam a etapa 1.86.
 - **Resultado / ajuste:**
   - **TDD (Regra 21):** `test_a_warning_before_the_log_file_opens_also_goes_masked_to_it` falhou antes da correção (o arquivo de log não tinha o aviso), e `test_a_tracer_that_fails_to_shut_down_still_leaves_a_clean_exit` também (a `ShutdownError` escapava do `run`). `test_a_warning_held_at_a_start_that_fails_is_not_lost` já passava antes: ele só garante que a mudança não engole o aviso quando a partida falha.
-  - **Verificação:** os 86 testes de `test_cli_chat.py`, `test_cli_chat_subprocess.py` e `tests/unit/tracing/` passaram, e o `make check` deu `All checks passed!`, `302 files already formatted`, `1896 passed` na passada paralela e `17 passed` na de tempo (1.913 testes sem LLM, 3 a mais que antes).
+  - **Verificação:** os 86 testes de `test_cli_chat.py`, `test_cli_chat_subprocess.py` e `tests/unit/tracing/` passaram, e o `make check` deu `All checks passed!`, `302 files already formatted`, `1896 passed` na passada paralela e `17 passed` na de tempo (1.913 testes sem LLM, 3 a mais que antes; 1.914 depois da correção da revisão).
   - **Regras:** o `render` regerou só os 3 arquivos, com backup em `.claude/.init-claude-rules-backup-20261207T185045`. O `verify` deu 0 erro e 4 avisos: os 3 já registrados no `COMO-ATUALIZAR-REGRAS.md` (as regras sempre carregadas caíram de 21.652 para 21.640 bytes) e o do `.gitignore`, que é a decisão da etapa 1.7.
   - **Workflows na PR #64:** a mudança no `demo.yml` disparou uma gravação nova (execução 47938167438), que passou com as quatro actions baixadas pelos hashes fixados. No log, a chave aparece só nos dois passos que a usam, mascarada, e a transcrição repete os valores já conferidos nos CSVs: R$ 2.199,00, PIX R$ 2.089,05, 12x de R$ 183,25, cordas recusadas sem loja parceira e o pedido 7 entregue, só no nível 1. Custo (Regra 26): as 4 mensagens fixas da fita. O GIF do repositório continua o da execução 47906645324. O CI da PR (execução 47938178395) passou com o `ci.yml` novo.
+  - **Revisão da PR #64** (`revisor-de-pr`, contexto novo, Regra 23): aprovou com ressalvas, sem bloqueio. Rodou o `make check` (`1896 passed` e `17 passed`), os 86 testes do chat e do rastreamento e dois controles negativos (sem cada correção, o teste novo dela falha). Conferiu os quatro hashes contra as tags e as execuções citadas. Deixou duas sugestões:
+    - **Aviso perdido num erro inesperado da partida:** se a leitura da configuração levantasse algo além de `ConfigError` ou `OSError`, o aviso guardado se perdia, e antes desta PR ele saía no `stderr`. Isso contradizia a nota do `CLI-LOG-06`, que diz que o aviso guardado não se perde, então corrigi na mesma entrega (Regra 19), com TDD: `test_a_warning_held_at_a_start_that_raises_is_not_lost` falhou antes da correção com `DID NOT WARN`, e agora o `run` mostra o que guardou antes de deixar o erro seguir para o `main`.
+    - **Aviso sem máscara no `stderr` quando a partida falha:** esse comportamento já existia antes da PR e vai além do critério, então virou limitação documentada no README (item 11 das limitações), e não código, pela regra do `CLAUDE.md`.
+  - **Depois da correção:** os 87 testes do chat e do rastreamento passaram e o ruff ficou limpo. No `make check`, a passada paralela deu `1897 passed`, mas 3 dos 17 testes `timing` falharam, e falharam de novo quando os repeti: os dois que medem o `check` contra os 5 s da partida (6,83 s em modo fake) e o do `check` com o Gemini mudo. A máquina estava carregada, com um jogo aberto. São os testes que o README já diz passarem com pouca folga, e eles medem o `check`, que não executa o `run` do chat; o revisor tinha visto os 17 passarem no `e15d73e`. O CI da PR, no runner do GitHub, é a prova limpa.
   - A revisão das mudanças no logger e na saída do chat é do dono (zona vermelha).
 - **Documentos conferidos (Regra 24):**
   - **Atualizados:**
     - a spec e o contrato do F13 (linha "Log" e item novo `CLI-LOG-06`);
     - a spec e o contrato do F16 (passo da saída, linha na tabela de erros e item novo `CLI-EXIT-05`);
-    - o README (contagens de testes);
+    - o README (contagens de testes e item 11 das limitações);
     - o CHECKLIST (itens 10 e 11);
     - o `CLAUDE.md` (seção "Comandos");
     - este DEVLOG (etapa e linha da integração contínua na tabela de decisões);
@@ -982,7 +986,7 @@ Formato de cada entrada:
     - o `docs/prd_progress.json`, porque nenhuma funcionalidade mudou de status;
     - a linha de CI do README, que continua certa (toda PR e todo push na `main`);
     - a seção "Known limitations and next steps" do README, que não citava as sugestões.
-- **Commits:** "fix: avisos da partida no log do chat e saída limpa se o rastreador falhar ao fechar", "ci: fixa as actions pelo hash e não cancela o CI entre pushes na main" e "docs: registra a etapa 1.88 e cita os workflows no CLAUDE.md".
+- **Commits:** "fix: avisos da partida no log do chat e saída limpa se o rastreador falhar ao fechar", "ci: fixa as actions pelo hash e não cancela o CI entre pushes na main", "docs: registra a etapa 1.88 e cita os workflows no CLAUDE.md" e "fix: não perde o aviso guardado num erro inesperado da partida do chat".
 
 ---
 

@@ -268,6 +268,25 @@ def test_a_warning_held_at_a_start_that_fails_is_not_lost(
     assert result.stderr.strip() == INVALID_LOG_FILE
 
 
+def test_a_warning_held_at_a_start_that_raises_is_not_lost(
+    chat: ChatRunner, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Review of PR #64: an unexpected error at the start still shows the held warning, where
+    warnings went before, and goes on to the last line of defence of `main`."""
+
+    def failing_load_settings() -> object:
+        warnings.warn("early warning", UserWarning, stacklevel=1)
+        raise RuntimeError("unexpected failure at the start")
+
+    monkeypatch.setattr(chat_module, "load_settings", failing_load_settings)
+
+    with (
+        pytest.warns(UserWarning, match="early warning"),
+        pytest.raises(RuntimeError, match="unexpected failure at the start"),
+    ):
+        chat.run(lines=["/sair"])
+
+
 UNEXPECTED_ERROR = "Algo deu errado na inicialização. Veja o log."
 INVALID_LOG_FILE = "Configuração inválida em CHAT_LOG_FILE. Veja .env.example."
 

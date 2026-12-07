@@ -272,8 +272,14 @@ def run(
     `build_tracer` unless a test passes others)."""
     _use_utf8_input()
     # A warning raised before the log goes to the file is held and shown below, once it does.
-    with warnings.catch_warnings(record=True) as early_warnings:
-        opened = _load_settings_and_open_log()
+    early_warnings: list[warnings.WarningMessage] = []
+    try:
+        with warnings.catch_warnings(record=True) as early_warnings:
+            opened = _load_settings_and_open_log()
+    except Exception:
+        # An unexpected error at the start still shows what was held, then goes on to `main`.
+        _show_held_warnings(early_warnings)
+        raise
     if isinstance(opened, str):
         _show_held_warnings(early_warnings)
         return _fail(opened)
