@@ -894,6 +894,25 @@ Formato de cada entrada:
   - **Sem mudança:** o README, no resto, que diz que o log do chat vai para `.logs/chat.log` sem listar o que entra nele; o PRD, que pede só que a chave nunca apareça no terminal; o CHECKLIST, sem item para esta correção; o `CLAUDE.md` e as regras do `.claude/`, porque a máscara e o logger não mudaram.
 - **Commit:** "fix: manda os avisos do Python para o log do chat, fora do terminal (etapa 1.85)".
 
+### 1.86 README sem as citações do desafio
+- **O que fiz:** reescrevi as 10 passagens do README que citavam o desafio técnico ou o e-mail do processo:
+  - a abertura passou a dizer que é um projeto de portfólio;
+  - a tabela "The challenge asks for" virou "Topic | Where to read it", com as mesmas seções;
+  - as decisões técnicas falam em "the usual approaches" e "the focus is the agent";
+  - o Langfuse é "a later addition, outside the pilot's scope";
+  - as suposições abrem dizendo que cada ponto ambíguo dos dados ou do manual ganhou uma interpretação escrita;
+  - no relato do uso de IA, o e-mail virou a regra que adotei ("solve it in the simplest way possible") e "the original brief".
+- **Por quê:** o dono pediu. Desde 27-11-2026 o projeto é portfólio e não há mais entrega do desafio, e o README ainda o apresentava como resposta a um desafio. Os fatos não mudaram: a data da ADR-001, a regra da solução mais simples, a ordem das fontes e o que foi delegado à IA continuam no texto.
+- **Resultado / ajuste:** `grep -i challenge README.md` não acha mais nada. O pedido foi só o README, e outras citações ficam como proposta ao dono:
+  - a linha 3 dos 5 arquivos de `examples/` ("fictitious sample data of the challenge"), que vem do `scripts/generate_examples.py` e é conferida por 2 testes;
+  - a descrição do `pyproject.toml` ("technical challenge prototype");
+  - o `CLAUDE.md` (5 citações), que só muda com a permissão do dono;
+  - a regra `documentacao.md` do `.claude/`, que se atualiza pelo rascunho e pelo `render`.
+- **Documentos conferidos (Regra 24):**
+  - **Atualizados:** o README, o CHECKLIST (atualização no item 6) e este DEVLOG;
+  - **Sem mudança:** o DEVLOG anterior, o CHECKLIST, o PRD, a ADR-001 e as specs e relatórios de `docs/`, que registram a história do projeto, quando ele ainda era um desafio, e por isso mantêm as citações.
+- **Commit:** "docs: tira do README as citações do desafio técnico (etapa 1.86)".
+
 ---
 
 ## Decisões técnicas
