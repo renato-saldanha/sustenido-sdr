@@ -78,7 +78,7 @@ Padrão de cada item:
 - [ ] **10. CI no GitHub Actions**
   - **Critério:** um workflow que roda o `make check` (sem os testes `live` e sem segredo) em toda PR e em todo push na `main`, verde na `main`, e o badge do CI no topo do README.
   - **Origem:** decisão do dono (07-12-2026). É um acréscimo: nenhuma fonte exige CI.
-  - **Situação (07-12-2026):** workflow `.github/workflows/ci.yml`, badge e linha no README feitos na branch `ci/github-actions` (etapa 1.84 do DEVLOG); falta o workflow passar no runner, o merge da PR e a execução verde na `main`.
+  - **Situação (07-12-2026):** workflow `.github/workflows/ci.yml`, badge e linha no README feitos na branch `ci/github-actions` (etapa 1.84 do DEVLOG), e o workflow passou no runner na PR #60; falta o merge da PR e a execução verde na `main`.
 
 ---
 
