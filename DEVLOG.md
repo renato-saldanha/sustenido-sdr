@@ -919,6 +919,32 @@ Formato de cada entrada:
   - **Sem mudança:** o DEVLOG anterior, o CHECKLIST, o PRD, a ADR-001 e o resto das specs e relatórios de `docs/`, que registram a história do projeto, quando ele ainda era um desafio, e por isso mantêm as citações. O contrato do F14 cita só o começo do aviso (`> **Fictitious data.** ...`), que não mudou.
 - **Commits:** "docs: tira do README as citações do desafio técnico (etapa 1.86)", "docs: tira dos exemplos e do pyproject as citações do desafio técnico (etapa 1.86)" e "docs: tira do CLAUDE.md as citações do desafio técnico (etapa 1.86)".
 
+### 1.87 GIF da demo, gravado na nuvem
+- **O que fiz:** criei a fita `scripts/demo.tape` e o workflow `.github/workflows/demo.yml`. No GitHub Actions, o [VHS](https://github.com/charmbracelet/vhs) grava uma conversa real da CLI com o Gemini e sobe como artefato o GIF e a transcrição que o chat grava com `--save`.
+  - A conversa tem 4 mensagens: o preço do Takamine GD20, uma pergunta de acompanhamento sem o nome do violão, cordas (acessório) e o status do pedido 7.
+  - A partida (chave e índices) fica fora da gravação, e a espera de cada resposta é real.
+  - O workflow nunca faz commit, e o GIF entra pela PR depois de conferido. Ele roda com `LLM_MODE=gemini`, `REFERENCE_DATE=2026-12-07T10:00` (segunda-feira, loja aberta), o Langfuse desligado e a chave no segredo `GOOGLE_API_KEY` do repositório, que o dono criou.
+  - O GIF está em `docs/demo.gif`, no topo do README, com uma frase que diz como foi gravado. A seção de exemplos ganhou o bloco "Recording the demo GIF", e a árvore do projeto ganhou a fita, o GIF e o workflow.
+- **Por quê:** o dono pediu uma demo que não rode só no terminal. A demo ao vivo tinha sido descartada na etapa 1.62 por custo, e hoje o Hugging Face cobra também os Spaces Gradio, não só os Docker (só os estáticos seguem grátis). O Streamlit Community Cloud aparece como grátis em fontes de terceiros, mas exigiria uma interface web nova e dividiria a cota da chave entre os visitantes. O dono escolheu o GIF gravado na nuvem: sem hospedagem, sem custo, sem cota dividida e nada rodando no PC dele. É um acréscimo que nenhuma fonte pede.
+- **Resultado / ajuste:**
+  - **Primeira gravação** (execução 47897930776): funcionou, mas cada chamada ao Gemini mostrava um `UserWarning` no meio da conversa. Isso levou à correção da etapa 1.85.
+  - **Duas tentativas seguintes:** falharam na partida.
+    - A primeira foi um disparo manual numa branch, que o GitHub só aceita para workflow que já está na `main`.
+    - A segunda caiu na interrupção do GitHub Actions de 07-12-2026, e uma execução que falhou na partida não pode ser reexecutada.
+    - Por isso, o comentário do workflow, o README e a fita passaram a dizer como gravar de novo numa branch: com um push que muda a fita ou o workflow.
+  - **Gravação final** (execução 47906645324, `fbf27fa`, já com a correção da etapa 1.85): 50,8 s, 1269 quadros e 129 KB (a primeira, com os avisos, tinha 1,18 MB). Os quadros extraídos não têm aviso, e os acentos e o emoji saem certos. É também a prova de ponta a ponta da etapa 1.85 com o Gemini real.
+  - **Valores conferidos nos CSVs** (`products.csv`, `promotions.csv` e `orders.csv`), com um script em pandas e `Decimal`:
+    - o GD20 (produto 95) está `active` e tem estoque, então está disponível; a quantidade não aparece;
+    - o preço é R$ 2.199,00, o PIX R$ 2.089,05 e o parcelamento 12x de R$ 183,25;
+    - a promoção de 12% está inativa e não foi oferecida;
+    - o pedido 7 está `delivered`, com previsão 17/02/2026, e só saiu o nível 1, com o pedido do telefone para os detalhes;
+    - as cordas foram recusadas em 3 frases, sem loja parceira.
+  - **Custo (Regra 26):** a fita tem 4 mensagens fixas, e cada uma usa no máximo uma chamada do roteador e duas da redação, mais os embeddings da partida. As duas gravações que rodaram somam 8 mensagens de cliente.
+- **Documentos conferidos (Regra 24):**
+  - **Atualizados:** o README, o CHECKLIST (item 11) e este DEVLOG (etapa, linha na tabela de decisões e erro da IA);
+  - **Sem mudança:** `docs/`, porque nenhuma spec trata da demo, e o contrato do F14 conta só os 5 arquivos de `examples/`, por isso o GIF fica em `docs/`. O `CLAUDE.md` e as regras do `.claude/` também não mudam, porque não descrevem a demo. Fica como proposta ao dono citar o workflow da demo na seção "Comandos" do `CLAUDE.md`, que só muda com a permissão dele.
+- **Commits:** "feat: grava o GIF da demo com o VHS no GitHub Actions", "ci: explica no workflow da demo quando o disparo manual funciona", "docs: explica na fita da demo como gravar de novo numa branch" e "docs: põe no README o GIF da demo, gravado na nuvem (etapa 1.87)".
+
 ---
 
 ## Decisões técnicas
@@ -981,6 +1007,7 @@ Formato de cada entrada:
 | Tempo da suíte sem LLM (F15) | Até 90 s com a máquina livre (CPU abaixo de 10% antes do comando); com carga, o tempo pode passar disso sem reprovar. Os 13 testes de tempo de parede rodam numa passada em série do `make check` | 60 s fixos (PRD até 08-11-2026); a suíte toda em série | Decisão do dono (08-11-2026, etapa 1.52). O tempo depende da máquina: com carga externa, a suíte passava de 60 s sem defeito no código, e com o `-n 4` os testes de tempo disputavam a CPU com os próprios processos do xdist. Medido em 09-11-2026: 48,65 s com a CPU abaixo de 10% |
 | Rastreamento de LLM (ADR-002) | Langfuse Cloud (região UE), desligado por padrão, só no `chat`: um trace por turno com as chamadas ao modelo, máscara de telefone, e-mail e segredos, sessão em hash e LangSmith sempre desligado | LangSmith; Langfuse em instalação própria; só metadados, sem a entrada e a saída da redação | Acréscimo decidido pelo dono em 03-12-2026, pelo portfólio e para investigar a latência do roteador. O LangSmith manda os prompts sem máscara e por fora da configuração; a instalação própria exige Docker pesado; capturar a entrada e a saída é aceitável porque os dados são fictícios (Regra 29). |
 | Integração contínua (etapa 1.84) | GitHub Actions, um job no `ubuntu-latest` com o Python 3.11 que roda o próprio `make check` em toda PR e push na `main`, sem segredo | Sem CI; repetir os comandos do `make check` no workflow; matriz de versões do Python e de sistemas; deixar os testes `timing` fora | Acréscimo pedido pelo dono em 07-12-2026. Chamar o `make check` evita que o CI e a verificação local divirjam; o 3.11 é o piso do `pyproject.toml`; a matriz é robustez que nenhuma fonte pede. Os `timing` ficam enquanto passarem no runner (proposta ao dono, etapa 1.84). |
+| Demo (etapa 1.87) | GIF de uma conversa real, gravado pelo VHS no GitHub Actions com a CLI e o Gemini, no topo do README; o workflow só sobe o artefato, e o GIF entra por PR depois de conferido | Space do Hugging Face (Gradio e Docker exigem plano pago); chat web no Streamlit Community Cloud; continuar sem demo | Escolha do dono em 07-12-2026: sem hospedagem, sem custo, sem cota da chave dividida entre visitantes e nada no PC dele. Não é interativo; para conversar, o Quick start. |
 
 ## Suposições assumidas
 
@@ -1026,3 +1053,4 @@ Formato de cada entrada:
 - **Máscara sobre o JSON codificado (F16):** a IA aplicou a máscara do trace ao texto que o SDK já tinha codificado em JSON e escreveu na spec que isso mantinha o valor válido, sem testar um e-mail com acento: o escape `ã` cortava o endereço e o começo dele saía no trace. Nem os testes, nem os 20 mutantes, nem a avaliação pegaram; o `revisor-de-pr` da onda 6 achou com uma sondagem, e a correção veio com o teste vermelho antes (etapa 1.76).
 - **Conferência contra a `main` local (PR #52):** ao confirmar um achado do revisor, a IA disse que dois commits da etapa 1.71 estavam na PR, comparando com a `main` local desatualizada; contra a `origin/main`, eles já estavam na `main` pela PR #50. Na mesma onda, escreveu no README que as chaves "never leave", quando a secreta sai como credencial do envio, e pôs na mensagem do `bf57eb8` o ID de sessão do teste manual (etapa 1.76).
 - **Perguntas em inglês (27-11-2026):** a IA escreveu em inglês as perguntas e as opções da caixa de escolha, e o dono respondeu "não entendi" às duas. A memória já pedia tudo em português; ela passou a citar a caixa de escolha de forma explícita.
+- **Disparo manual numa branch (etapa 1.87):** a IA escreveu no workflow da demo e no README que a gravação podia ser disparada à mão a qualquer momento, sem conferir a documentação do GitHub. Na branch, o disparo manual falhou na partida, porque o GitHub só aceita o disparo manual de um workflow que já está na `main`. O comentário do workflow, o README e a fita foram corrigidos antes do merge.
