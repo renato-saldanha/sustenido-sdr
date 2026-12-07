@@ -1,6 +1,6 @@
 # Example 01: Catalog: acoustic guitars up to R$ 1.000
 
-> **Fictitious data.** Every customer, phone number, order, product and price in this conversation comes from the fictitious sample data of the challenge (`data/`). No real person, API key or token appears here.
+> **Fictitious data.** Every customer, phone number, order, product and price in this conversation comes from the project's fictitious sample data (`data/`). No real person, API key or token appears here.
 
 - **Scenario:** A customer looks for acoustic guitars up to R$ 1.000 and then asks about a specific model that is out of stock.
 - **Reference date (`REFERENCE_DATE`):** `2026-11-07T10:00` (Saturday, 10:00, America/Campo_Grande)

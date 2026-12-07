@@ -59,7 +59,7 @@ WEEKDAYS = ("Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", 
 SCRIPT_COMMAND = "uv run python scripts/generate_examples.py"
 FICTITIOUS_DATA_NOTICE = (
     "> **Fictitious data.** Every customer, phone number, order, product and price in this "
-    "conversation comes from the fictitious sample data of the challenge (`data/`). No real "
+    "conversation comes from the project's fictitious sample data (`data/`). No real "
     "person, API key or token appears here."
 )
 NOTE_HEADING = "## What it demonstrates"

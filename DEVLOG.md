@@ -894,7 +894,7 @@ Formato de cada entrada:
   - **Sem mudança:** o README, no resto, que diz que o log do chat vai para `.logs/chat.log` sem listar o que entra nele; o PRD, que pede só que a chave nunca apareça no terminal; o CHECKLIST, sem item para esta correção; o `CLAUDE.md` e as regras do `.claude/`, porque a máscara e o logger não mudaram.
 - **Commit:** "fix: manda os avisos do Python para o log do chat, fora do terminal (etapa 1.85)".
 
-### 1.86 README sem as citações do desafio
+### 1.86 README, exemplos e `pyproject.toml` sem as citações do desafio
 - **O que fiz:** reescrevi as 10 passagens do README que citavam o desafio técnico ou o e-mail do processo:
   - a abertura passou a dizer que é um projeto de portfólio;
   - a tabela "The challenge asks for" virou "Topic | Where to read it", com as mesmas seções;
@@ -902,16 +902,21 @@ Formato de cada entrada:
   - o Langfuse é "a later addition, outside the pilot's scope";
   - as suposições abrem dizendo que cada ponto ambíguo dos dados ou do manual ganhou uma interpretação escrita;
   - no relato do uso de IA, o e-mail virou a regra que adotei ("solve it in the simplest way possible") e "the original brief".
-- **Por quê:** o dono pediu. Desde 27-11-2026 o projeto é portfólio e não há mais entrega do desafio, e o README ainda o apresentava como resposta a um desafio. Os fatos não mudaram: a data da ADR-001, a regra da solução mais simples, a ordem das fontes e o que foi delegado à IA continuam no texto.
-- **Resultado / ajuste:** `grep -i challenge README.md` não acha mais nada. O pedido foi só o README, e outras citações ficam como proposta ao dono:
-  - a linha 3 dos 5 arquivos de `examples/` ("fictitious sample data of the challenge"), que vem do `scripts/generate_examples.py` e é conferida por 2 testes;
-  - a descrição do `pyproject.toml` ("technical challenge prototype");
-  - o `CLAUDE.md` (5 citações), que só muda com a permissão do dono;
-  - a regra `documentacao.md` do `.claude/`, que se atualiza pelo rascunho e pelo `render`.
+
+  Depois, também a pedido do dono:
+  - o aviso de dados fictícios dos exemplos passou de "the fictitious sample data of the challenge" para "the project's fictitious sample data", na constante `FICTITIOUS_DATA_NOTICE` do `scripts/generate_examples.py`, na linha 3 dos 5 arquivos de `examples/`, nos 2 testes que conferem o texto e nas duas linhas da spec do F14 que o citam;
+  - a descrição do `pyproject.toml` passou de "technical challenge prototype" para "portfolio prototype".
+- **Por quê:** o dono pediu. Desde 27-11-2026 o projeto é portfólio e não há mais entrega do desafio, e o README e os exemplos ainda o apresentavam como resposta a um desafio. Os fatos não mudaram: a data da ADR-001, a regra da solução mais simples, a ordem das fontes e o que foi delegado à IA continuam no texto.
+- **Resultado / ajuste:**
+  - `grep -i challenge` não acha mais nada no README, em `examples/`, em `scripts/`, em `tests/` e no `pyproject.toml`.
+  - Primeiro mudei o texto esperado nos 2 testes, e eles reprovaram a versão antiga (6 falhas: os 5 exemplos e o gerador). Depois mudei o script e os exemplos, e os 69 testes de `test_examples.py` e `test_generate_examples.py` passaram.
+  - As conversas não foram tocadas: um script de conferência chamou a própria `frame_example` sobre a transcrição salva de cada exemplo, e o resultado foi idêntico byte a byte aos 5 arquivos.
+  - O `uv lock --check` aceita a descrição nova do `pyproject.toml`.
+  - Ficam como proposta ao dono: o `CLAUDE.md` (5 citações), que só muda com a permissão dele, e a regra `documentacao.md` do `.claude/`, que se atualiza pelo rascunho e pelo `render`.
 - **Documentos conferidos (Regra 24):**
-  - **Atualizados:** o README, o CHECKLIST (atualização no item 6) e este DEVLOG;
-  - **Sem mudança:** o DEVLOG anterior, o CHECKLIST, o PRD, a ADR-001 e as specs e relatórios de `docs/`, que registram a história do projeto, quando ele ainda era um desafio, e por isso mantêm as citações.
-- **Commit:** "docs: tira do README as citações do desafio técnico (etapa 1.86)".
+  - **Atualizados:** o README, a spec do F14 (o aviso citado nas duas linhas), o CHECKLIST (atualização no item 6) e este DEVLOG;
+  - **Sem mudança:** o DEVLOG anterior, o CHECKLIST, o PRD, a ADR-001 e o resto das specs e relatórios de `docs/`, que registram a história do projeto, quando ele ainda era um desafio, e por isso mantêm as citações. O contrato do F14 cita só o começo do aviso (`> **Fictitious data.** ...`), que não mudou.
+- **Commits:** "docs: tira do README as citações do desafio técnico (etapa 1.86)" e "docs: tira dos exemplos e do pyproject as citações do desafio técnico (etapa 1.86)".
 
 ---
 

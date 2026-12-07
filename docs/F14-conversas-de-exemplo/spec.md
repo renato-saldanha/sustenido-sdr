@@ -128,7 +128,7 @@ Telefones dos cenários, fictícios, do `customers.csv`: `(67) 99789-0123` é do
 | `DEFAULT_PAUSE_SECONDS` | `scripts/generate_examples.py` | `60` | Suposição 8 |
 | `DEFAULT_OUT_DIR` | `scripts/generate_examples.py` | `examples` | PRD §6 F14 |
 | `EXIT_OK` / `EXIT_FAILURE` / `EXIT_USAGE` | `scripts/generate_examples.py` | `0` / `1` / `2` (o `2` é o do `argparse`) | padrão do executável (F01, F13) |
-| `FICTITIOUS_DATA_NOTICE` | `scripts/generate_examples.py` | `> **Fictitious data.** Every customer, phone number, order, product and price in this conversation comes from the fictitious sample data of the challenge (`data/`). No real person, API key or token appears here.` | PRD §6 F14 |
+| `FICTITIOUS_DATA_NOTICE` | `scripts/generate_examples.py` | `> **Fictitious data.** Every customer, phone number, order, product and price in this conversation comes from the project's fictitious sample data (`data/`). No real person, API key or token appears here.` | PRD §6 F14 |
 | `NOTE_HEADING` | `scripts/generate_examples.py` | `## What it demonstrates` | PRD §6 F14 |
 | Rótulos do cabeçalho | `scripts/generate_examples.py` | `- **Scenario:**`, `- **Reference date (`REFERENCE_DATE`):**`, `- **Session ID:**`, `- **Non-trivial:**`, `- **How it was generated:**` | PRD §6 F14 |
 
@@ -264,7 +264,7 @@ Não há banco. O F14 produz arquivos Markdown em UTF-8.
 ```markdown
 # Example 04: Store info and out-of-scope requests
 
-> **Fictitious data.** Every customer, phone number, order, product and price in this conversation comes from the fictitious sample data of the challenge (`data/`). No real person, API key or token appears here.
+> **Fictitious data.** Every customer, phone number, order, product and price in this conversation comes from the project's fictitious sample data (`data/`). No real person, API key or token appears here.
 
 - **Scenario:** On a Saturday afternoon, after closing time, a customer asks for the address ...
 - **Reference date (`REFERENCE_DATE`):** `2026-11-07T14:00` (Saturday, 14:00, America/Campo_Grande)

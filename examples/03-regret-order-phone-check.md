@@ -1,6 +1,6 @@
 # Example 03: Policy and order: regretting a purchase
 
-> **Fictitious data.** Every customer, phone number, order, product and price in this conversation comes from the fictitious sample data of the challenge (`data/`). No real person, API key or token appears here.
+> **Fictitious data.** Every customer, phone number, order, product and price in this conversation comes from the project's fictitious sample data (`data/`). No real person, API key or token appears here.
 
 - **Scenario:** A customer who received an order this week regrets the purchase, identifies the order with its number and the phone number on file, and asks how to return it.
 - **Reference date (`REFERENCE_DATE`):** `2026-02-19T10:00` (Thursday, 10:00, America/Campo_Grande)

@@ -1,7 +1,7 @@
 [project]
 name = "sustenido-sdr"
 version = "0.1.0"
-description = "Morgana, SDR text-message agent for Empório da Música (technical challenge prototype)."
+description = "Morgana, SDR text-message agent for Empório da Música (portfolio prototype)."
 readme = "README.md"
 requires-python = ">=3.11"
 # Each floor is the version `uv.lock` resolved and the suite ran against (major.minor); the only
