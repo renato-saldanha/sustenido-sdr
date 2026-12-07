@@ -31,7 +31,7 @@ SESSION_ID_PATTERN = r"[0-9a-hjkmnp-tv-z]{10}"
 REPLY_TEXT = "Resposta de teste."
 FICTITIOUS_NOTICE = (
     "> **Fictitious data.** Every customer, phone number, order, product and price in this "
-    "conversation comes from the fictitious sample data of the challenge (`data/`). No real "
+    "conversation comes from the project's fictitious sample data (`data/`). No real "
     "person, API key or token appears here."
 )
 INSTABILITY_TEXT = (

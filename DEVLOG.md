@@ -894,6 +894,31 @@ Formato de cada entrada:
   - **Sem mudança:** o README, no resto, que diz que o log do chat vai para `.logs/chat.log` sem listar o que entra nele; o PRD, que pede só que a chave nunca apareça no terminal; o CHECKLIST, sem item para esta correção; o `CLAUDE.md` e as regras do `.claude/`, porque a máscara e o logger não mudaram.
 - **Commit:** "fix: manda os avisos do Python para o log do chat, fora do terminal (etapa 1.85)".
 
+### 1.86 README, exemplos, `pyproject.toml` e `CLAUDE.md` sem as citações do desafio
+- **O que fiz:** reescrevi as 10 passagens do README que citavam o desafio técnico ou o e-mail do processo:
+  - a abertura passou a dizer que é um projeto de portfólio;
+  - a tabela "The challenge asks for" virou "Topic | Where to read it", com as mesmas seções;
+  - as decisões técnicas falam em "the usual approaches" e "the focus is the agent";
+  - o Langfuse é "a later addition, outside the pilot's scope";
+  - as suposições abrem dizendo que cada ponto ambíguo dos dados ou do manual ganhou uma interpretação escrita;
+  - no relato do uso de IA, o e-mail virou a regra que adotei ("solve it in the simplest way possible") e "the original brief".
+
+  Depois, também a pedido do dono:
+  - o aviso de dados fictícios dos exemplos passou de "the fictitious sample data of the challenge" para "the project's fictitious sample data", na constante `FICTITIOUS_DATA_NOTICE` do `scripts/generate_examples.py`, na linha 3 dos 5 arquivos de `examples/`, nos 2 testes que conferem o texto e nas duas linhas da spec do F14 que o citam;
+  - a descrição do `pyproject.toml` passou de "technical challenge prototype" para "portfolio prototype";
+  - no `CLAUDE.md`, com a permissão do dono, as 6 passagens ligadas ao desafio. O projeto passou a ser descrito como portfólio, e o "e-mail do processo" e o "enunciado do desafio" viraram o e-mail e o PDF do "briefing original". A hierarquia das fontes, a regra da opção mínima, o inglês do README e as 3 a 5 conversas de exemplo continuam valendo como antes.
+- **Por quê:** o dono pediu. Desde 27-11-2026 o projeto é portfólio e não há mais entrega do desafio, e o README e os exemplos ainda o apresentavam como resposta a um desafio. Os fatos não mudaram: a data da ADR-001, a regra da solução mais simples, a ordem das fontes e o que foi delegado à IA continuam no texto.
+- **Resultado / ajuste:**
+  - `grep -i challenge` não acha mais nada no README, em `examples/`, em `scripts/`, em `tests/` e no `pyproject.toml`, e `grep -i 'desafio\|e-mail do processo\|enunciado\|avaliador'` não acha nada no `CLAUDE.md`.
+  - Primeiro mudei o texto esperado nos 2 testes, e eles reprovaram a versão antiga (6 falhas: os 5 exemplos e o gerador). Depois mudei o script e os exemplos, e os 69 testes de `test_examples.py` e `test_generate_examples.py` passaram.
+  - As conversas não foram tocadas: um script de conferência chamou a própria `frame_example` sobre a transcrição salva de cada exemplo, e o resultado foi idêntico byte a byte aos 5 arquivos.
+  - O `uv lock --check` aceita a descrição nova do `pyproject.toml`.
+  - Fica como proposta ao dono a regra `documentacao.md` do `.claude/`, que ainda fala da "entrega ao avaliador" e do "e-mail do processo" e se atualiza pelo rascunho e pelo `render`.
+- **Documentos conferidos (Regra 24):**
+  - **Atualizados:** o README, o `CLAUDE.md`, a spec do F14 (o aviso citado nas duas linhas), o CHECKLIST (atualização no item 6) e este DEVLOG;
+  - **Sem mudança:** o DEVLOG anterior, o CHECKLIST (nos itens antigos, com "Origem: desafio"), o PRD, a ADR-001, a ADR-002 (que cita o e-mail e o enunciado como fontes da época) e o resto das specs e relatórios de `docs/`, que registram a história do projeto, quando ele ainda era um desafio, e por isso mantêm as citações. O contrato do F14 cita só o começo do aviso (`> **Fictitious data.** ...`), que não mudou.
+- **Commits:** "docs: tira do README as citações do desafio técnico (etapa 1.86)", "docs: tira dos exemplos e do pyproject as citações do desafio técnico (etapa 1.86)" e "docs: tira do CLAUDE.md as citações do desafio técnico (etapa 1.86)".
+
 ---
 
 ## Decisões técnicas

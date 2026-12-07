@@ -45,7 +45,7 @@ HEADER_LABELS = (
 )
 FICTITIOUS_NOTICE = (
     "> **Fictitious data.** Every customer, phone number, order, product and price in this "
-    "conversation comes from the fictitious sample data of the challenge (`data/`). No real "
+    "conversation comes from the project's fictitious sample data (`data/`). No real "
     "person, API key or token appears here."
 )
 # The ID alphabet of F11: 10 characters of `0123456789abcdefghjkmnpqrstvwxyz`.

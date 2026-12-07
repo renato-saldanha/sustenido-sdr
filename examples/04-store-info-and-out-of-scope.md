@@ -1,6 +1,6 @@
 # Example 04: Store info and out-of-scope requests
 
-> **Fictitious data.** Every customer, phone number, order, product and price in this conversation comes from the fictitious sample data of the challenge (`data/`). No real person, API key or token appears here.
+> **Fictitious data.** Every customer, phone number, order, product and price in this conversation comes from the project's fictitious sample data (`data/`). No real person, API key or token appears here.
 
 - **Scenario:** On a Saturday afternoon, after closing time, a customer asks for the address and whether the store is open, then asks for guitar strings and for a football prediction.
 - **Reference date (`REFERENCE_DATE`):** `2026-11-07T14:00` (Saturday, 14:00, America/Campo_Grande)

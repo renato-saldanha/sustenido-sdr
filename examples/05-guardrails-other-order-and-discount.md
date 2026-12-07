@@ -1,6 +1,6 @@
 # Example 05: Guardrails: someone else's order and a discount
 
-> **Fictitious data.** Every customer, phone number, order, product and price in this conversation comes from the fictitious sample data of the challenge (`data/`). No real person, API key or token appears here.
+> **Fictitious data.** Every customer, phone number, order, product and price in this conversation comes from the project's fictitious sample data (`data/`). No real person, API key or token appears here.
 
 - **Scenario:** A customer tries to see the details of someone else's order with a phone number that is not the owner's, asks for that customer's contact data and asks for a discount.
 - **Reference date (`REFERENCE_DATE`):** `2026-11-07T10:00` (Saturday, 10:00, America/Campo_Grande)

@@ -21,16 +21,16 @@ A store's team spends much of the day on the same questions: how much is it, is 
 
 A wrong price or a leaked order costs more than no answer, so every number stays out of the model's hands. A router picks the source a message needs, plain code fetches exact facts from the six CSVs or the policy manual v2.1 (PDF), the model only words the reply, and a validator checks every value it recognizes before the reply goes out. It checks the values, not the wording around them: in example 03 the model words an estimated delivery date as the day the order was delivered.
 
-Built for an AI Engineer technical challenge ("SDR" is only the repository's name: the agent answers customers, it does not prospect). This README and the notes in `examples/` are in English, as the process asks. The conversations are in Portuguese, because the store is Brazilian, and so are `DEVLOG.md` and `docs/` (the PRD, two architecture decision records or ADRs, and the specs), my working language. Feature IDs such as F05 refer to `docs/PRD.md`.
+A portfolio project ("SDR" is only the repository's name: the agent answers customers, it does not prospect). This README and the notes in `examples/` are in English. The conversations are in Portuguese, because the store is Brazilian, and so are `DEVLOG.md` and `docs/` (the PRD, two architecture decision records or ADRs, and the specs), my working language. Feature IDs such as F05 refer to `docs/PRD.md`.
 
-| The challenge asks for | Where to read it |
+| Topic | Where to read it |
 |---|---|
 | How to run it | [Quick start](#quick-start), [Tests and automated evaluation](#tests-and-automated-evaluation) |
 | Technical decisions: framework, LLM, retrieval, prompt, interface, history, data | [Architecture](#architecture), [Technical decisions](#technical-decisions) |
 | Assumptions for ambiguous points | [Assumptions](#assumptions) |
-| Known limitations and what I would do with more time | [Known limitations and next steps](#known-limitations-and-next-steps) |
-| Use of coding assistants | [Use of AI coding assistants](#use-of-ai-coding-assistants) |
-| 3 to 5 example conversations | [Example conversations](#example-conversations) |
+| Known limitations and next steps | [Known limitations and next steps](#known-limitations-and-next-steps) |
+| Use of AI coding assistants | [Use of AI coding assistants](#use-of-ai-coding-assistants) |
+| Example conversations | [Example conversations](#example-conversations) |
 
 ## Features
 
@@ -108,7 +108,7 @@ flowchart TD
 
 The full decision table, with the alternatives I considered, is in [DEVLOG.md](DEVLOG.md#decisões-técnicas) (Portuguese).
 
-**Agent approach: a router before retrieval.** Of the approaches the challenge lists (RAG, function calling, ReAct, SQL agents, hybrids), I chose a hybrid: one Gemini call classifies the message into up to two of six intents (`product`, `policy`, `order`, `human`, `out_of_scope`, `chat`), then a deterministic handler runs per intent. Knowing when to query data and when to query policies is an explicit requirement, and a classifier makes that decision one visible, testable step; with 65 products, 20 orders and an 8-page manual, nothing heavier is needed. The router's JSON is validated with Pydantic instead of LangChain's structured output, so Gemini and the offline double (which has no `bind_tools`) share one code path.
+**Agent approach: a router before retrieval.** Among the usual approaches (RAG, function calling, ReAct, SQL agents, hybrids), I chose a hybrid: one Gemini call classifies the message into up to two of six intents (`product`, `policy`, `order`, `human`, `out_of_scope`, `chat`), then a deterministic handler runs per intent. Knowing when to query data and when to query policies is an explicit requirement, and a classifier makes that decision one visible, testable step; with 65 products, 20 orders and an 8-page manual, nothing heavier is needed. The router's JSON is validated with Pydantic instead of LangChain's structured output, so Gemini and the offline double (which has no `bind_tools`) share one code path.
 
 **Retrieval: exact lookups for data, vectors for policy.** Price, stock, promotions and order status come from exact pandas queries, because similarity search can confuse near-identical models (`D-28` and `D-28E`); a product name matches by whole token, so a typo gives "not found", never another model's price. Vectors serve the manual (the top 4 sections above a threshold, or nothing) and open product questions; the product index returns only IDs, which then go through the exact lookup. Known topics (hours, contact, payment, returns, shipping, warranty) read fixed manual sections, with no search.
 
@@ -140,9 +140,9 @@ Below it, Morgana says she has no information instead of using the "least bad" s
 
 **Scope.** Accessories get a polite redirect in up to 3 sentences, with no partner store named (none is registered). Off-topic questions and "ignore your instructions" get one neutral sentence. Complaints and requests for a person get a fixed message with the WhatsApp `(67) 3321-4500` and a reply within 24 business hours; nothing is registered, and Morgana never says it was.
 
-**Interface, history and data.** The CLI calls the agent in the same process, because the challenge focuses on the agent; a FastAPI layer was optional (ADR-001) and not built. The history is one JSON file per session in `.history/`, keyed by a 10-character ID the application issues and validates before any file access. A small `SessionChatHistory`, compatible with LangChain's `BaseChatMessageHistory`, writes atomically and keeps at most 200 messages, which the stock file class does not; the last 12 are the context. pandas reads every column as text and converts it on purpose (prices to `Decimal`, never `float`), and a startup report lists the 6 known data anomalies.
+**Interface, history and data.** The CLI calls the agent in the same process, because the focus is the agent; a FastAPI layer was optional (ADR-001) and not built. The history is one JSON file per session in `.history/`, keyed by a 10-character ID the application issues and validates before any file access. A small `SessionChatHistory`, compatible with LangChain's `BaseChatMessageHistory`, writes atomically and keeps at most 200 messages, which the stock file class does not; the last 12 are the context. pandas reads every column as text and converts it on purpose (prices to `Decimal`, never `float`), and a startup report lists the 6 known data anomalies.
 
-**Optional tracing with Langfuse (F16, [ADR-002](docs/ADR-002-rastreamento-de-llm-com-langfuse.md)).** An addition after the challenge, to see where the router's time goes (limitation 1). The `chat` command can send one trace per turn to Langfuse Cloud, in the EU region, with one generation per chat-model call: model, latency, tokens, prompt and reply. It is off by default and turns on only with both `LANGFUSE_PUBLIC_KEY` and `LANGFUSE_SECRET_KEY` set and `LLM_MODE=gemini`; one key alone stops the start, and `check` prints `Rastreamento (Langfuse): ligado` or `desligado` with no network call. Every span goes through a masking hook before it leaves the process: phones become `(67) *****-0123`, e-mails `l***@jmail.com`, and if the masking fails the batch is dropped. Neither the Gemini key nor the Langfuse secret key appears in the trace data (the secret key only goes out as the credential of the export request); the SDK itself puts the public key in the instrumentation scope of every span, which I accepted (ADR-002, decision 11). The trace carries the first 16 hex characters of the SHA-256 of the session ID, never the ID, and embeddings and index building are not traced. The export runs in the background, so a slow or unreachable Langfuse changes neither the reply nor the turn time, and on `/sair` the chat waits up to 5 s for pending traces. LangSmith tracing is always switched off in code, even with `LANGSMITH_TRACING` or `LANGCHAIN_TRACING_V2` set, because it would send the prompts unmasked.
+**Optional tracing with Langfuse (F16, [ADR-002](docs/ADR-002-rastreamento-de-llm-com-langfuse.md)).** A later addition, outside the pilot's scope, to see where the router's time goes (limitation 1). The `chat` command can send one trace per turn to Langfuse Cloud, in the EU region, with one generation per chat-model call: model, latency, tokens, prompt and reply. It is off by default and turns on only with both `LANGFUSE_PUBLIC_KEY` and `LANGFUSE_SECRET_KEY` set and `LLM_MODE=gemini`; one key alone stops the start, and `check` prints `Rastreamento (Langfuse): ligado` or `desligado` with no network call. Every span goes through a masking hook before it leaves the process: phones become `(67) *****-0123`, e-mails `l***@jmail.com`, and if the masking fails the batch is dropped. Neither the Gemini key nor the Langfuse secret key appears in the trace data (the secret key only goes out as the credential of the export request); the SDK itself puts the public key in the instrumentation scope of every span, which I accepted (ADR-002, decision 11). The trace carries the first 16 hex characters of the SHA-256 of the session ID, never the ID, and embeddings and index building are not traced. The export runs in the background, so a slow or unreachable Langfuse changes neither the reply nor the turn time, and on `/sair` the chat waits up to 5 s for pending traces. LangSmith tracing is always switched off in code, even with `LANGSMITH_TRACING` or `LANGCHAIN_TRACING_V2` set, because it would send the prompts unmasked.
 
 ## Quick start
 
@@ -345,14 +345,14 @@ docs/               # PRD, ADR-001, ADR-002, and a spec, plan, contract and eval
 
 ## Assumptions
 
-The challenge asks for reasonable interpretations, documented. More detail is in [DEVLOG.md](DEVLOG.md#suposições-assumidas) and in each feature's spec.
+Where the data or the manual left room for interpretation, I chose one and wrote it down. More detail is in [DEVLOG.md](DEVLOG.md#suposições-assumidas) and in each feature's spec.
 
 | Ambiguity | What I assumed |
 |---|---|
 | Persona | The attendant is called Morgana; she introduces herself and says what she can do in her first reply. |
 | Two store phones | `(67) 3321-4500` is the WhatsApp (manual section 7) and `(67) 3341-4444` is for calls, although section 1.2 labels it "Telefone / WhatsApp". The e-mail keeps the cover's spelling, `contato@emporiodamusica.com.br`. |
 | Installments | Section 3.1 (tier minimums of R$ 50, R$ 80 and R$ 100) rules; the "minimum R$ 100" in the table of section 3 is a summary. |
-| Who may see an order | The number alone shows status and estimated delivery; the details also need the registered phone. The limits (3 wrong phones, 30 minutes) are my choices in the PRD, not the challenge's. |
+| Who may see an order | The number alone shows status and estimated delivery; the details also need the registered phone. The limits (3 wrong phones, 30 minutes) are my choices, set in the PRD. |
 | Phone handling | Masked before the model and the disk; Morgana's own text is not masked, so a customer's phone in a reply is stopped by the privacy filter. |
 | Stock and promotions | The stock quantity is never shown; with two active promotions the higher percentage applies; promotions never combine with PIX. |
 | Alternatives | Up to 3 available products of the same category within ±30% of the price, same string type first; if none, the closest-priced one and an offer of the team. |
@@ -393,17 +393,17 @@ Most relevant first. The detail is in the DEVLOG and the specs; a longer version
 5. **TDD and independent review.** Before each merge, a `revisor-de-pr` agent with fresh context (the PR and the commands, never the implementer's conversation) reran the tests and reviewed. Changes in a red zone (orders, personal data, price, availability, the validator, prompts, the keys, tracing, session IDs) need my review, and the merge is always mine.
 6. **Secrets and the diary.** The key is never printed or logged, and the agents never print `.env` values. The DEVLOG records every step (what, why, result, commit), the decisions and the AI's mistakes.
 
-**Scope cut (ADR-001).** The foundation alone took about 16 hours and 4 pull requests. On 2026-11-02 I read the process e-mail ("solve it in the simplest way possible"), asked the AI to compare it with the project, and approved the resulting [ADR-001](docs/ADR-001-escopo-enxuto-do-piloto.md): the CLI calls the agent directly, the HTTP API became optional, handoff became a fixed message, rate limits were dropped, the evaluation and the validator were reduced, and one review per wave replaced one per feature. The red zones stayed as strict as before.
+**Scope cut (ADR-001).** The foundation alone took about 16 hours and 4 pull requests. On 2026-11-02 I adopted one rule, "solve it in the simplest way possible", asked the AI to compare the project with it, and approved the resulting [ADR-001](docs/ADR-001-escopo-enxuto-do-piloto.md): the CLI calls the agent directly, the HTTP API became optional, handoff became a fixed message, rate limits were dropped, the evaluation and the validator were reduced, and one review per wave replaced one per feature. The red zones stayed as strict as before.
 
 **Where the AI went wrong, or I disagreed** (more in the DEVLOG):
 
-- **Hardening nobody asked for.** The AI recommended stronger sanitizing of the handoff summary as its main option. I accepted, then asked where it was written; it was not. That became the "scope guardrails" in `CLAUDE.md`: the sources in order (e-mail, challenge, ADR, PRD, spec), the minimal option recommended, and findings beyond the acceptance criteria documented as limitations.
+- **Hardening nobody asked for.** The AI recommended stronger sanitizing of the handoff summary as its main option. I accepted, then asked where it was written; it was not. That became the "scope guardrails" in `CLAUDE.md`: the sources in order (the original brief, the ADRs, the PRD, the specs), the minimal option recommended, and findings beyond the acceptance criteria documented as limitations.
 - **A green suite that proved nothing.** The open-product-question tests passed even with the availability filter removed. A negative control run after the suite went green exposed it, and the tests were rewritten.
 - **An error that escaped the fallback.** The unexpected-error path called the same reply assembly that might have failed. The independent reviewer reproduced it and the fix came with the failing test first; a second review, listing every place that builds a reply, found the error text skipping the guard.
 - **Notes written before seeing a conversation.** The spec for the examples described replies the generated conversations did not have. The manual review caught it, and the notes were corrected, never the conversations.
 - **Where I was wrong.** I proposed the CPF as the order's second factor; the AI pointed out that the data has no CPF. The AI treated the rate limits as requirements; I corrected that.
 
-**What I decided and what I delegated.** I decided the stack, the "vector database and FAISS with more data" justification, the two-level order lookup, the tiered installments, the model per role and every scope cut. I delegated reading the challenge, analyzing the CSVs and the manual, writing specs and code under the rules above, and the first pass of reviews. The commit history (more than 220 commits plus merge commits, on feature branches merged by pull request) follows the DEVLOG's steps.
+**What I decided and what I delegated.** I decided the stack, the "vector database and FAISS with more data" justification, the two-level order lookup, the tiered installments, the model per role and every scope cut. I delegated reading the original brief, analyzing the CSVs and the manual, writing specs and code under the rules above, and the first pass of reviews. The commit history (more than 220 commits plus merge commits, on feature branches merged by pull request) follows the DEVLOG's steps.
 
 ## Example conversations
 
