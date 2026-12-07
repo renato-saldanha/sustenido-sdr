@@ -1,6 +1,7 @@
 # Records docs/demo.gif from scripts/demo.tape: the real chat CLI talking to Gemini, in VHS.
-# Runs by hand (Actions tab, "Run workflow") or on a push that changes the tape or this file
-# on a branch other than main. It never commits: it uploads the GIF and the chat's transcript
+# Runs on a push that changes the tape or this file on a branch other than main, or by hand
+# (Actions tab, "Run workflow") once this file is on main: GitHub refuses at startup a manual run
+# of a workflow that exists only on a branch. It never commits: it uploads the GIF and the chat's transcript
 # as an artifact, and the GIF enters the repository through a pull request, after its values
 # are checked against the data.
 #
