@@ -10,6 +10,7 @@ from __future__ import annotations
 import logging
 import re
 import shutil
+import warnings
 from pathlib import Path
 
 import pytest
@@ -193,6 +194,33 @@ def test_the_log_file_masks_phone_email_and_key(chat: ChatRunner) -> None:
     for raw in ("99999-0123", RAW_EMAIL, SENTINEL_KEY):
         assert raw not in log
         assert raw not in result.stderr
+
+
+def test_a_python_warning_goes_masked_to_the_log_file_not_to_the_terminal(
+    chat: ChatRunner,
+) -> None:
+    """F13 spec §3 (row "Log"): the terminal shows only the chat, also with the real Gemini, whose
+    SDK warns on every call that the default model ignores the temperature (demo GIF, 07-12-2026).
+    Zona vermelha (Regra 14): the warning goes through the same mask as the log lines.
+
+    pytest records the warnings of each test, so an empty stderr alone would not fail the wrong
+    version: the masked line in the log file is what proves the routing.
+    """
+    showwarning_before = warnings.showwarning
+
+    def warning_factory(settings: object, callbacks: object) -> object:
+        warnings.warn(f"library warning with {RAW_PHONE}", UserWarning, stacklevel=1)
+        return chat.harness.agent
+
+    result = chat.run(factory=warning_factory, lines=["/sair"])
+
+    assert result.code == 0
+    assert result.stderr == ""
+    log = chat.log_file.read_text(encoding="utf-8")
+    assert "UserWarning: library warning with (67) *****-0123" in log
+    assert "99999-0123" not in log
+    # The chat gives the warnings back to Python when it leaves.
+    assert warnings.showwarning is showwarning_before
 
 
 UNEXPECTED_ERROR = "Algo deu errado na inicialização. Veja o log."
