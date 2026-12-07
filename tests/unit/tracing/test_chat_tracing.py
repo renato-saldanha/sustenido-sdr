@@ -10,6 +10,7 @@ from __future__ import annotations
 import json
 import re
 import time
+import warnings
 from collections.abc import Callable
 from pathlib import Path
 
@@ -560,6 +561,42 @@ def test_a_tracer_that_cannot_start_leaves_the_chat_untraced(
     log = chat.log_file.read_text(encoding="utf-8")
     assert "Tracer not started (StartError); chat goes on without tracing" in log
     assert not leaks_secret(SENTINEL_KEY, log, result.stdout, result.stderr)
+
+
+def test_a_tracer_that_fails_to_shut_down_still_leaves_a_clean_exit(
+    chat: ChatRunner, tracer_kit: TracerKit
+) -> None:
+    """Review of PR #61: the tracer protocol says `shutdown` never raises, and the chat does not
+    rely on it. A failure there is logged by type, the rest of the exit still runs (the warnings
+    go back to Python) and the exit code is the usual one."""
+
+    class ShutdownError(Exception):
+        pass
+
+    class FailingShutdownTracer:
+        callbacks = ()
+
+        def turn(self, session_id: str) -> object:
+            raise AssertionError("no turn in this test")
+
+        def shutdown(self, timeout: float = 5.0) -> None:
+            raise ShutdownError(f"detalhe {SENTINEL_KEY}")
+
+    showwarning_before = warnings.showwarning
+
+    result = chat.run(
+        lines=("/sair",),
+        tracer_factory=lambda settings: FailingShutdownTracer(),  # type: ignore[arg-type,return-value]
+        **TRACING_ENV,
+    )
+
+    assert result.code == 0
+    assert FAREWELL in result.stdout
+    assert result.stderr == ""
+    log = chat.log_file.read_text(encoding="utf-8")
+    assert "Tracer shutdown failed (ShutdownError); pending traces are lost" in log
+    assert not leaks_secret(SENTINEL_KEY, log, result.stdout, result.stderr)
+    assert warnings.showwarning is showwarning_before
 
 
 # -- embeddings and indexes are not traced ------------------------------------------------------

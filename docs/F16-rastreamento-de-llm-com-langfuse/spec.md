@@ -1184,7 +1184,7 @@ Sem as chaves, ou no modo `fake`, a linha é `Rastreamento (Langfuse): desligado
    O indicador de digitação, a exibição e a transcrição não mudam.
 6. Saída (`/sair`, Ctrl+C, Ctrl+D ou erro inesperado):
    - a despedida sai como hoje;
-   - no `finally` do `run`, antes de devolver o log ao `stderr`, `tracer.shutdown()`;
+   - no `finally` do `run`, antes de devolver o log ao `stderr`, `tracer.shutdown()`. O protocolo diz que ele nunca levanta exceção, mas o `chat` não depende disso: uma falha ali vai para o log só com o tipo, e o resto da saída roda (desde 07-12-2026, pela revisão da PR #61, `DEVLOG.md` §1.88);
    - o código de saída é o de sempre.
 
 ### Error Handling
@@ -1198,6 +1198,7 @@ Sem as chaves, ou no modo `fake`, a linha é `Rastreamento (Langfuse): desligado
 | Exceção dentro do turno | Observação com nível `ERROR` e o tipo; a exceção segue para o `chat` | — |
 | Montagem do rastreador falha | O chat segue sem rastreamento | `Tracer not started (<tipo>); chat goes on without tracing` |
 | Saída sem rede ou com envio travado | Espera de até 5 s; o chat encerra em até 10 s, com o código normal | — |
+| Fechamento do rastreador levanta exceção (o protocolo diz que não levanta; o `chat` não depende disso) | Os traces pendentes se perdem; o resto da saída roda, e o código é o de sempre | `Tracer shutdown failed (<tipo>); pending traces are lost` |
 
 ## 6. Data Model
 
