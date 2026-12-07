@@ -916,7 +916,7 @@ Formato de cada entrada:
   - Fica como proposta ao dono a regra `documentacao.md` do `.claude/`, que ainda fala da "entrega ao avaliador" e do "e-mail do processo" e se atualiza pelo rascunho e pelo `render`.
 - **Documentos conferidos (Regra 24):**
   - **Atualizados:** o README, o `CLAUDE.md`, a spec do F14 (o aviso citado nas duas linhas), o CHECKLIST (atualização no item 6) e este DEVLOG;
-  - **Sem mudança:** o DEVLOG anterior, o CHECKLIST, o PRD, a ADR-001 e o resto das specs e relatórios de `docs/`, que registram a história do projeto, quando ele ainda era um desafio, e por isso mantêm as citações. O contrato do F14 cita só o começo do aviso (`> **Fictitious data.** ...`), que não mudou.
+  - **Sem mudança:** o DEVLOG anterior, o CHECKLIST (nos itens antigos, com "Origem: desafio"), o PRD, a ADR-001, a ADR-002 (que cita o e-mail e o enunciado como fontes da época) e o resto das specs e relatórios de `docs/`, que registram a história do projeto, quando ele ainda era um desafio, e por isso mantêm as citações. O contrato do F14 cita só o começo do aviso (`> **Fictitious data.** ...`), que não mudou.
 - **Commits:** "docs: tira do README as citações do desafio técnico (etapa 1.86)", "docs: tira dos exemplos e do pyproject as citações do desafio técnico (etapa 1.86)" e "docs: tira do CLAUDE.md as citações do desafio técnico (etapa 1.86)".
 
 ### 1.87 GIF da demo, gravado na nuvem
