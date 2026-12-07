@@ -944,11 +944,12 @@ Formato de cada entrada:
     - **Zona vermelha (Regras 14 e 28):** a chave estava no `env:` do job, e com isso o checkout, o uv, o apt e o upload também a recebiam, ao contrário do que dizia o comentário do workflow. Agora ela está só nos dois passos que a usam, e o comentário diz isso.
     - **Orçamento:** o README e esta etapa diziam "no máximo uma chamada do roteador e duas da redação", e o código permite mais: a nova chamada do roteador com saída inválida, o embedding da pergunta e as novas tentativas de `src/sustenido_sdr/agent/calls.py`. O texto agora conta tudo isso.
     - **Emoji:** "o emoji sai certo" virou o que foi conferido, o emoji da despedida no último quadro.
+    - **Depois da correção:** a execução 47912478890 (`2f056c3`) gravou de novo com sucesso. O log mostra a chave só nos dois passos, e a transcrição tem os mesmos valores. O GIF da PR continua o da execução 47906645324, já conferido.
     - As sugestões que não violam regra nem critério ficam com o dono: fixar as actions por SHA, o `cancel-in-progress` nos pushes da `main` no `ci.yml`, a ordem do `finally` do chat (o rastreador fecha antes de os avisos voltarem ao stderr) e os avisos emitidos antes de o log ir para o arquivo.
 - **Documentos conferidos (Regra 24):**
   - **Atualizados:** o README, o CHECKLIST (item 11) e este DEVLOG (etapa, linha na tabela de decisões e erro da IA);
   - **Sem mudança:** `docs/`, porque nenhuma spec trata da demo, e o contrato do F14 conta só os 5 arquivos de `examples/`, por isso o GIF fica em `docs/`. O `CLAUDE.md` e as regras do `.claude/` também não mudam, porque não descrevem a demo. Fica como proposta ao dono citar o workflow da demo na seção "Comandos" do `CLAUDE.md`, que só muda com a permissão dele.
-- **Commits:** "feat: grava o GIF da demo com o VHS no GitHub Actions", "ci: explica no workflow da demo quando o disparo manual funciona", "docs: explica na fita da demo como gravar de novo numa branch" e "docs: põe no README o GIF da demo, gravado na nuvem (etapa 1.87)" e "ci: corrige as ressalvas da revisão da PR #63".
+- **Commits:** "feat: grava o GIF da demo com o VHS no GitHub Actions", "ci: explica no workflow da demo quando o disparo manual funciona", "docs: explica na fita da demo como gravar de novo numa branch", "docs: põe no README o GIF da demo, gravado na nuvem (etapa 1.87)", "ci: corrige as ressalvas da revisão da PR #63" e "docs: registra a gravação depois da revisão da PR #63".
 
 ---
 
