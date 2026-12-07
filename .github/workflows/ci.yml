@@ -1,6 +1,7 @@
 # Runs `make check` (ruff and the offline suite) on every pull request and on every push to main.
 # No secret: the offline suite needs no key and no network. Python 3.11 is the floor that
-# pyproject.toml declares (requires-python and ruff's target-version).
+# pyproject.toml declares (requires-python and ruff's target-version). Each action is pinned to
+# the commit of its release (the version is in the comment), so a moved tag changes nothing here.
 name: CI
 
 on:
@@ -11,8 +12,10 @@ on:
 permissions:
   contents: read
 
+# A new push to a pull request cancels its older run; on main every push gets its own group (the
+# run id), so merges in a row never cancel each other and every commit on main has a result.
 concurrency:
-  group: ci-${{ github.ref }}
+  group: ci-${{ github.head_ref || github.run_id }}
   cancel-in-progress: true
 
 jobs:
@@ -21,8 +24,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v7
-      - uses: astral-sh/setup-uv@v10.4.2
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
           python-version: "3.11"
       - name: Install the locked dependencies
