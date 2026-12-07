@@ -1,0 +1,31 @@
+# Runs `make check` (ruff and the offline suite) on every pull request and on every push to main.
+# No secret: the offline suite needs no key and no network. Python 3.11 is the floor that
+# pyproject.toml declares (requires-python and ruff's target-version).
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    name: make check (offline, Python 3.11)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10.4.2
+        with:
+          python-version: "3.11"
+      - name: Install the locked dependencies
+        run: uv sync --locked
+      - name: make check
+        run: make check

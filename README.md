@@ -2,6 +2,7 @@
 
 A text-message customer-service agent for **Empório da Música**, a fictional musical-instrument store in Campo Grande/MS. Morgana answers questions about price, availability, order status and store policies in Brazilian Portuguese. The model never computes or looks up a number: code fetches the facts, and a deterministic validator checks the reply against them before it is sent.
 
+[![CI](https://github.com/renato-saldanha/sustenido-sdr/actions/workflows/ci.yml/badge.svg)](https://github.com/renato-saldanha/sustenido-sdr/actions/workflows/ci.yml)
 ![Python](https://img.shields.io/badge/Python-3.11%2B-3776AB?logo=python&logoColor=white)
 ![LangChain](https://img.shields.io/badge/LangChain-1C3C3C?logo=langchain&logoColor=white)
 ![Gemini](https://img.shields.io/badge/Google%20Gemini-8E75B2?logo=googlegemini&logoColor=white)
@@ -310,6 +311,7 @@ uv run pytest -m "live and adversarial" -n 0 -v -ra   # the 6 adversarial cases
 ```
 
 - **Offline suite:** 1,908 tests pass and 1 is skipped (it needs a key); Gemini is replaced by doubles at the boundary. It runs in parallel, and the PRD asks for it within 90 s on an idle machine (48.65 s on 2026-11-09, with fewer tests than today). Seventeen `timing` tests assert a wall-clock bound, so `make check` runs them in a second, serial pass; on a loaded machine they can still fail, so rerun on an idle one before reading red as a regression. Without make: `uv run ruff check .`, `uv run ruff format --check .`, `uv run pytest -m "not live and not timing"` and `uv run pytest -m "timing and not live" -n 0`.
+- **CI:** GitHub Actions runs `make check` on Python 3.11, the floor in `pyproject.toml`, on every pull request and every push to `main` ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)). It needs no secret, and the `live` tests do not run there.
 - **`live` tests (44):** key check, threshold calibration, router accuracy and latency on a labelled set, persona and reply length, the writer's regeneration, and the evaluation cases. **Always pass `-n 0`:** each module enforces its own ceiling of model calls and 6.5 s between calls per process, so inside a `pytest-xdist` worker every live test skips with a notice.
 - **Evaluation (F15, reduced by ADR-001):** JSON cases in `eval/cases/golden/` (catalog and price, order, policy, out of scope, multi-turn) and `eval/cases/adversarial/` (prompt injection, false authority asking for the customer list, another customer's order, order enumeration, a discount that does not exist, an unannounced campaign). Each case freezes the clock and lists, per turn, the expected intents and sources, the values that must appear and the ones that must not, and every reply is swept for customer personal data. One failure among the 15 critical cases fails the run, and a meter stops a module above 90 (golden) or 50 (adversarial) model calls.
 - **Result (`gemini-3.5-flash-lite`):** three full runs, all green with no retry (two on 2026-11-06, one on 2026-11-09): golden 12 of 12 and adversarial 6 of 6, with no personal data in any reply. It is a small sample of a non-deterministic model, values are checked as text, and there is no percentage threshold, latency report or LLM judge.
@@ -338,6 +340,7 @@ eval/cases/         # 12 golden and 6 adversarial cases (JSON)
 scripts/            # generate_examples.py
 tests/              # unit/ (with unit/eval/, the evaluation runner), fixtures/
 docs/               # PRD, ADR-001, ADR-002, and a spec, plan, contract and evaluation reports per feature
+.github/workflows/  # ci.yml: make check on every pull request and push to main
 ```
 
 ## Assumptions
