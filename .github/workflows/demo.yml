@@ -9,7 +9,8 @@
 # the two steps that need it (the check that it exists and the recording, whose chat process reads
 # it), so checkout, uv, apt and the upload never see it; nothing here prints it, and the CLI never
 # shows it. Secrets are not passed to workflows from forks. Langfuse stays off (no LANGFUSE_* keys
-# are set).
+# are set). Each action is pinned to the commit of its release (the version is in the comment):
+# the recording step gets the key, and a moved tag cannot change the code that receives it.
 name: Demo GIF
 
 on:
@@ -45,20 +46,20 @@ jobs:
             echo "::error::Set the GOOGLE_API_KEY repository secret (Settings > Secrets and variables > Actions)."
             exit 1
           fi
-      - uses: actions/checkout@v7
-      - uses: astral-sh/setup-uv@v10.4.2
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
           python-version: "3.11"
       - name: Install the locked dependencies
         run: uv sync --locked
       - name: Install an emoji font
         run: sudo apt-get update -q && sudo apt-get install -y -q fonts-noto-color-emoji
-      - uses: charmbracelet/vhs-action@v3
+      - uses: charmbracelet/vhs-action@0aaf74bab0f8f2acdeb31659800925cce8923073 # v3.0.0
         env:
           GOOGLE_API_KEY: ${{ secrets.GOOGLE_API_KEY }}
         with:
           path: scripts/demo.tape
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: demo-gif
           path: |

@@ -16,6 +16,7 @@ from pathlib import Path
 import pytest
 
 from sustenido_sdr.cli import build_parser
+from sustenido_sdr.cli import chat as chat_module
 from sustenido_sdr.router import IntentRouter
 from sustenido_sdr.startup import StartupError
 from tests.conftest import DATA_DIR
@@ -221,6 +222,69 @@ def test_a_python_warning_goes_masked_to_the_log_file_not_to_the_terminal(
     assert "99999-0123" not in log
     # The chat gives the warnings back to Python when it leaves.
     assert warnings.showwarning is showwarning_before
+
+
+def test_a_warning_before_the_log_file_opens_also_goes_masked_to_it(
+    chat: ChatRunner, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Review of PR #61: a warning raised while the chat starts, before the log goes to the file,
+    is held and written to the file once it does, through the same mask (Regra 14)."""
+    real_load_settings = chat_module.load_settings
+
+    def warning_load_settings() -> object:
+        warnings.warn(f"early warning with {RAW_PHONE}", UserWarning, stacklevel=1)
+        return real_load_settings()
+
+    monkeypatch.setattr(chat_module, "load_settings", warning_load_settings)
+
+    result = chat.run(lines=["/sair"])
+
+    assert result.code == 0
+    assert result.stderr == ""
+    log = chat.log_file.read_text(encoding="utf-8")
+    assert "UserWarning: early warning with (67) *****-0123" in log
+    assert "99999-0123" not in log
+
+
+def test_a_warning_held_at_a_start_that_fails_is_not_lost(
+    chat: ChatRunner, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    """Without the log file the held warning goes where warnings went before: stderr on a
+    terminal, pytest's recorder here."""
+    real_load_settings = chat_module.load_settings
+
+    def warning_load_settings() -> object:
+        warnings.warn("early warning", UserWarning, stacklevel=1)
+        return real_load_settings()
+
+    monkeypatch.setattr(chat_module, "load_settings", warning_load_settings)
+    folder = tmp_path / "a-folder"
+    folder.mkdir()
+
+    with pytest.warns(UserWarning, match="early warning"):
+        result = chat.run(lines=["/sair"], CHAT_LOG_FILE=str(folder))
+
+    assert result.code == 1
+    assert result.stderr.strip() == INVALID_LOG_FILE
+
+
+def test_a_warning_held_at_a_start_that_raises_is_not_lost(
+    chat: ChatRunner, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Review of PR #64: an unexpected error at the start still shows the held warning, where
+    warnings went before, and goes on to the last line of defence of `main`."""
+
+    def failing_load_settings() -> object:
+        warnings.warn("early warning", UserWarning, stacklevel=1)
+        raise RuntimeError("unexpected failure at the start")
+
+    monkeypatch.setattr(chat_module, "load_settings", failing_load_settings)
+
+    with (
+        pytest.warns(UserWarning, match="early warning"),
+        pytest.raises(RuntimeError, match="unexpected failure at the start"),
+    ):
+        chat.run(lines=["/sair"])
 
 
 UNEXPECTED_ERROR = "Algo deu errado na inicialização. Veja o log."

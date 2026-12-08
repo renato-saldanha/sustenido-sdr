@@ -21,6 +21,7 @@ from __future__ import annotations
 import argparse
 import logging
 import sys
+import warnings
 from collections.abc import Callable, Sequence
 from typing import TYPE_CHECKING, Any, TextIO
 
@@ -76,6 +77,7 @@ SESSION_OPTION_HELP = "retoma a conversa da sessão ID (a que o chat mostrou ao 
 SAVE_OPTION_HELP = "grava a transcrição em Markdown em CAMINHO.md, atualizada a cada turno"
 
 TRACER_START_FAILED_MESSAGE = "Tracer not started (%s); chat goes on without tracing"
+TRACER_SHUTDOWN_FAILED_MESSAGE = "Tracer shutdown failed (%s); pending traces are lost"
 
 # Builds the agent from the settings and the callbacks of the tracer (none without tracing).
 AgentFactory = Callable[[Settings, Sequence["BaseCallbackHandler"]], "Agent"]
@@ -185,6 +187,28 @@ def _fail(message: str, code: int = EXIT_FAILURE) -> int:
     return code
 
 
+def _load_settings_and_open_log() -> tuple[Settings, TextIO] | str:
+    """The settings and the open log file, or the message that says why the chat cannot start."""
+    try:
+        settings = load_settings()
+    except ConfigError as error:
+        return error.message
+    try:
+        return settings, _open_log_file(settings)
+    except OSError:
+        # A path that cannot be opened is a setting problem, told like the others (F13 spec §5).
+        return INVALID_VARIABLE_MESSAGE.format(name=LOG_FILE_VARIABLE)
+
+
+def _show_held_warnings(held: list[warnings.WarningMessage]) -> None:
+    """Show the warnings held at the start: in the log file once it is set (masked like any log
+    line), else where warnings went before, the terminal's stderr."""
+    for warning in held:
+        warnings.showwarning(
+            warning.message, warning.category, warning.filename, warning.lineno, line=warning.line
+        )
+
+
 def _open_log_file(settings: Settings) -> TextIO:
     """The file that gets the log while the chat runs, so the terminal shows only the chat.
 
@@ -229,6 +253,15 @@ def _start_tracer(settings: Settings, tracer_factory: TracerFactory | None) -> T
     return None
 
 
+def _shut_down(tracer: Tracer) -> None:
+    """Send what the tracer holds. The protocol says it never raises; the exit does not rely on it,
+    so a failure costs the pending traces and never the rest of the exit."""
+    try:
+        tracer.shutdown()
+    except Exception as error:  # noqa: BLE001 - third-party SDK boundary: only the type is logged
+        logger.warning(TRACER_SHUTDOWN_FAILED_MESSAGE, type(error).__name__)
+
+
 def run(
     args: argparse.Namespace,
     *,
@@ -238,19 +271,24 @@ def run(
     """Run the chat; the factories build the agent and the tracer (`start_agent` and
     `build_tracer` unless a test passes others)."""
     _use_utf8_input()
+    # A warning raised before the log goes to the file is held and shown below, once it does.
+    early_warnings: list[warnings.WarningMessage] = []
     try:
-        settings = load_settings()
-    except ConfigError as error:
-        return _fail(error.message)
-    try:
-        log_file = _open_log_file(settings)
-    except OSError:
-        # A path that cannot be opened is a setting problem, told like the others (F13 spec §5).
-        return _fail(INVALID_VARIABLE_MESSAGE.format(name=LOG_FILE_VARIABLE))
+        with warnings.catch_warnings(record=True) as early_warnings:
+            opened = _load_settings_and_open_log()
+    except Exception:
+        # An unexpected error at the start still shows what was held, then goes on to `main`.
+        _show_held_warnings(early_warnings)
+        raise
+    if isinstance(opened, str):
+        _show_held_warnings(early_warnings)
+        return _fail(opened)
+    settings, log_file = opened
     configure_logging(settings, stream=log_file)
     # Python warnings go to the same masked log, not to the terminal: the Gemini SDK warns on every
     # call that the default model ignores the temperature (F13 spec §3, row "Log"; Regra 14).
     logging.captureWarnings(True)
+    _show_held_warnings(early_warnings)
     _turn_langsmith_off()
     tracer = _start_tracer(settings, tracer_factory)
     try:
@@ -264,7 +302,7 @@ def run(
         # Whatever the exit (`/sair`, Ctrl+C, Ctrl+D or an error): send what is pending, for at
         # most 5 s, while the log still goes to the file; the exit code is not touched.
         if tracer is not None:
-            tracer.shutdown()
+            _shut_down(tracer)
         # Back to stderr before closing, so no later line is written to a closed file.
         logging.captureWarnings(False)
         configure_logging(settings)

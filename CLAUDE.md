@@ -18,6 +18,9 @@ Gerenciador de dependências: `uv` (Python 3.11 ou superior).
 - `make format`: corrige e formata o código com o `ruff`.
 - `uv run sustenido-sdr check`: valida configuração, dados e provedores e diz se o rastreamento (Langfuse) está ligado (código de saída 0 ou 1); `LLM_MODE=fake` roda sem chave.
 - `uv run sustenido-sdr chat`: conversa com a Morgana no terminal, no mesmo processo; `--session <id>` retoma uma conversa e `--save <arquivo>` grava a transcrição. Com as duas chaves do Langfuse e `LLM_MODE=gemini`, manda um trace por turno.
+- GitHub Actions (dois workflows, com as actions fixadas pelo hash do commit do release):
+  - `.github/workflows/ci.yml`: roda o `make check` (sem os testes `live` e sem segredo) em toda PR e em todo push na `main`.
+  - `.github/workflows/demo.yml`: grava o `docs/demo.gif` com o VHS e o Gemini real, usando o segredo `GOOGLE_API_KEY` do repositório. Roda num push, fora da `main`, que muda `scripts/demo.tape` ou o próprio workflow, ou à mão pela aba Actions. Nunca faz commit: sobe o GIF como artefato, e ele entra por PR depois de conferido.
 
 ## Guardrails de escopo (regra do dono)
 

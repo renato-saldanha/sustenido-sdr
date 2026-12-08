@@ -17,7 +17,7 @@ execution until it is restored.
 - GNU make, para o quality gate
 
 **Static inputs:**
-- `data/` — os 6 CSVs versionados em UTF-8 e o `políticas_da_loja.pdf`. Os itens usam uma cópia desta pasta em diretório temporário, apontada por `DATA_DIR`, e nenhum item altera os arquivos versionados. Used by: CLI-ACTIVATION-01, CLI-ACTIVATION-02, CLI-ACTIVATION-03, CLI-ACTIVATION-04, CLI-ACTIVATION-05, CLI-ACTIVATION-06, CLI-ACTIVATION-07, CLI-ACTIVATION-08, CLI-TRACE-01, CLI-TRACE-02, CLI-TRACE-03, CLI-TRACE-04, CLI-SESSION-01, CLI-SESSION-02, CLI-MASK-01, CLI-MASK-02, CLI-SECRETS-01, CLI-SECRETS-02, CLI-ISOLATION-01, CLI-ISOLATION-02, CLI-EXIT-01, CLI-EXIT-02, CLI-EXIT-03, CLI-EXIT-04, CLI-LANGSMITH-01, CLI-LANGSMITH-02, CLI-EMBEDDINGS-01.
+- `data/` — os 6 CSVs versionados em UTF-8 e o `políticas_da_loja.pdf`. Os itens usam uma cópia desta pasta em diretório temporário, apontada por `DATA_DIR`, e nenhum item altera os arquivos versionados. Used by: CLI-ACTIVATION-01, CLI-ACTIVATION-02, CLI-ACTIVATION-03, CLI-ACTIVATION-04, CLI-ACTIVATION-05, CLI-ACTIVATION-06, CLI-ACTIVATION-07, CLI-ACTIVATION-08, CLI-TRACE-01, CLI-TRACE-02, CLI-TRACE-03, CLI-TRACE-04, CLI-SESSION-01, CLI-SESSION-02, CLI-MASK-01, CLI-MASK-02, CLI-SECRETS-01, CLI-SECRETS-02, CLI-ISOLATION-01, CLI-ISOLATION-02, CLI-EXIT-01, CLI-EXIT-02, CLI-EXIT-03, CLI-EXIT-04, CLI-EXIT-05, CLI-LANGSMITH-01, CLI-LANGSMITH-02, CLI-EMBEDDINGS-01.
 - `tests/fixtures/no_network/` — o `sitecustomize.py` existente que faz toda conexão de rede falhar no subprocesso. Used by: CLI-ACTIVATION-01, CLI-ACTIVATION-02, CLI-ACTIVATION-03, CLI-ACTIVATION-04, CLI-ACTIVATION-05, CLI-ACTIVATION-06, CLI-ACTIVATION-08.
 
 **Configuration:**
@@ -337,6 +337,17 @@ Afirmar:
   - o código de saída é 0
   - quando o comando termina, o `chat-turn` e as gerações do turno estão capturados
   - a saída padrão termina com `Até mais! 🎶`
+
+#### `CLI-EXIT-05` — rastreador que falha ao fechar não estraga a saída
+- given: (default), e um rastreador de teste cujo `shutdown` levanta uma exceção com a chave sentinela do Gemini no texto
+- when: o cliente envia `/sair`
+- then:
+  - o código de saída é 0
+  - a saída padrão tem `Até mais! 🎶`, e a saída de erro está vazia
+  - o arquivo de log tem `Tracer shutdown failed (ShutdownError); pending traces are lost`
+  - a chave sentinela não aparece no log nem no terminal
+  - depois do chat, o tratamento dos avisos do Python volta a ser o de antes
+- notes: acrescentado à mão em 07-12-2026 (`DEVLOG.md` §1.88), sem regenerar o contrato, depois da revisão da PR #61. O protocolo do rastreador diz que `shutdown` nunca levanta exceção, e o `chat` não depende disso. Teste: `test_a_tracer_that_fails_to_shut_down_still_leaves_a_clean_exit`.
 
 ### LangSmith desligado
 
