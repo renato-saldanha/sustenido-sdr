@@ -15,6 +15,11 @@ all of them alike. Run from the repository root (the labeled set lives with the 
 
     uv run python -m scripts.measure_router_latency [--variants A,B,C,floor]
 
+The settings come from the environment and the `.env`, as in the `chat`: the key, the Langfuse
+keys and the model. A `GEMINI_CHAT_MODEL` in the `.env` wins over the code's default model, so
+pass it on the command line to measure the default. The records go, one per line and as they are
+made, to `.logs/router-latency-<UTC time>.jsonl` (or `--out`), so a run stopped midway keeps them.
+
 Regra 26: one ceiling of model calls for the whole run, checked before the first call; each
 message in a fresh context (only its own history); the pacing of the live router tests between
 calls. The ceiling counts the calls LangChain makes: the SDK's own retries in variant A happen
@@ -254,18 +259,54 @@ def measure(
     *,
     floor: Callable[[], None] | None = None,
     floor_every: int = FLOOR_EVERY,
-    records: list[CallRecord] | None = None,
+    on_record: Callable[[CallRecord], None] | None = None,
 ) -> list[CallRecord]:
     """Route each case once per variant, message by message, with a floor call every
-    `floor_every` messages. `records` gets each record as it is made, so a run stopped by the
-    ceiling keeps what it measured."""
-    out = [] if records is None else records
+    `floor_every` messages. `on_record` gets each record as it is made, so a run stopped midway
+    (the ceiling, Ctrl+C, the machine out of memory) keeps what it measured."""
+    out: list[CallRecord] = []
+
+    def keep(record: CallRecord) -> None:
+        out.append(record)
+        if on_record is not None:
+            on_record(record)
+
     for index, case in enumerate(cases):
         if floor is not None and index % floor_every == 0:
-            out.append(_timed_floor(floor, index, recorder, budget))
+            keep(_timed_floor(floor, index, recorder, budget))
         for variant in variants:
-            out.append(_timed_route(variant, index, case, recorder, budget))
+            keep(_timed_route(variant, index, case, recorder, budget))
     return out
+
+
+class RecordFile:
+    """JSON lines: the run's settings first, then one record per line, flushed as it is made."""
+
+    def __init__(self, path: Path, run: Mapping[str, Any]) -> None:
+        self._path = path
+        self._run = run
+
+    def __enter__(self) -> RecordFile:
+        self._path.parent.mkdir(parents=True, exist_ok=True)
+        self._file = self._path.open("w", encoding="utf-8")
+        self._line({"run": dict(self._run)})
+        return self
+
+    def __exit__(self, *exc_info: object) -> None:
+        self._file.close()
+
+    def _line(self, item: Mapping[str, Any]) -> None:
+        self._file.write(json.dumps(item) + "\n")
+        self._file.flush()
+
+    def write(self, record: CallRecord) -> None:
+        self._line(as_json(record))
+
+
+def load_records(path: Path) -> list[CallRecord]:
+    """The records of a run file, without its first line (the run's settings)."""
+    lines = path.read_text(encoding="utf-8").splitlines()[1:]
+    return [CallRecord(**json.loads(line)) for line in lines if line.strip()]
 
 
 def floor_probe(model: BaseChatModel) -> Callable[[], None]:
@@ -363,7 +404,7 @@ def _parse(argv: Sequence[str] | None) -> argparse.Namespace:
     )
     parser.add_argument("--min-interval", type=float, default=DEFAULT_MIN_INTERVAL_SECONDS)
     parser.add_argument("--max-calls", type=int, default=MAX_RUN_MODEL_CALLS)
-    parser.add_argument("--out", type=Path, default=None, help="JSON file for the records")
+    parser.add_argument("--out", type=Path, default=None, help="JSON lines file for the records")
     args = parser.parse_args(argv)
     selection = [name.strip() for name in args.variants.split(",") if name.strip()]
     unknown = sorted(set(selection) - {*VARIANTS, FLOOR})
@@ -427,29 +468,29 @@ def main(argv: Sequence[str] | None = None) -> int:
         flush=True,
     )
 
-    records: list[CallRecord] = []
     started = datetime.now(UTC)
-    code = EXIT_OK
-    try:
-        measure(cases, variants, recorder, budget, floor=floor, records=records)
-    except CallCeilingExceeded as error:
-        print(f"Stopped: {error}.", file=sys.stderr)
-        code = EXIT_FAILURE
-    finally:
-        if tracer is not None:
-            tracer.shutdown()
-    out = args.out or DEFAULT_OUT_DIR / f"router-latency-{started:%Y%m%dT%H%M%SZ}.json"
-    out.parent.mkdir(parents=True, exist_ok=True)
-    payload = {
+    out = args.out or DEFAULT_OUT_DIR / f"router-latency-{started:%Y%m%dT%H%M%SZ}.jsonl"
+    run = {
         "started_utc": started.isoformat(),
         "model": settings.chat_model,
         "min_interval_seconds": args.min_interval,
-        "records": [as_json(record) for record in records],
+        "variants": args.selection,
     }
-    out.write_text(json.dumps(payload, indent=2), encoding="utf-8")
+    print(f"Records: {out}", flush=True)
+    records: list[CallRecord] = []
+    code = EXIT_OK
+    with RecordFile(out, run) as sink:
+        try:
+            records = measure(cases, variants, recorder, budget, floor=floor, on_record=sink.write)
+        except CallCeilingExceeded as error:
+            print(f"Stopped: {error}.", file=sys.stderr)
+            records = load_records(out)
+            code = EXIT_FAILURE
+        finally:
+            if tracer is not None:
+                tracer.shutdown()
     names = [*routed, *((FLOOR,) if with_floor else ())]
     print(report([summarize(name, records) for name in names]))
-    print(f"Records: {out}")
     return code
 
 

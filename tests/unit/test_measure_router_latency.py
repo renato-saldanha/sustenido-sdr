@@ -158,11 +158,37 @@ def test_the_run_stops_at_the_ceiling_before_the_call_reaches_the_model() -> Non
             [variant("A", model, budget, recorder)],
             recorder,
             budget,
-            records=records,
+            on_record=records.append,
         )
 
     assert model.calls == 1
     assert len(records) == 1
+
+
+def test_a_run_that_stops_midway_keeps_on_disk_what_it_measured(tmp_path: Path) -> None:
+    """The records go to the file as they are made: a run killed midway (out of memory, Ctrl+C)
+    still leaves its first routings to read."""
+    out = tmp_path / "run.jsonl"
+    recorder = script.UsageRecorder()
+    budget = CallBudget(ceiling=1)
+    model = ScriptedChatModel(outcomes=[AIMessage(content=PRODUCT_REPLY)] * 2)
+
+    with (
+        script.RecordFile(out, {"model": "test-model"}) as sink,
+        pytest.raises(CallCeilingExceeded),
+    ):
+        script.measure(
+            [PRODUCT_CASE, PRODUCT_CASE],
+            [variant("A", model, budget, recorder)],
+            recorder,
+            budget,
+            on_record=sink.write,
+        )
+
+    lines = [json.loads(line) for line in out.read_text(encoding="utf-8").splitlines()]
+    assert lines[0] == {"run": {"model": "test-model"}}
+    assert [line["variant"] for line in lines[1:]] == ["A"]
+    assert script.load_records(out)[0].correct is True
 
 
 def test_the_floor_runs_every_few_messages_between_the_variants() -> None:
