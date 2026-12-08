@@ -23,9 +23,12 @@ made, to `.logs/router-latency-<UTC time>.jsonl` (or `--out`), so a run stopped 
 Regra 26: one ceiling of model calls for the whole run, checked before the first call; each
 message in a fresh context (only its own history); the pacing of the live router tests between
 calls. The ceiling counts the calls LangChain makes: the SDK's own retries in variant A happen
-inside one call, at most `max_retries` of them. Regra 14: an error is recorded by type and HTTP
-code, never by its text, and the log goes through the masked logger of F01; with both Langfuse
-keys, the generations go to Langfuse through the masked tracer of F16. Data is synthetic (Regra 29).
+inside one call, at most `max_retries` of them. Regra 14: in the records and the report an error
+is only its type and HTTP code, never its text. The log goes through the masked logger of F01 and
+keeps the SDK's INFO line for each of its own retries, with the provider's error message: it is
+how those retries show. With both Langfuse keys (an addition to the `chat`-only tracing of ADR-002,
+approved by the owner for this measurement on 2026-12-08), the generations go to Langfuse through
+the masked tracer of F16. Data is synthetic (Regra 29).
 """
 
 from __future__ import annotations
@@ -431,8 +434,6 @@ def main(argv: Sequence[str] | None = None) -> int:
     if settings.llm_mode is not LLMMode.GEMINI:
         print("Set LLM_MODE=gemini: the measurement needs the real model.", file=sys.stderr)
         return EXIT_FAILURE
-    configure_logging(settings)
-    _quiet()
     cases = load_labeled_set().labeled
     routed = [name for name in VARIANTS if name in args.selection]
     with_floor = FLOOR in args.selection
@@ -441,6 +442,8 @@ def main(argv: Sequence[str] | None = None) -> int:
     if planned > args.max_calls:
         print(f"{planned} calls planned, over the ceiling of {args.max_calls}.", file=sys.stderr)
         return EXIT_FAILURE
+    configure_logging(settings)
+    _quiet()
 
     recorder = UsageRecorder()
     budget = CallBudget(ceiling=args.max_calls, min_interval=args.min_interval)

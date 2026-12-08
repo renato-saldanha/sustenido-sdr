@@ -1017,15 +1017,24 @@ Formato de cada entrada:
 
   - **O que os números dizem:**
     - **H3 confirmada:** o piso, com 11 tokens de entrada e 1 de saída, leva tanto quanto o roteador com 2.115. O tempo é do provedor, não do prompt nem da configuração do roteador.
-    - **O tempo oscila ao longo da execução:** na variante A, a mediana por bloco de 6 mensagens foi de 1,62 s a 10,43 s. Os tempos de A e B para a mesma mensagem quase não se correlacionam (0,22), então a variação vem do serviço naquele momento, não da mensagem.
+    - **O tempo oscila ao longo da execução:** na variante A, a mediana aritmética por bloco de 6 mensagens (o último tem 3) foi de 1,62 s a 10,43 s. Os tempos de A e B para a mesma mensagem quase não se correlacionam (0,22), então a variação vem do serviço naquele momento, não da mensagem.
     - **H2 descartada:** nenhuma das 120 chamadas respondidas (57 de A, 53 de B e 10 do piso) teve token de raciocínio. A LangChain lê esse número do `thoughts_token_count` da resposta. A variante C ficou sem resposta: o modelo recusa o `thinking_budget=0` com `400 INVALID_ARGUMENT` ("Request contains an invalid argument."), conferido numa chamada a mais.
-    - **H1 não foi a causa nesta execução:** o SDK não repetiu nenhuma chamada de A, mas B, sem as repetições, perdeu 4 de 57 chamadas para um 503 rápido (cerca de 0,6 s). As repetições custam tempo na cauda, como na primeira execução, mas salvam respostas.
+    - **H1 não foi a causa nesta execução:** o SDK não repetiu nenhuma chamada de A, mas B, sem as repetições, perdeu 4 de 57 chamadas para um 503 (três em 0,55 a 0,59 s e um em 1,95 s). As repetições custam tempo na cauda, como na primeira execução, mas salvam respostas.
     - **Acerto:** 57 de 57 em A e 52 de 53 em B. A meta de pelo menos 95% (PRD §9 F04) se manteve.
     - **Comparação com 06-11-2026:** o p50 foi de 4,56 s para 4,90 s e o p95 de 10,32 s para 19,04 s, com o mesmo modelo.
-  - **Ressalva:** o script mede o `route` sozinho, sem a política de tempo do F05. No chat, uma tentativa acima de 15 s é cortada e repetida, até o prazo de 45 s da mensagem. Não conferi no painel do Langfuse se as gerações chegaram.
+  - **Ressalvas:**
+    - o script mede o `route` sozinho, sem a política de tempo do F05. No chat, uma tentativa acima de 15 s é cortada e repetida, até o prazo de 45 s da mensagem;
+    - a ordem dentro de cada mensagem é sempre A, B e C, e o piso vem sempre no começo do bloco. A intercalação não tira esse viés de posição, pequeno diante da oscilação medida;
+    - o Langfuse fora do `chat` é um acréscimo à ADR-002, que só prevê o rastreamento no `chat`, aprovado pelo dono no plano desta medição. Não conferi no painel se as gerações chegaram.
   - **Custo (Regra 26):** 181 chamadas na segunda execução (57 × 3 + 10) e 1 de diagnóstico do erro 400: 182 de um teto de 200. As da primeira execução não foram contadas.
   - **Segredos (Regra 28):** as chaves foram conferidas só pelo nome. A saída das execuções não mostra valor de chave, e o erro do roteador vai para o log só com o tipo e a stack.
   - **Verificação:** o `make check` deu `All checks passed!`, `304 files already formatted`, `1904 passed` na passada paralela e `17 passed` na de tempo (1.921 testes sem LLM, 7 a mais que antes).
+  - **Revisão da PR #65** (`revisor-de-pr`, contexto novo, Regra 23): aprovou com ressalvas, sem bloqueio. Rodou o `make check` duas vezes (na primeira, um teste `timing` pré-existente passou do limite por 0,2 s com a máquina carregada, e passou sozinho), os testes do script e 15 mutações do script numa cópia. Refez a tabela e os números a partir do arquivo da execução, e todos bateram. Deixou seis sugestões; corrigi quatro na mesma entrega (Regra 19) e registrei as outras duas:
+    - **Docstring do log:** ela dizia que o erro nunca vai pelo texto. Agora diz que isso vale para os registros e o relatório, e que o log mascarado mantém a linha INFO do SDK a cada repetição, com a mensagem do provedor, porque é por ela que as repetições aparecem.
+    - **Testes fracos:** 6 das 15 mutações passavam pelos testes. Fortaleci o do resumo (a falha agora tem 50 s, e contá-la mudaria o p95) e acrescentei três: o histórico de cada mensagem só no pedido dela, o espaço de 6,5 s fora do tempo medido e o teto conferido antes de montar qualquer modelo. Para esse último, o `main` passou a conferir o teto antes de configurar o log. Achei também um defeito meu no teste da gravação: as leituras estavam dentro do `pytest.raises`, depois da chamada que levanta a exceção, e nunca rodavam. Separei os blocos, e o teste lê o arquivo ainda aberto. Controle negativo: tirar o histórico, a espera fora do tempo, o `flush`, o teto prévio ou o filtro das respostas no resumo derruba o teste correspondente. As mutações do piso com o modelo de A e das `tags` continuam sem teste, porque não mudam número nenhum do relatório.
+    - **Viés de posição e Langfuse fora do `chat`:** entraram nas ressalvas acima.
+    - **Precisão:** os tempos dos 503 de B e a mediana aritmética por bloco foram corrigidos acima.
+  - **Depois das correções:** os 10 testes do script passaram, e o `make check` deu `All checks passed!`, `304 files already formatted`, `1907 passed` e `17 passed` (1.924 testes sem LLM).
 - **Pendências (Regra 27), com o dono como responsável:**
   - **(a) A meta de 3 s:** com o tempo do provedor como causa, nenhum ajuste no roteador a cumpre. As opções são trocar de modelo ou de plano da API e medir de novo com o mesmo script, ou rever a meta no PRD (§4 e §6 F04).
   - **(b) As tentativas internas do SDK:** somam até 5 repetições por chamada às 2 do PRD §6 F05. Fixar `max_retries` no `build_chat_model` alinharia o código ao PRD, mas a variante B mostrou que sem elas se perdem respostas.
@@ -1041,7 +1050,7 @@ Formato de cada entrada:
     - o `.env.example`: não há variável nova;
     - o `docs/prd_progress.json`: nenhuma funcionalidade mudou de status;
     - o `.claude/`: o script não cria regra nem convenção nova. Ele cai no glob de `convencoes-python` (`**/*.py`). O de `ia-e-prompts` não o alcança, mas a Regra 26, que vale para ele, está nas regras invioláveis, sempre carregadas.
-- **Commits:** "perf(router): adiciona o script que mede onde vai o tempo do roteador", "perf(router): grava cada registro da medição assim que é feito" e "docs: registra a medição da latência do roteador (etapa 1.89)".
+- **Commits:** "perf(router): adiciona o script que mede onde vai o tempo do roteador", "perf(router): grava cada registro da medição assim que é feito", "docs: registra a medição da latência do roteador (etapa 1.89)" e "perf(router): aplica as sugestões da revisão da PR #65".
 
 ---
 

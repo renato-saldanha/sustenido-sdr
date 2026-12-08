@@ -23,7 +23,8 @@ from langchain_core.outputs import ChatGeneration, ChatResult
 from langchain_google_genai.chat_models import ChatGoogleGenerativeAIError
 
 from sustenido_sdr.config import load_settings
-from sustenido_sdr.router import Intent, IntentRouter
+from sustenido_sdr.router import HistoryMessage, Intent, IntentRouter, Role
+from tests.unit import router_labeled_set
 from tests.unit.router_labeled_set import CallBudget, CallCeilingExceeded, LabeledCase
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -64,6 +65,7 @@ class ScriptedChatModel(BaseChatModel):
 
     outcomes: list[Any]
     calls: int = 0
+    requests: list[list[BaseMessage]] = []
 
     @property
     def _llm_type(self) -> str:
@@ -77,6 +79,7 @@ class ScriptedChatModel(BaseChatModel):
         **kwargs: Any,
     ) -> ChatResult:
         self.calls += 1
+        self.requests.append(list(messages))
         outcome = self.outcomes.pop(0)
         if isinstance(outcome, BaseException):
             raise outcome
@@ -173,22 +176,22 @@ def test_a_run_that_stops_midway_keeps_on_disk_what_it_measured(tmp_path: Path) 
     budget = CallBudget(ceiling=1)
     model = ScriptedChatModel(outcomes=[AIMessage(content=PRODUCT_REPLY)] * 2)
 
-    with (
-        script.RecordFile(out, {"model": "test-model"}) as sink,
-        pytest.raises(CallCeilingExceeded),
-    ):
-        script.measure(
-            [PRODUCT_CASE, PRODUCT_CASE],
-            [variant("A", model, budget, recorder)],
-            recorder,
-            budget,
-            on_record=sink.write,
-        )
+    with script.RecordFile(out, {"model": "test-model"}) as sink:
+        with pytest.raises(CallCeilingExceeded):
+            script.measure(
+                [PRODUCT_CASE, PRODUCT_CASE],
+                [variant("A", model, budget, recorder)],
+                recorder,
+                budget,
+                on_record=sink.write,
+            )
+        # Read while the file is still open, as after a kill: what was made is already there.
+        lines = [json.loads(line) for line in out.read_text(encoding="utf-8").splitlines()]
+        records = script.load_records(out)
 
-    lines = [json.loads(line) for line in out.read_text(encoding="utf-8").splitlines()]
     assert lines[0] == {"run": {"model": "test-model"}}
     assert [line["variant"] for line in lines[1:]] == ["A"]
-    assert script.load_records(out)[0].correct is True
+    assert records[0].correct is True
 
 
 def test_the_floor_runs_every_few_messages_between_the_variants() -> None:
@@ -231,12 +234,13 @@ def test_the_summary_counts_latency_and_accuracy_over_the_calls_that_answered() 
         record(2.0),
         record(3.0, correct=False),
         record(10.0),
-        record(0.4, ok=False, code=429),
+        record(50.0, ok=False, code=429),
     ]
 
     summary = script.summarize("B", records)
 
     # Nearest rank over the four answered calls: p50 is the 2nd (2.0 s), p95 the 4th (10.0 s).
+    # The failure, slower than all of them, would make p95 and max 50.0 s if it were counted.
     assert (summary.p50, summary.p95, summary.max) == (2.0, 10.0, 10.0)
     assert summary.accuracy == 0.75
     assert summary.errors == {"429": 1}
@@ -258,3 +262,77 @@ def test_the_variants_change_only_what_they_isolate() -> None:
     assert models["C"].max_retries == 0
     assert models["C"].thinking_budget == 0
     assert {name: model.temperature for name, model in models.items()} == {"A": 0, "B": 0, "C": 0}
+
+
+def test_each_message_is_routed_with_its_own_history_only() -> None:
+    """Regra 26: a fresh context per sample. The second message carries a history; the first and
+    the third do not, and nothing of one reaches the request of another."""
+    recorder = script.UsageRecorder()
+    budget = CallBudget(ceiling=10)
+    model = ScriptedChatModel(outcomes=[AIMessage(content=PRODUCT_REPLY)] * 3)
+    earlier = HistoryMessage(role=Role.CUSTOMER, text="quanto custa o Yamaha C40?")
+    with_history = LabeledCase("e esse em 10x?", frozenset({Intent.PRODUCT}), history=(earlier,))
+
+    script.measure(
+        [PRODUCT_CASE, with_history, PRODUCT_CASE],
+        [variant("A", model, budget, recorder)],
+        recorder,
+        budget,
+    )
+
+    texts = [" ".join(str(message.content) for message in request) for request in model.requests]
+    assert ["Yamaha C40" in text for text in texts] == [False, True, False]
+
+
+class FrozenClock:
+    """One clock for the call budget and the script's timing: `sleep` moves it forward instead
+    of waiting, so a wait inside the timed routing would show in its seconds."""
+
+    def __init__(self) -> None:
+        self.now = 100.0
+        self.sleeps: list[float] = []
+
+    def monotonic(self) -> float:
+        return self.now
+
+    def perf_counter(self) -> float:
+        return self.now
+
+    def sleep(self, seconds: float) -> None:
+        self.sleeps.append(seconds)
+        self.now += seconds
+
+
+def test_the_calls_are_spaced_by_the_interval_outside_the_timed_routing(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    clock = FrozenClock()
+    monkeypatch.setattr(router_labeled_set, "time", clock)
+    monkeypatch.setattr(script, "time", clock)
+    recorder = script.UsageRecorder()
+    budget = CallBudget(ceiling=10, min_interval=6.5)
+    model = ScriptedChatModel(outcomes=[AIMessage(content=PRODUCT_REPLY)] * 3)
+
+    records = script.measure(
+        [PRODUCT_CASE] * 3, [variant("A", model, budget, recorder)], recorder, budget
+    )
+
+    assert clock.sleeps == [6.5, 6.5]
+    assert [record.seconds for record in records] == [0.0, 0.0, 0.0]
+
+
+def test_a_plan_over_the_ceiling_stops_before_any_model_is_built(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    monkeypatch.setenv("LLM_MODE", "gemini")
+    monkeypatch.setenv("GOOGLE_API_KEY", SENTINEL_KEY)
+
+    def no_model(*args: Any, **kwargs: Any) -> None:
+        raise AssertionError("no chat model may be built past the ceiling")
+
+    monkeypatch.setattr(script, "build_chat_model", no_model)
+
+    code = script.main(["--max-calls", "10"])
+
+    assert code == script.EXIT_FAILURE
+    assert "181 calls planned, over the ceiling of 10." in capsys.readouterr().err
