@@ -988,6 +988,61 @@ Formato de cada entrada:
     - a seção "Known limitations and next steps" do README, que não citava as sugestões.
 - **Commits:** "fix: avisos da partida no log do chat e saída limpa se o rastreador falhar ao fechar", "ci: fixa as actions pelo hash e não cancela o CI entre pushes na main", "docs: registra a etapa 1.88 e cita os workflows no CLAUDE.md" e "fix: não perde o aviso guardado num erro inesperado da partida do chat".
 
+### 1.89 Medição da latência do roteador: o tempo é do provedor
+- **O que fiz:** o script `scripts/measure_router_latency.py` e os testes dele, com o plano aprovado pelo dono em 08-12-2026. O roteador não mudou.
+  - **O que o script faz:** roteia as 57 mensagens rotuladas do F04 com o Gemini real, num `IntentRouter` de verdade, em três variantes intercaladas mensagem a mensagem, para que uma fase lenta do serviço pese igual em todas. Também faz um piso de 10 chamadas mínimas (11 tokens de entrada e uma palavra de resposta).
+  - **As variantes:**
+    - **A:** o modelo como a aplicação monta, com as tentativas internas do SDK;
+    - **B:** sem essas tentativas (`max_retries=0`);
+    - **C:** B sem o raciocínio do modelo (`thinking_budget=0`).
+  - **O que registra:** por chamada, o tempo, os tokens (entrada, saída e raciocínio) e o erro, só pelo tipo e pelo código HTTP (Regra 14). Os registros vão para um arquivo JSON Lines, um por linha e assim que são feitos. O Langfuse fica ligado como espelho, pelo rastreador mascarado do F16, com as tags `router-latency` e `variant-<nome>`.
+  - **Regra 26:** teto de 200 chamadas, conferido antes da primeira; contexto novo por mensagem; o espaço de 6,5 s dos testes `live`; e um controle negativo sem LLM: um 429 vindo de um dublê precisa ser contado com o código e sem o texto do erro.
+- **Por quê:** é a limitação 1 do README, com o dono como responsável desde a etapa 1.40. A meta de p95 até 3 s (PRD §4 e §6 F04) não era cumprida, e a causa nunca tinha sido investigada. As hipóteses eram três:
+  - **H1:** as tentativas internas do SDK em 408, 429 e 5xx (até 5, com espera exponencial), invisíveis no log, no `model_calls` e no Langfuse;
+  - **H2:** o raciocínio do modelo;
+  - **H3:** o tempo de serviço do provedor ou a rede.
+
+  O F16 foi feito em parte para isso (etapa 1.66), e o dono escolheu este item em 08-12-2026. É um acréscimo: nenhuma fonte pede a investigação.
+- **Resultado / ajuste:**
+  - **TDD (Regra 21):** os 6 primeiros testes falharam com `NotImplementedError`, contra um esqueleto, antes do script. O sétimo, da gravação incremental, falhou com `TypeError` e `AttributeError` antes da correção.
+  - **Primeira execução, interrompida:** o Claude Code a encerrou por falta de memória na máquina (1,9 GB livres de 31,9 GB), não por erro do script. Os registros se perderam, porque o arquivo só era gravado no fim. Corrigi isso com o teste do sétimo item. Ela também usou o modelo errado para a comparação: o `GEMINI_CHAT_MODEL` do `.env` (`gemini-3.1-flash-lite`) vence o padrão do código, e a limitação 1 foi medida com o padrão (`gemini-3.5-flash-lite`). O log dela mostra 40 tentativas internas do SDK por `503 UNAVAILABLE` ("This model is currently experiencing high demand"), com esperas de 1,8 s a 17 s, e 20 roteamentos que falharam. As chamadas dela não foram contadas, e o teto daquela execução também era 200.
+  - **Segunda execução** (08-12-2026, das 16:01Z às 16:27Z aproximadamente, com o `gemini-3.5-flash-lite` passado na linha de comando e o Langfuse ligado):
+
+    | Variante | Chamadas | Respostas | Erros | p50 | p95 | Máximo | Acerto | Tokens (entrada/saída/raciocínio, média) |
+    |---|---|---|---|---|---|---|---|---|
+    | A | 57 | 57 | nenhum | 4,90 s | 19,04 s | 28,31 s | 100,0% | 2115/61/0 |
+    | B | 57 | 53 | 4 de HTTP 503 | 6,27 s | 20,27 s | 36,55 s | 98,1% | 2114/61/0 |
+    | C | 57 | 0 | 57 de HTTP 400 | - | - | - | - | - |
+    | Piso | 10 | 10 | nenhum | 5,06 s | 27,81 s | 27,81 s | - | 11/1/0 |
+
+  - **O que os números dizem:**
+    - **H3 confirmada:** o piso, com 11 tokens de entrada e 1 de saída, leva tanto quanto o roteador com 2.115. O tempo é do provedor, não do prompt nem da configuração do roteador.
+    - **O tempo oscila ao longo da execução:** na variante A, a mediana por bloco de 6 mensagens foi de 1,62 s a 10,43 s. Os tempos de A e B para a mesma mensagem quase não se correlacionam (0,22), então a variação vem do serviço naquele momento, não da mensagem.
+    - **H2 descartada:** nenhuma das 120 chamadas respondidas (57 de A, 53 de B e 10 do piso) teve token de raciocínio. A LangChain lê esse número do `thoughts_token_count` da resposta. A variante C ficou sem resposta: o modelo recusa o `thinking_budget=0` com `400 INVALID_ARGUMENT` ("Request contains an invalid argument."), conferido numa chamada a mais.
+    - **H1 não foi a causa nesta execução:** o SDK não repetiu nenhuma chamada de A, mas B, sem as repetições, perdeu 4 de 57 chamadas para um 503 rápido (cerca de 0,6 s). As repetições custam tempo na cauda, como na primeira execução, mas salvam respostas.
+    - **Acerto:** 57 de 57 em A e 52 de 53 em B. A meta de pelo menos 95% (PRD §9 F04) se manteve.
+    - **Comparação com 06-11-2026:** o p50 foi de 4,56 s para 4,90 s e o p95 de 10,32 s para 19,04 s, com o mesmo modelo.
+  - **Ressalva:** o script mede o `route` sozinho, sem a política de tempo do F05. No chat, uma tentativa acima de 15 s é cortada e repetida, até o prazo de 45 s da mensagem. Não conferi no painel do Langfuse se as gerações chegaram.
+  - **Custo (Regra 26):** 181 chamadas na segunda execução (57 × 3 + 10) e 1 de diagnóstico do erro 400: 182 de um teto de 200. As da primeira execução não foram contadas.
+  - **Segredos (Regra 28):** as chaves foram conferidas só pelo nome. A saída das execuções não mostra valor de chave, e o erro do roteador vai para o log só com o tipo e a stack.
+  - **Verificação:** o `make check` deu `All checks passed!`, `304 files already formatted`, `1904 passed` na passada paralela e `17 passed` na de tempo (1.921 testes sem LLM, 7 a mais que antes).
+- **Pendências (Regra 27), com o dono como responsável:**
+  - **(a) A meta de 3 s:** com o tempo do provedor como causa, nenhum ajuste no roteador a cumpre. As opções são trocar de modelo ou de plano da API e medir de novo com o mesmo script, ou rever a meta no PRD (§4 e §6 F04).
+  - **(b) As tentativas internas do SDK:** somam até 5 repetições por chamada às 2 do PRD §6 F05. Fixar `max_retries` no `build_chat_model` alinharia o código ao PRD, mas a variante B mostrou que sem elas se perdem respostas.
+  - **(c) O modelo do `.env` local:** é o `gemini-3.1-flash-lite`, não o padrão do código. Só informo; o `.env` é do dono e fica fora do git.
+- **Documentos conferidos (Regra 24):**
+  - **Atualizados:**
+    - o README: limitação 1 com os números novos, as contagens de testes e o script na árvore de pastas;
+    - este DEVLOG.
+  - **Sem mudança:**
+    - o PRD: a linha da medição de 06-11-2026 fica no enunciado do problema que motivou o F16, como registro daquela data, e a meta só muda por decisão do dono (pendência a);
+    - o CHECKLIST: o item 3 já diz que o p95 acima da meta segue como limitação do README;
+    - as ADRs, as specs e os contratos: nenhum comportamento mudou. O contexto da ADR-002 cita a latência sem diagnóstico, mas é o registro da decisão de 03-12-2026, como os relatórios de avaliação antigos;
+    - o `.env.example`: não há variável nova;
+    - o `docs/prd_progress.json`: nenhuma funcionalidade mudou de status;
+    - o `.claude/`: o script não cria regra nem convenção nova. Ele cai no glob de `convencoes-python` (`**/*.py`). O de `ia-e-prompts` não o alcança, mas a Regra 26, que vale para ele, está nas regras invioláveis, sempre carregadas.
+- **Commits:** "perf(router): adiciona o script que mede onde vai o tempo do roteador", "perf(router): grava cada registro da medição assim que é feito" e "docs: registra a medição da latência do roteador (etapa 1.89)".
+
 ---
 
 ## Decisões técnicas
