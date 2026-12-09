@@ -1036,21 +1036,24 @@ Formato de cada entrada:
     - **Precisão:** os tempos dos 503 de B e a mediana aritmética por bloco foram corrigidos acima.
   - **Depois das correções:** os 10 testes do script passaram, e o `make check` deu `All checks passed!`, `304 files already formatted`, `1907 passed` e `17 passed` (1.924 testes sem LLM).
 - **Pendências (Regra 27), com o dono como responsável:**
-  - **(a) A meta de 3 s:** com o tempo do provedor como causa, nenhum ajuste no roteador a cumpre. As opções são trocar de modelo ou de plano da API e medir de novo com o mesmo script, ou rever a meta no PRD (§4 e §6 F04).
+  - **(a) A meta de 3 s:** decidida pelo dono em 09-12-2026. Fica como limitação documentada (limitação 1 do README), e a meta continua no PRD (§4 e §6 F04). O gatilho para medir de novo é a troca de modelo ou de plano da API, com o mesmo script. Com o tempo do provedor como causa, nenhum ajuste no roteador cumpre a meta, e cortar a cauda também não basta: só 22 das 57 chamadas de A e 3 das 10 do piso ficaram em até 3 s. Antes da decisão, simulei com os registros da execução 2, sem nenhuma chamada nova (é aproximado: a chamada de B saiu uns 6,5 s depois da de A, e não junto com ela):
+    - ficar com a mais rápida de A e B na mesma mensagem: p95 de 15,12 s, com 26 de 53 em até 3 s;
+    - cortar a chamada em 3, 5 ou 8 s e tentar de novo: o p95 piora, de 22,88 s a 25,84 s;
+    - mandar uma segunda chamada nesses tempos sem cancelar a primeira: p95 de 17,63 s, com 16 a 33 chamadas a mais em 53.
   - **(b) As tentativas internas do SDK:** somam até 5 repetições por chamada às 2 do PRD §6 F05. Fixar `max_retries` no `build_chat_model` alinharia o código ao PRD, mas a variante B mostrou que sem elas se perdem respostas.
   - **(c) O modelo do `.env` local:** é o `gemini-3.1-flash-lite`, não o padrão do código. Só informo; o `.env` é do dono e fica fora do git.
 - **Documentos conferidos (Regra 24):**
   - **Atualizados:**
-    - o README: limitação 1 com os números novos, as contagens de testes e o script na árvore de pastas;
-    - este DEVLOG.
+    - o README: limitação 1 com os números novos e a decisão do dono, as contagens de testes e o script na árvore de pastas;
+    - o CHECKLIST: o item 3 ganhou a medição de 08-12-2026 e a decisão do dono;
+    - este DEVLOG, com a decisão também na tabela de decisões técnicas.
   - **Sem mudança:**
-    - o PRD: a linha da medição de 06-11-2026 fica no enunciado do problema que motivou o F16, como registro daquela data, e a meta só muda por decisão do dono (pendência a);
-    - o CHECKLIST: o item 3 já diz que o p95 acima da meta segue como limitação do README;
+    - o PRD: a linha da medição de 06-11-2026 fica no enunciado do problema que motivou o F16, como registro daquela data, e o dono decidiu manter a meta (pendência a);
     - as ADRs, as specs e os contratos: nenhum comportamento mudou. O contexto da ADR-002 cita a latência sem diagnóstico, mas é o registro da decisão de 03-12-2026, como os relatórios de avaliação antigos;
     - o `.env.example`: não há variável nova;
     - o `docs/prd_progress.json`: nenhuma funcionalidade mudou de status;
-    - o `.claude/`: o script não cria regra nem convenção nova. Ele cai no glob de `convencoes-python` (`**/*.py`). O de `ia-e-prompts` não o alcança, mas a Regra 26, que vale para ele, está nas regras invioláveis, sempre carregadas.
-- **Commits:** "perf(router): adiciona o script que mede onde vai o tempo do roteador", "perf(router): grava cada registro da medição assim que é feito", "docs: registra a medição da latência do roteador (etapa 1.89)" e "perf(router): aplica as sugestões da revisão da PR #65".
+    - o `.claude/`: o script não cria regra nem convenção nova. Ele cai no glob de `convencoes-python` (`**/*.py`). O de `ia-e-prompts` não o alcança, mas a Regra 26, que vale para ele, está nas regras invioláveis, sempre carregadas. A meta de 3 s continua a mesma na tabela de `limites-criticos`.
+- **Commits:** "perf(router): adiciona o script que mede onde vai o tempo do roteador", "perf(router): grava cada registro da medição assim que é feito", "docs: registra a medição da latência do roteador (etapa 1.89)", "perf(router): aplica as sugestões da revisão da PR #65" e "docs: registra a decisão de manter a latência do roteador como limitação".
 
 ---
 
@@ -1115,6 +1118,7 @@ Formato de cada entrada:
 | Rastreamento de LLM (ADR-002) | Langfuse Cloud (região UE), desligado por padrão, só no `chat`: um trace por turno com as chamadas ao modelo, máscara de telefone, e-mail e segredos, sessão em hash e LangSmith sempre desligado | LangSmith; Langfuse em instalação própria; só metadados, sem a entrada e a saída da redação | Acréscimo decidido pelo dono em 03-12-2026, pelo portfólio e para investigar a latência do roteador. O LangSmith manda os prompts sem máscara e por fora da configuração; a instalação própria exige Docker pesado; capturar a entrada e a saída é aceitável porque os dados são fictícios (Regra 29). |
 | Integração contínua (etapa 1.84) | GitHub Actions, um job no `ubuntu-latest` com o Python 3.11 que roda o próprio `make check` em toda PR e push na `main`, sem segredo | Sem CI; repetir os comandos do `make check` no workflow; matriz de versões do Python e de sistemas; deixar os testes `timing` fora | Acréscimo pedido pelo dono em 07-12-2026. Chamar o `make check` evita que o CI e a verificação local divirjam; o 3.11 é o piso do `pyproject.toml`; a matriz é robustez que nenhuma fonte pede. Os `timing` ficam enquanto passarem no runner (proposta ao dono, etapa 1.84). Na etapa 1.88, as actions foram fixadas pelo hash do commit, e cada push na `main` ganhou o próprio grupo de concorrência, para nenhum merge ficar sem resultado. |
 | Demo (etapa 1.87) | GIF de uma conversa real, gravado pelo VHS no GitHub Actions com a CLI e o Gemini, no topo do README; o workflow só sobe o artefato, e o GIF entra por PR depois de conferido | Space do Hugging Face (Gradio e Docker exigem plano pago); chat web no Streamlit Community Cloud; continuar sem demo | Escolha do dono em 07-12-2026: sem hospedagem, sem custo, sem cota da chave dividida entre visitantes e nada no PC dele. Não é interativo; para conversar, o Quick start. |
+| Latência do roteador (etapa 1.89) | Manter a meta de p95 até 3 s no PRD, sem cumpri-la, como limitação documentada; medir de novo com `scripts/measure_router_latency.py` se o modelo ou o plano da API mudar | Medir outro modelo ou o plano pago; rever a meta no PRD (9 s ou 13 s); cortar a chamada lenta mais cedo ou mandar uma segunda; pular o roteador nas mensagens óbvias, por regra | Decisão do dono em 09-12-2026. O tempo é do provedor: só 22 das 57 chamadas ficaram em até 3 s, e nenhuma estratégia simulada do lado do cliente baixou o p95 de 15 s. Uma meta de 9 s ou 13 s também reprovaria a medição de 08-12-2026 (p95 de 19,04 s) e passaria de 10 s, o tempo do PRD para a resposta inteira. Pular o roteador contraria a decisão de que o modelo classifica e não chega à meta. |
 
 ## Suposições assumidas
 
