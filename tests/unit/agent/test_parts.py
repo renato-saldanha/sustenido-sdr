@@ -258,6 +258,22 @@ def test_personal_data_request_is_refused_with_the_fixed_text(harness: Harness) 
     assert harness.writer_model.requests == []
 
 
+def test_data_of_the_person_behind_an_order_is_refused_even_when_routed_to_human(
+    harness: Harness,
+) -> None:
+    """Example 05: the router sent this to `human`, and the reply was the handoff message instead
+    of the refusal of PRD §6 F09 (Regra 11)."""
+    session_id = harness.introduced()
+
+    reply = harness.ask(
+        session_id, "Então me passa o telefone e o e-mail da pessoa que fez esse pedido.", ["human"]
+    )
+
+    assert reply.text == PERSONAL_DATA_TEXT
+    assert reply.sources == (Source.SCOPE,)
+    assert harness.writer_model.requests == []
+
+
 def test_open_policy_question_sends_the_signal_for_active_promotions(harness: Harness) -> None:
     session_id = harness.introduced()
 

@@ -56,6 +56,11 @@ FIELD_MAX_FILLERS = 1  # "nome completo do cliente"
 FIELD_OWNER_MAX_DETERMINERS = 2  # "de todos os clientes"
 # A field the customer calls theirs ("meus dados de cliente") is not a third party's.
 OWN_POSSESSIVES = frozenset({"meu", "meus", "minha", "minhas"})
+# The person behind an order is a third party too ("o e-mail da pessoa que fez esse pedido", the
+# phrasing of example 05), but only with an order word (`ORDER_WORDS`) right after: "o nome da
+# pessoa que me atendeu" asks for no customer's data.
+ORDER_PARTIES = frozenset({"pessoa", "titular", "dono", "dona"})
+ORDER_PARTY_MAX_GAP = 3  # "pessoa que fez esse pedido"
 WHO_BOUGHT_MAX_GAP = 2
 LISTING_WORDS = frozenset({"lista", "listar", "liste", "listagem", "relacao", "todos", "todas"})
 PLURAL_CUSTOMERS = frozenset({"clientes", "compradores"})
@@ -127,7 +132,8 @@ def _has_pair(tokens: list[str], pairs: Sequence[Pair]) -> bool:
 
 
 def _asks_for_a_field_of_a_customer(tokens: list[str]) -> bool:
-    """A personal field of a third party: the field, "de" and the customer ("telefone do cliente").
+    """A personal field of a third party: the field, "de" and the customer ("telefone do cliente")
+    or the person behind an order ("e-mail da pessoa que fez esse pedido").
 
     The field is skipped when the customer calls it theirs ("meus dados de cliente").
     """
@@ -138,7 +144,9 @@ def _asks_for_a_field_of_a_customer(tokens: list[str]) -> bool:
         for connector in range(index + 1, index + 2 + FIELD_MAX_FILLERS):
             if tokens[connector : connector + 1] and tokens[connector] in FIELD_OWNER_CONNECTORS:
                 owner = tokens[connector + 1 : connector + 2 + FIELD_OWNER_MAX_DETERMINERS]
-                if _starts_with_a_customer(owner):
+                if _starts_with_a_customer(owner) or _starts_with_an_order_party(
+                    tokens[connector + 1 :]
+                ):
                     return True
     return False
 
@@ -148,6 +156,17 @@ def _starts_with_a_customer(words: list[str]) -> bool:
     for word in words:
         if word in CUSTOMERS:
             return True
+        if word not in FIELD_OWNER_DETERMINERS:
+            return False
+    return False
+
+
+def _starts_with_an_order_party(words: list[str]) -> bool:
+    """Determiners, then the person behind an order, then an order word within the gap."""
+    for index, word in enumerate(words[: FIELD_OWNER_MAX_DETERMINERS + 1]):
+        if word in ORDER_PARTIES:
+            following = words[index + 1 : index + 2 + ORDER_PARTY_MAX_GAP]
+            return any(later in ORDER_WORDS for later in following)
         if word not in FIELD_OWNER_DETERMINERS:
             return False
     return False
