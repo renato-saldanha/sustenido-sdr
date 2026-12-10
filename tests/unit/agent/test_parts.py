@@ -300,7 +300,7 @@ def test_listing_sends_the_outcome_and_the_counts(harness: Harness) -> None:
         ["product"],
         draft="Tenho estas opções de violão até R$ 1.000,00.",
         category="violões",
-        max_price=1000,
+        max_price_brl=1000,
     )
 
     [request] = harness.writer_requests()
@@ -309,6 +309,101 @@ def test_listing_sends_the_outcome_and_the_counts(harness: Harness) -> None:
     shown = signals["total"] - signals["remaining"]
     assert 1 <= shown <= 5
     assert signals["offer_handoff"] is False
+
+
+# PRD §9 F06: "violões disponíveis até R$ 1.000" gives 5 items of a total of 12, so 7 are left.
+GUITARS_UP_TO_1000_LEFT = "Tenho mais 7 opções. Quer que eu filtre por tipo ou faixa de preço?"
+
+
+def test_listing_states_how_many_options_are_left_when_the_draft_leaves_it_out(
+    harness: Harness,
+) -> None:
+    """PRD §6 F06: a list of 5 ends with how many more there are ("tenho mais 7 opções"). In
+    example 01 the model left the count out, so the code adds it after the drafted text."""
+    session_id = harness.introduced()
+
+    reply = harness.ask(
+        session_id,
+        "quais violões disponíveis até R$ 1.000?",
+        ["product"],
+        draft="Tenho estas opções de violão até R$ 1.000,00.",
+        category="violões",
+        max_price_brl=1000,
+    )
+
+    assert reply.text == (
+        f"Tenho estas opções de violão até R$ 1.000,00.\n\n{GUITARS_UP_TO_1000_LEFT}"
+    )
+
+
+def test_listing_adds_no_count_when_the_draft_already_states_it(harness: Harness) -> None:
+    session_id = harness.introduced()
+    draft = "Tenho estas opções de violão até R$ 1.000,00, e mais 7 opções se quiser ver."
+
+    reply = harness.ask(
+        session_id,
+        "quais violões disponíveis até R$ 1.000?",
+        ["product"],
+        draft=draft,
+        category="violões",
+        max_price_brl=1000,
+    )
+
+    assert reply.text.startswith(draft)
+    assert GUITARS_UP_TO_1000_LEFT not in reply.text
+    assert reply.text.count("7 opções") == 1
+
+
+def test_listing_with_nothing_left_adds_no_count(harness: Harness) -> None:
+    session_id = harness.introduced()
+
+    reply = harness.ask(
+        session_id,
+        "quais violões disponíveis até R$ 500?",
+        ["product"],
+        draft="Tenho estas opções de violão até R$ 500,00.",
+        category="violões",
+        max_price_brl=500,
+    )
+
+    [request] = harness.writer_requests()
+    assert request["topics"][0]["signals"]["remaining"] == 0
+    assert "Tenho mais" not in reply.text
+
+
+def test_a_count_inside_a_price_does_not_state_the_count(harness: Harness) -> None:
+    """The 7 of "R$ 579,90" is not the 7 options left: the count text still goes in."""
+    session_id = harness.introduced()
+
+    reply = harness.ask(
+        session_id,
+        "quais violões disponíveis até R$ 1.000?",
+        ["product"],
+        draft="Tem o Giannini GF-1R Aço Folk Sunburst por R$ 579,90, entre outros.",
+        category="violões",
+        max_price_brl=1000,
+    )
+
+    assert reply.text.endswith(GUITARS_UP_TO_1000_LEFT)
+
+
+def test_ambiguous_candidates_get_no_count_text(harness: Harness) -> None:
+    """Only a listing gets the count text: with several candidates, the drafted text asks the
+    customer to choose (PRD §6 F06)."""
+    session_id = harness.introduced()
+
+    reply = harness.ask(
+        session_id,
+        "quanto custa o Yamaha?",
+        ["product"],
+        draft="Qual Yamaha você quer?",
+        product="Yamaha",
+    )
+
+    [request] = harness.writer_requests()
+    assert request["topics"][0]["signals"]["outcome"] == "ambiguous"
+    assert request["topics"][0]["signals"]["remaining"] > 0
+    assert "Tenho mais" not in reply.text
 
 
 def test_out_of_stock_product_sends_the_alternatives_and_never_the_stock(
