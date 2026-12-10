@@ -988,6 +988,74 @@ Formato de cada entrada:
     - a seção "Known limitations and next steps" do README, que não citava as sugestões.
 - **Commits:** "fix: avisos da partida no log do chat e saída limpa se o rastreador falhar ao fechar", "ci: fixa as actions pelo hash e não cancela o CI entre pushes na main", "docs: registra a etapa 1.88 e cita os workflows no CLAUDE.md" e "fix: não perde o aviso guardado num erro inesperado da partida do chat".
 
+### 1.89 Medição da latência do roteador: o tempo é do provedor
+- **O que fiz:** o script `scripts/measure_router_latency.py` e os testes dele, com o plano aprovado pelo dono em 08-12-2026. O roteador não mudou.
+  - **O que o script faz:** roteia as 57 mensagens rotuladas do F04 com o Gemini real, num `IntentRouter` de verdade, em três variantes intercaladas mensagem a mensagem, para que uma fase lenta do serviço pese igual em todas. Também faz um piso de 10 chamadas mínimas (11 tokens de entrada e uma palavra de resposta).
+  - **As variantes:**
+    - **A:** o modelo como a aplicação monta, com as tentativas internas do SDK;
+    - **B:** sem essas tentativas (`max_retries=0`);
+    - **C:** B sem o raciocínio do modelo (`thinking_budget=0`).
+  - **O que registra:** por chamada, o tempo, os tokens (entrada, saída e raciocínio) e o erro, só pelo tipo e pelo código HTTP (Regra 14). Os registros vão para um arquivo JSON Lines, um por linha e assim que são feitos. O Langfuse fica ligado como espelho, pelo rastreador mascarado do F16, com as tags `router-latency` e `variant-<nome>`.
+  - **Regra 26:** teto de 200 chamadas, conferido antes da primeira; contexto novo por mensagem; o espaço de 6,5 s dos testes `live`; e um controle negativo sem LLM: um 429 vindo de um dublê precisa ser contado com o código e sem o texto do erro.
+- **Por quê:** é a limitação 1 do README, com o dono como responsável desde a etapa 1.40. A meta de p95 até 3 s (PRD §4 e §6 F04) não era cumprida, e a causa nunca tinha sido investigada. As hipóteses eram três:
+  - **H1:** as tentativas internas do SDK em 408, 429 e 5xx (até 5, com espera exponencial), invisíveis no log, no `model_calls` e no Langfuse;
+  - **H2:** o raciocínio do modelo;
+  - **H3:** o tempo de serviço do provedor ou a rede.
+
+  O F16 foi feito em parte para isso (etapa 1.66), e o dono escolheu este item em 08-12-2026. É um acréscimo: nenhuma fonte pede a investigação.
+- **Resultado / ajuste:**
+  - **TDD (Regra 21):** os 6 primeiros testes falharam com `NotImplementedError`, contra um esqueleto, antes do script. O sétimo, da gravação incremental, falhou com `TypeError` e `AttributeError` antes da correção.
+  - **Primeira execução, interrompida:** o Claude Code a encerrou por falta de memória na máquina (1,9 GB livres de 31,9 GB), não por erro do script. Os registros se perderam, porque o arquivo só era gravado no fim. Corrigi isso com o teste do sétimo item. Ela também usou o modelo errado para a comparação: o `GEMINI_CHAT_MODEL` do `.env` (`gemini-3.1-flash-lite`) vence o padrão do código, e a limitação 1 foi medida com o padrão (`gemini-3.5-flash-lite`). O log dela mostra 40 tentativas internas do SDK por `503 UNAVAILABLE` ("This model is currently experiencing high demand"), com esperas de 1,8 s a 17 s, e 20 roteamentos que falharam. As chamadas dela não foram contadas, e o teto daquela execução também era 200.
+  - **Segunda execução** (08-12-2026, das 16:01Z às 16:27Z aproximadamente, com o `gemini-3.5-flash-lite` passado na linha de comando e o Langfuse ligado):
+
+    | Variante | Chamadas | Respostas | Erros | p50 | p95 | Máximo | Acerto | Tokens (entrada/saída/raciocínio, média) |
+    |---|---|---|---|---|---|---|---|---|
+    | A | 57 | 57 | nenhum | 4,90 s | 19,04 s | 28,31 s | 100,0% | 2115/61/0 |
+    | B | 57 | 53 | 4 de HTTP 503 | 6,27 s | 20,27 s | 36,55 s | 98,1% | 2114/61/0 |
+    | C | 57 | 0 | 57 de HTTP 400 | - | - | - | - | - |
+    | Piso | 10 | 10 | nenhum | 5,06 s | 27,81 s | 27,81 s | - | 11/1/0 |
+
+  - **O que os números dizem:**
+    - **H3 confirmada:** o piso, com 11 tokens de entrada e 1 de saída, leva tanto quanto o roteador com 2.115. O tempo é do provedor, não do prompt nem da configuração do roteador.
+    - **O tempo oscila ao longo da execução:** na variante A, a mediana aritmética por bloco de 6 mensagens (o último tem 3) foi de 1,62 s a 10,43 s. Os tempos de A e B para a mesma mensagem quase não se correlacionam (0,22), então a variação vem do serviço naquele momento, não da mensagem.
+    - **H2 descartada:** nenhuma das 120 chamadas respondidas (57 de A, 53 de B e 10 do piso) teve token de raciocínio. A LangChain lê esse número do `thoughts_token_count` da resposta. A variante C ficou sem resposta: o modelo recusa o `thinking_budget=0` com `400 INVALID_ARGUMENT` ("Request contains an invalid argument."), conferido numa chamada a mais.
+    - **H1 não foi a causa nesta execução:** o SDK não repetiu nenhuma chamada de A, mas B, sem as repetições, perdeu 4 de 57 chamadas para um 503 (três em 0,55 a 0,59 s e um em 1,95 s). As repetições custam tempo na cauda, como na primeira execução, mas salvam respostas.
+    - **Acerto:** 57 de 57 em A e 52 de 53 em B. A meta de pelo menos 95% (PRD §9 F04) se manteve.
+    - **Comparação com 06-11-2026:** o p50 foi de 4,56 s para 4,90 s e o p95 de 10,32 s para 19,04 s, com o mesmo modelo.
+  - **Ressalvas:**
+    - o script mede o `route` sozinho, sem a política de tempo do F05. No chat, uma tentativa acima de 15 s é cortada e repetida, até o prazo de 45 s da mensagem;
+    - a ordem dentro de cada mensagem é sempre A, B e C, e o piso vem sempre no começo do bloco. A intercalação não tira esse viés de posição, pequeno diante da oscilação medida;
+    - o Langfuse fora do `chat` é um acréscimo à ADR-002, que só prevê o rastreamento no `chat`, aprovado pelo dono no plano desta medição. Não conferi no painel se as gerações chegaram.
+  - **Custo (Regra 26):** 181 chamadas na segunda execução (57 × 3 + 10) e 1 de diagnóstico do erro 400: 182 de um teto de 200. As da primeira execução não foram contadas.
+  - **Segredos (Regra 28):** as chaves foram conferidas só pelo nome. A saída das execuções não mostra valor de chave, e o erro do roteador vai para o log só com o tipo e a stack.
+  - **Verificação:** o `make check` deu `All checks passed!`, `304 files already formatted`, `1904 passed` na passada paralela e `17 passed` na de tempo (1.921 testes sem LLM, 7 a mais que antes).
+  - **Revisão da PR #65** (`revisor-de-pr`, contexto novo, Regra 23): aprovou com ressalvas, sem bloqueio. Rodou o `make check` duas vezes (na primeira, um teste `timing` pré-existente passou do limite por 0,2 s com a máquina carregada, e passou sozinho), os testes do script e 15 mutações do script numa cópia. Refez a tabela e os números a partir do arquivo da execução, e todos bateram. Deixou seis sugestões; corrigi quatro na mesma entrega (Regra 19) e registrei as outras duas:
+    - **Docstring do log:** ela dizia que o erro nunca vai pelo texto. Agora diz que isso vale para os registros e o relatório, e que o log mascarado mantém a linha INFO do SDK a cada repetição, com a mensagem do provedor, porque é por ela que as repetições aparecem.
+    - **Testes fracos:** 6 das 15 mutações passavam pelos testes. Fortaleci o do resumo (a falha agora tem 50 s, e contá-la mudaria o p95) e acrescentei três: o histórico de cada mensagem só no pedido dela, o espaço de 6,5 s fora do tempo medido e o teto conferido antes de montar qualquer modelo. Para esse último, o `main` passou a conferir o teto antes de configurar o log. Achei também um defeito meu no teste da gravação: as leituras estavam dentro do `pytest.raises`, depois da chamada que levanta a exceção, e nunca rodavam. Separei os blocos, e o teste lê o arquivo ainda aberto. Controle negativo: tirar o histórico, a espera fora do tempo, o `flush`, o teto prévio ou o filtro das respostas no resumo derruba o teste correspondente. As mutações do piso com o modelo de A e das `tags` continuam sem teste, porque não mudam número nenhum do relatório.
+    - **Viés de posição e Langfuse fora do `chat`:** entraram nas ressalvas acima.
+    - **Precisão:** os tempos dos 503 de B e a mediana aritmética por bloco foram corrigidos acima.
+  - **Depois das correções:** os 10 testes do script passaram, e o `make check` deu `All checks passed!`, `304 files already formatted`, `1907 passed` e `17 passed` (1.924 testes sem LLM).
+  - **Segunda revisão** (`revisor-de-pr`, contexto novo, 09-12-2026, só os dois commits de documentação da decisão sobre a meta): aprovou com ressalvas, sem bloqueio. Recalculou os números da simulação a partir do arquivo da execução, e todos bateram. As duas sugestões entraram no commit da decisão sobre as repetições do SDK: a frase das metas de 9 s e 13 s na tabela de decisões, que valia só para 13 s, e o estado de cada pendência no rótulo.
+- **Pendências (Regra 27):**
+  - **(a) A meta de 3 s (decidida pelo dono em 09-12-2026):** fica como limitação documentada (limitação 1 do README), e a meta continua no PRD (§4 e §6 F04). O gatilho para medir de novo é a troca de modelo ou de plano da API, com o mesmo script. Com o tempo do provedor como causa, nenhum ajuste no roteador cumpre a meta, e cortar a cauda também não basta: só 22 das 57 chamadas de A e 3 das 10 do piso ficaram em até 3 s. Antes da decisão, simulei com os registros da execução 2, sem nenhuma chamada nova (é aproximado: a chamada de B saiu uns 6,5 s depois da de A, e não junto com ela):
+    - ficar com a mais rápida de A e B na mesma mensagem: p95 de 15,12 s, com 26 de 53 em até 3 s;
+    - cortar a chamada em 3, 5 ou 8 s e tentar de novo: o p95 piora, de 22,88 s a 25,84 s;
+    - mandar uma segunda chamada nesses tempos sem cancelar a primeira: p95 de 17,63 s, com 16 a 33 chamadas a mais em 53.
+  - **(b) As tentativas internas do SDK (decidida pelo dono em 09-12-2026):** ficam como estão, documentadas na limitação 1 do README. Somam até 5 repetições por chamada às 2 do PRD §6 F05, mas no chat cada tentativa continua cortada aos 15 s pela política do F05 (`agent/calls.py`), e a mensagem aos 45 s, então o cliente não espera mais por causa delas. O custo é a cota: a tentativa cortada segue repetindo em segundo plano. Desligá-las (`max_retries=0` no `build_chat_model`) também exigiria mudar os 7 testes `live` de `tests/unit/test_router_live.py`, que chamam o roteador sem a política do app: sem as repetições do SDK, um único 503 derruba a execução inteira, inclusive a do acerto de pelo menos 95% (PRD §9 F04). A variante B perdeu 4 de 57 respostas com 503.
+  - **(c) O modelo do `.env` local (só informativo):** é o `gemini-3.1-flash-lite`, não o padrão do código; o `.env` é do dono e fica fora do git.
+- **Documentos conferidos (Regra 24):**
+  - **Atualizados:**
+    - o README: limitação 1 com os números novos e as duas decisões do dono, as contagens de testes e o script na árvore de pastas;
+    - o CHECKLIST: o item 3 ganhou a medição de 08-12-2026 e a decisão do dono;
+    - este DEVLOG, com as duas decisões também na tabela de decisões técnicas.
+  - **Sem mudança:**
+    - o PRD: a linha da medição de 06-11-2026 fica no enunciado do problema que motivou o F16, como registro daquela data, e o dono decidiu manter a meta (pendência a);
+    - as ADRs, as specs e os contratos: nenhum comportamento mudou. O contexto da ADR-002 cita a latência sem diagnóstico, mas é o registro da decisão de 03-12-2026, como os relatórios de avaliação antigos;
+    - o `.env.example`: não há variável nova;
+    - o `docs/prd_progress.json`: nenhuma funcionalidade mudou de status;
+    - o `.claude/`: o script não cria regra nem convenção nova. Ele cai no glob de `convencoes-python` (`**/*.py`). O de `ia-e-prompts` não o alcança, mas a Regra 26, que vale para ele, está nas regras invioláveis, sempre carregadas. A meta de 3 s continua a mesma na tabela de `limites-criticos`.
+- **Commits:** "perf(router): adiciona o script que mede onde vai o tempo do roteador", "perf(router): grava cada registro da medição assim que é feito", "docs: registra a medição da latência do roteador (etapa 1.89)", "perf(router): aplica as sugestões da revisão da PR #65", "docs: registra a decisão de manter a latência do roteador como limitação", "docs: deixa clara a frase sobre o p95 na tabela de decisões" e "docs: registra a decisão sobre as repetições do SDK e aplica a revisão".
+
 ---
 
 ## Decisões técnicas
@@ -1051,6 +1119,8 @@ Formato de cada entrada:
 | Rastreamento de LLM (ADR-002) | Langfuse Cloud (região UE), desligado por padrão, só no `chat`: um trace por turno com as chamadas ao modelo, máscara de telefone, e-mail e segredos, sessão em hash e LangSmith sempre desligado | LangSmith; Langfuse em instalação própria; só metadados, sem a entrada e a saída da redação | Acréscimo decidido pelo dono em 03-12-2026, pelo portfólio e para investigar a latência do roteador. O LangSmith manda os prompts sem máscara e por fora da configuração; a instalação própria exige Docker pesado; capturar a entrada e a saída é aceitável porque os dados são fictícios (Regra 29). |
 | Integração contínua (etapa 1.84) | GitHub Actions, um job no `ubuntu-latest` com o Python 3.11 que roda o próprio `make check` em toda PR e push na `main`, sem segredo | Sem CI; repetir os comandos do `make check` no workflow; matriz de versões do Python e de sistemas; deixar os testes `timing` fora | Acréscimo pedido pelo dono em 07-12-2026. Chamar o `make check` evita que o CI e a verificação local divirjam; o 3.11 é o piso do `pyproject.toml`; a matriz é robustez que nenhuma fonte pede. Os `timing` ficam enquanto passarem no runner (proposta ao dono, etapa 1.84). Na etapa 1.88, as actions foram fixadas pelo hash do commit, e cada push na `main` ganhou o próprio grupo de concorrência, para nenhum merge ficar sem resultado. |
 | Demo (etapa 1.87) | GIF de uma conversa real, gravado pelo VHS no GitHub Actions com a CLI e o Gemini, no topo do README; o workflow só sobe o artefato, e o GIF entra por PR depois de conferido | Space do Hugging Face (Gradio e Docker exigem plano pago); chat web no Streamlit Community Cloud; continuar sem demo | Escolha do dono em 07-12-2026: sem hospedagem, sem custo, sem cota da chave dividida entre visitantes e nada no PC dele. Não é interativo; para conversar, o Quick start. |
+| Latência do roteador (etapa 1.89) | Manter a meta de p95 até 3 s no PRD, sem cumpri-la, como limitação documentada; medir de novo com `scripts/measure_router_latency.py` se o modelo ou o plano da API mudar | Medir outro modelo ou o plano pago; rever a meta no PRD (9 s ou 13 s); cortar a chamada lenta mais cedo ou mandar uma segunda; pular o roteador nas mensagens óbvias, por regra | Decisão do dono em 09-12-2026. O tempo é do provedor: só 22 das 57 chamadas ficaram em até 3 s, e nenhuma estratégia simulada do lado do cliente levou o p95 para menos de 15 s. As metas de 9 s e de 13 s, que o dono cogitou, também reprovariam a medição de 08-12-2026 (p95 de 19,04 s), e a de 13 s passaria dos 10 s que o PRD dá à resposta inteira. Pular o roteador contraria a decisão de que o modelo classifica e não chega à meta. |
+| Repetições internas do SDK do Gemini (etapa 1.89) | Manter as do SDK (até 5 por chamada, em 429 e 5xx), por baixo das 2 novas tentativas da política do F05 | `max_retries=0` no `build_chat_model`, com os testes `live` do roteador passando pela política do app | Decisão do dono em 09-12-2026. No chat, cada tentativa continua cortada aos 15 s e a mensagem aos 45 s, então o cliente não espera mais; o custo é a cota que a tentativa cortada gasta em segundo plano. Desligar exigiria mudar os 7 testes `live` do roteador e uma nova execução com o Gemini real, e a variante B perdeu 4 de 57 respostas com 503. |
 
 ## Suposições assumidas
 
