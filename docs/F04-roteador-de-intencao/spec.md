@@ -20,7 +20,7 @@
 - Máscara do telefone na mensagem e no histórico antes da chamada ao modelo, e na mensagem mascarada devolvida ao chamador.
 - Prompt do roteador (instruções, listas fechadas, few-shots) e montagem da requisição com a mensagem e as 6 mensagens mais recentes do histórico como dado (JSON).
 - Chamada ao modelo com temperatura 0, leitura e validação da saída, uma nova tentativa para saída inválida e queda em `chat` com esclarecimento.
-- Regras sobre a saída: até 2 intenções, adiadas, `chat` descartado quando vem junto de outra intenção, limiar de confiança 0,6 com uma pergunta de esclarecimento e, na segunda ambiguidade seguida, o melhor palpite com aviso.
+- Regras sobre a saída: até 2 intenções, adiadas, `chat` descartado quando vem junto de outra intenção, limiar de confiança 0,6 com uma pergunta de esclarecimento e, na segunda ambiguidade seguida, o melhor palpite com aviso. Desde a etapa 1.90 do `DEVLOG.md`, um número de pedido extraído por regra acrescenta `order` quando o modelo a deixou de fora, há espaço para ela e a mensagem não é `out_of_scope` (acréscimo decidido pelo dono em 10-12-2026, pelo exemplo 03).
 - Atalho determinístico para a resposta isolada que a Morgana pediu (número do pedido ou telefone), sem chamada ao modelo.
 - Erro tipado para falha do provedor, sem detalhe nem exceção original.
 - Construção do roteador a partir da configuração do F01 (`build_router`).
@@ -250,7 +250,7 @@ O F04 não expõe HTTP nem CLI. O contrato público é a interface Python consum
 3. Resposta isolada pedida (número com `awaiting=order_id`, telefone com `awaiting=phone`) → resultado `order`, confiança 1, `model_calls = 0`.
 4. Montar a requisição: mensagem de sistema e payload JSON com as 6 mensagens mais recentes do histórico (mascaradas) e a mensagem mascarada.
 5. Chamar o modelo. Exceção → `RouterUnavailableError`. Saída inválida → chamar de novo (no máximo 2 chamadas). Duas inválidas → queda: `chat`, esclarecimento com o texto fixo, confiança 0, `fallback = true`.
-6. Saída válida: remover intenções repetidas, descartar `chat` quando há outra intenção, manter as 2 primeiras e adiar o resto; juntar as entidades do modelo com o número do pedido e o telefone extraídos por regra.
+6. Saída válida: remover intenções repetidas, descartar `chat` quando há outra intenção, manter as 2 primeiras e adiar o resto; juntar as entidades do modelo com o número do pedido e o telefone extraídos por regra. Com um número de pedido extraído, sem `order` e sem `out_of_scope` entre as intenções atendidas, acrescentar `order` se couber (um `chat` sozinho dá lugar a ela; com 2 intenções, nada muda).
 7. Confiança abaixo de 0,6: sem `awaiting=clarification`, pede esclarecimento (pergunta do modelo ou texto fixo); com `awaiting=clarification`, segue com o melhor palpite e marca `proceeded_with_best_guess`.
 8. Registrar uma linha INFO (intenções, confiança, chamadas, queda, duração), sem o texto do cliente.
 

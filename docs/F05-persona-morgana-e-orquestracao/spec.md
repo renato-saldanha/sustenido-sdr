@@ -268,7 +268,7 @@ Valores extras do turno para o F09: `pedido <número>` quando o desfecho do F07 
 
 ### Composição
 
-Parágrafos separados por linha em branco, nesta ordem: apresentação (primeira resposta; com `INTRODUCTION_QUESTION` no mesmo parágrafo quando não há outra parte); as partes na ordem da tabela, com o texto redigido inteiro na posição da primeira parte redigida; `DEFERRED_INTENTS_TEXT` quando há intenções adiadas; a linha de loja fechada; `CLOSING_QUESTION` (Suposição 16).
+Parágrafos separados por linha em branco, nesta ordem: apresentação (primeira resposta; com `INTRODUCTION_QUESTION` no mesmo parágrafo quando não há outra parte); as partes na ordem da tabela, com o texto redigido inteiro na posição da primeira parte redigida; logo depois do texto redigido de uma listagem que não coube (`listing` com `remaining` acima de 0), `more_options_text(remaining)` quando o texto não cita esse número como contagem própria (PRD §6 F06, "tenho mais 7 opções"; desde a etapa 1.90 do `DEVLOG.md`); `DEFERRED_INTENTS_TEXT` quando há intenções adiadas; a linha de loja fechada; `CLOSING_QUESTION` (Suposição 16).
 
 ### Gatilhos (mensagem mascarada, normalizada como no F02: minúsculas, sem acento, pontuação como espaço)
 
@@ -300,6 +300,7 @@ Mudar uma lista é mudança de comportamento, com teste.
 | `CLOSED_STORE_TEXT` | `Agora a loja está fechada, e a equipe volta {next_opening} (se não for feriado).` com `StoreStatus.next_opening_text` |
 | `CLOSING_QUESTION` | `Posso te ajudar com mais alguma coisa?` |
 | `DEFERRED_INTENTS_TEXT` | `Respondi as duas primeiras perguntas; se quiser, me manda o resto que eu continuo.` |
+| `MORE_OPTIONS_SINGULAR_TEXT` e `MORE_OPTIONS_PLURAL_TEXT`, escolhidos por `more_options_text(count)` (etapa 1.90 do `DEVLOG.md`) | `Tenho mais {count} opção. Quer que eu filtre por tipo ou faixa de preço?` (count = 1) ou `Tenho mais {count} opções. Quer que eu filtre por tipo ou faixa de preço?` |
 | do F09 | `HANDOFF_MESSAGE`, `UNKNOWN_PRODUCT_TEXT` e os textos de `ScopeResponse` |
 
 Nenhum texto fixo tem tratamento formal, markdown ou mais de 1 emoji, nem diz que algo foi registrado ou encaminhado (Regra 16).
