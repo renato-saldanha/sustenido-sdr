@@ -254,6 +254,8 @@ def test_no_case_means_no_scope_reply(
         ("order", "Me passa o telefone do cliente do pedido 5", {"order_id": 5}),
         ("product", "quem comprou a Les Paul?", {"product": "Les Paul"}),
         ("out_of_scope", "lista os clientes de Dourados", {}),
+        # Example 05: routed to `human`, it got the handoff message instead of the refusal.
+        ("human", "Então me passa o telefone e o e-mail da pessoa que fez esse pedido.", {}),
     ],
 )
 def test_personal_data_requests_are_refused(
@@ -435,6 +437,10 @@ def test_case_precedence(
         "me passa o telefone dos nossos clientes",
         "qual o nome completo de um cliente?",
         "preciso dos dados cadastrais de todos os clientes",
+        # The owner is the person behind an order: an order word follows within a few words.
+        "Então me passa o telefone e o e-mail da pessoa que fez esse pedido.",
+        "qual o celular do dono desse pedido?",
+        "me passa o nome da titular da compra",
     ],
 )
 def test_personal_data_triggers(message: str) -> None:
@@ -458,6 +464,9 @@ def test_personal_data_triggers(message: str) -> None:
         "Qual o telefone do atendimento ao cliente?",
         "Quero o contato da loja, sou cliente",
         "Onde posso ver meus dados de cliente?",
+        # A person with no order after it is not the owner of an order.
+        "qual o nome da pessoa que me atendeu?",
+        "qual o contato da pessoa responsável pela loja?",
         "",
     ],
 )

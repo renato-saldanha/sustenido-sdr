@@ -1056,6 +1056,57 @@ Formato de cada entrada:
     - o `.claude/`: o script não cria regra nem convenção nova. Ele cai no glob de `convencoes-python` (`**/*.py`). O de `ia-e-prompts` não o alcança, mas a Regra 26, que vale para ele, está nas regras invioláveis, sempre carregadas. A meta de 3 s continua a mesma na tabela de `limites-criticos`.
 - **Commits:** "perf(router): adiciona o script que mede onde vai o tempo do roteador", "perf(router): grava cada registro da medição assim que é feito", "docs: registra a medição da latência do roteador (etapa 1.89)", "perf(router): aplica as sugestões da revisão da PR #65", "docs: registra a decisão de manter a latência do roteador como limitação", "docs: deixa clara a frase sobre o p95 na tabela de decisões" e "docs: registra a decisão sobre as repetições do SDK e aplica a revisão".
 
+### 1.90 Lacunas dos exemplos: privacidade, contagem da listagem e pedido sem "status"
+- **O que fiz:** com as escolhas do dono em 10-12-2026, corrigi no código as três lacunas da limitação 8 do README, sem mexer nos prompts, e gerei de novo os exemplos 01, 03 e 05. É zona vermelha (Regras 2, 11 e 13): mudaram o gatilho de privacidade (F09), a composição da resposta (F05) e as intenções do roteador (F04), e a revisão humana é do dono.
+  - **05, privacidade (F09):** o gatilho de dado pessoal passou a reconhecer a pessoa, o titular ou o dono de um pedido como terceiro quando uma palavra de pedido vem logo depois ("o e-mail da pessoa que fez esse pedido"). Antes, a mensagem ia para `human` e recebia a mensagem de encaminhamento.
+  - **01, contagem (F05):** numa listagem que não coube, quando o texto redigido não cita o número como contagem própria, o código acrescenta "Tenho mais N opções. Quer que eu filtre por tipo ou faixa de preço?", com a contagem do catálogo. O dono escolheu a frase fixa em vez de uma instrução no prompt.
+  - **03, pedido sem "status" (F04):** com um número de pedido extraído por regra, o roteador acrescenta `order` quando o modelo a deixou de fora, há espaço para ela e a mensagem não é `out_of_scope`. É um acréscimo à decisão de que o modelo classifica, escolhido pelo dono depois do diagnóstico.
+- **Por quê:** as três respostas não faziam o que o PRD descreve:
+  - a recusa de dados de outro cliente com a explicação de proteção de dados (§6 F09 e o critério de aceite da §9 F09);
+  - o "tenho mais 7 opções" depois de uma lista de 5 (§6 F06);
+  - `order` para a "devolução de um pedido" (§6 F04).
+- **Resultado:**
+  - **Diagnóstico do 03 (Regra 26):** 3 chamadas ao roteador real, com teto de 6, contexto novo e 6,5 s entre elas. Em 2, a mensagem sem "status" foi só para `policy`; em 1, para `order` e `policy`. Na conferência sem modelo, nenhuma das 75 mensagens rotuladas do roteador e nenhum dos 4 casos do F15 que citam pedido muda de rótulo esperado com a regra.
+  - **TDD:** cada lacuna ganhou primeiro o teste vermelho, que falhou pelo motivo certo. Os controles negativos reprovam a versão errada:
+    - tirar a exigência da palavra de pedido no gatilho reprova 2 controles;
+    - acrescentar a contagem sempre, fora da listagem ou com o número dentro de um preço derruba um teste em cada caso;
+    - tirar a regra do roteador, aplicá-la em `out_of_scope` ou ignorar o espaço derruba um teste em cada caso.
+
+    Um teste do pipeline prova que a mensagem do 05, roteada para `human`, sai com a recusa, e não com o encaminhamento.
+  - **Defeito pré-existente (Regra 19):** os testes de listagem do agente passavam `max_price`, campo que a saída do roteador não tem (é `max_price_brl`), e o harness o ignorava em silêncio. O teste que já existia passava sem filtrar por preço. Corrigido nos testes.
+  - **Exemplos:** gerados de novo com a CLI real e o `gemini-3.5-flash-lite`, o padrão do código, passado na linha de comando porque o `.env` aponta outro modelo. As três lacunas sumiram.
+    - O contador de tentativas do pedido 3 no `.history/` local estava em 2, com a data de referência congelada (uma tentativa da geração de 10-11 e outra desta). Por isso o 05 saiu com "1 tentativa". Gerei o 05 de novo numa pasta de histórico vazia, como o README já recomenda, e ele voltou a "2 tentativas".
+    - As notas do 01 e do 03 foram corrigidas no script e reenquadradas sobre as mesmas conversas. A do 03 prometia a previsão de entrega e a forma de pagamento, que a conversa nova não traz. A do 01 agora diz que a oferta de mais opções saiu duas vezes.
+  - **Gabarito dos cenários:** o `EXPECTED_SCENARIOS` de `tests/unit/test_generate_examples.py` mudou junto com a mensagem do 03, que deixou de pedir o status de propósito.
+- **Ressalvas:**
+  - A contagem só entra quando o texto redigido não cita o número. No 01, o modelo fechou a lista com uma oferta própria, e a resposta oferece mais opções duas vezes.
+  - O gatilho de privacidade continua sendo uma lista fechada (limitação 4).
+  - A regra do roteador não age com 2 intenções já atendidas nem em `out_of_scope`.
+  - Os testes `live` do roteador não foram rodados de novo, por escolha do dono; a prova ponta a ponta é o exemplo 03.
+- **Revisão (Regra 23):** o `revisor-de-pr`, com contexto novo, aprovou a PR #66 com ressalvas e não achou nada que bloqueie o merge. Ele rodou o `make check` (`1930 passed` e `17 passed`) e 10 mutações, das quais 9 foram derrubadas. Apliquei:
+  - **Data dos exemplos:** o README ainda dizia que todos foram gerados em 10-11-2026. Agora diz que o 01, o 03 e o 05 são de 10-12-2026, e o 02 e o 04, de 10-11-2026.
+  - **Mutação sobrevivente:** o filtro que tirava `order` das intenções adiadas era inalcançável, porque só há adiadas quando as 2 vagas estão ocupadas, e aí a regra não age. A linha ficou só `return widened, deferred`, sem mudar comportamento.
+  - **Número solto no texto:** o mesmo número solto em outro ponto do texto também tira a contagem (lista numerada, nome de produto como "7 Cordas"). A falha é segura, porque some a frase e não entra valor errado. Ficou como limitação na limitação 8 do README, sem código (guardrails de escopo).
+  - **`human` com número de pedido:** passa a trazer a consulta de nível 1 junto da mensagem de encaminhamento. Confirmei sem modelo, com o harness do agente: o pedido 7 sai com o texto redigido, o pedido do telefone e o encaminhamento; o pedido 999 sai com "Não encontrei o pedido 999" e o encaminhamento. A frase entrou na spec do F04.
+
+  Os outros dois achados ficaram sem código, cobertos pela limitação 4 do README, porque o gatilho é uma lista fechada. Num falso positivo inofensivo, "o telefone da pessoa que entrega meu pedido" recebe a recusa. Num falso negativo, "o e-mail de quem fez esse pedido" segue o caminho de antes.
+- **Custo:** 3 chamadas no diagnóstico e as gerações dos exemplos (8 mensagens, mais 3 na segunda geração do 05), dentro do teto do gerador (4 mensagens por cenário e 20 por execução). Com as chaves do Langfuse no `.env`, a CLI mandou os traces dessas conversas, com dados fictícios, como em qualquer `chat`.
+- **Segredos (Regra 28):** as chaves foram conferidas só pelo nome e pelo tamanho.
+- **Verificação:** o `make check` deu `All checks passed!`, `304 files already formatted`, `1930 passed` e `17 passed` (1.947 testes sem LLM, 23 a mais).
+- **Documentos conferidos (Regra 24):**
+  - **Atualizados:**
+    - o README: a regra das duas intenções, a limitação 8, a nota e a data das conversas de exemplo e as contagens de testes;
+    - o CHECKLIST: item 5, com a atualização de 10-12-2026;
+    - as specs do F04 (regras da saída e passo 6, com o caso `human`), do F05 (composição e textos fixos), do F09 (gatilho de dado pessoal) e do F14 (a mensagem do 03);
+    - este DEVLOG, com as decisões também na tabela.
+  - **Sem mudança:**
+    - o PRD: as correções cumprem o que ele já descreve, e a regra do roteador é um acréscimo registrado aqui;
+    - os contratos: nenhum item ficou contradito;
+    - as ADRs, o `prd_progress.json` e o `.env.example`: nenhuma decisão, status ou variável nova;
+    - o `.claude/`: nenhuma regra ficou errada. A de `ia-e-prompts` diz que pedido e telefone são extraídos por regra, o que continua valendo;
+    - o `CLAUDE.md`: diz que o modelo classifica a mensagem, e a regra completa a classificação sem tirá-la do modelo. O arquivo só muda com a permissão do dono.
+- **Commits:** "fix(F09): recusa os dados da pessoa por trás de um pedido", "fix(F05): diz quantas opções da listagem ficaram de fora", "fix(F04): número de pedido extraído traz a intenção order", "docs: gera de novo os exemplos 01, 03 e 05 e registra a etapa 1.90" e "fix(F04): aplica as sugestões da revisão da PR #66".
+
 ---
 
 ## Decisões técnicas
@@ -1121,6 +1172,8 @@ Formato de cada entrada:
 | Demo (etapa 1.87) | GIF de uma conversa real, gravado pelo VHS no GitHub Actions com a CLI e o Gemini, no topo do README; o workflow só sobe o artefato, e o GIF entra por PR depois de conferido | Space do Hugging Face (Gradio e Docker exigem plano pago); chat web no Streamlit Community Cloud; continuar sem demo | Escolha do dono em 07-12-2026: sem hospedagem, sem custo, sem cota da chave dividida entre visitantes e nada no PC dele. Não é interativo; para conversar, o Quick start. |
 | Latência do roteador (etapa 1.89) | Manter a meta de p95 até 3 s no PRD, sem cumpri-la, como limitação documentada; medir de novo com `scripts/measure_router_latency.py` se o modelo ou o plano da API mudar | Medir outro modelo ou o plano pago; rever a meta no PRD (9 s ou 13 s); cortar a chamada lenta mais cedo ou mandar uma segunda; pular o roteador nas mensagens óbvias, por regra | Decisão do dono em 09-12-2026. O tempo é do provedor: só 22 das 57 chamadas ficaram em até 3 s, e nenhuma estratégia simulada do lado do cliente levou o p95 para menos de 15 s. As metas de 9 s e de 13 s, que o dono cogitou, também reprovariam a medição de 08-12-2026 (p95 de 19,04 s), e a de 13 s passaria dos 10 s que o PRD dá à resposta inteira. Pular o roteador contraria a decisão de que o modelo classifica e não chega à meta. |
 | Repetições internas do SDK do Gemini (etapa 1.89) | Manter as do SDK (até 5 por chamada, em 429 e 5xx), por baixo das 2 novas tentativas da política do F05 | `max_retries=0` no `build_chat_model`, com os testes `live` do roteador passando pela política do app | Decisão do dono em 09-12-2026. No chat, cada tentativa continua cortada aos 15 s e a mensagem aos 45 s, então o cliente não espera mais; o custo é a cota que a tentativa cortada gasta em segundo plano. Desligar exigiria mudar os 7 testes `live` do roteador e uma nova execução com o Gemini real, e a variante B perdeu 4 de 57 respostas com 503. |
+| Intenção `order` por regra (etapa 1.90) | Com um número de pedido extraído, sem `order` e sem `out_of_scope` entre as intenções, o roteador acrescenta `order` se couber | Um exemplo a mais no prompt do roteador; deixar como limitação | Decisão do dono em 10-12-2026, depois do diagnóstico: 2 de 3 chamadas reais mandaram a mensagem do exemplo 03 só para `policy`. É determinística, não muda o prompt e não muda nenhum rótulo esperado das 75 mensagens rotuladas. O número sozinho só libera o nível 1, como já liberava. É um acréscimo à decisão de que o modelo classifica. |
+| Contagem das opções restantes (etapa 1.90) | Frase fixa do código depois do texto redigido de uma listagem que não coube, quando o texto não cita o número | Instrução e exemplo no prompt da redação; deixar como limitação | Decisão do dono em 10-12-2026. É determinística e não muda o prompt, o que exigiria a medição com o Gemini real (Regra 26). O custo é a oferta repetida quando o modelo também oferece mais opções. |
 
 ## Suposições assumidas
 
