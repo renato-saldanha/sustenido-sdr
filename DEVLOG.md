@@ -1083,14 +1083,21 @@ Formato de cada entrada:
   - O gatilho de privacidade continua sendo uma lista fechada (limitação 4).
   - A regra do roteador não age com 2 intenções já atendidas nem em `out_of_scope`.
   - Os testes `live` do roteador não foram rodados de novo, por escolha do dono; a prova ponta a ponta é o exemplo 03.
+- **Revisão (Regra 23):** o `revisor-de-pr`, com contexto novo, aprovou a PR #66 com ressalvas e não achou nada que bloqueie o merge. Ele rodou o `make check` (`1930 passed` e `17 passed`) e 10 mutações, das quais 9 foram derrubadas. Apliquei:
+  - **Data dos exemplos:** o README ainda dizia que todos foram gerados em 10-11-2026. Agora diz que o 01, o 03 e o 05 são de 10-12-2026, e o 02 e o 04, de 10-11-2026.
+  - **Mutação sobrevivente:** o filtro que tirava `order` das intenções adiadas era inalcançável, porque só há adiadas quando as 2 vagas estão ocupadas, e aí a regra não age. A linha ficou só `return widened, deferred`, sem mudar comportamento.
+  - **Número solto no texto:** o mesmo número solto em outro ponto do texto também tira a contagem (lista numerada, nome de produto como "7 Cordas"). A falha é segura, porque some a frase e não entra valor errado. Ficou como limitação na limitação 8 do README, sem código (guardrails de escopo).
+  - **`human` com número de pedido:** passa a trazer a consulta de nível 1 junto da mensagem de encaminhamento. Confirmei sem modelo, com o harness do agente: o pedido 7 sai com o texto redigido, o pedido do telefone e o encaminhamento; o pedido 999 sai com "Não encontrei o pedido 999" e o encaminhamento. A frase entrou na spec do F04.
+
+  Os outros dois achados ficaram sem código, cobertos pela limitação 4 do README, porque o gatilho é uma lista fechada. Num falso positivo inofensivo, "o telefone da pessoa que entrega meu pedido" recebe a recusa. Num falso negativo, "o e-mail de quem fez esse pedido" segue o caminho de antes.
 - **Custo:** 3 chamadas no diagnóstico e as gerações dos exemplos (8 mensagens, mais 3 na segunda geração do 05), dentro do teto do gerador (4 mensagens por cenário e 20 por execução). Com as chaves do Langfuse no `.env`, a CLI mandou os traces dessas conversas, com dados fictícios, como em qualquer `chat`.
 - **Segredos (Regra 28):** as chaves foram conferidas só pelo nome e pelo tamanho.
 - **Verificação:** o `make check` deu `All checks passed!`, `304 files already formatted`, `1930 passed` e `17 passed` (1.947 testes sem LLM, 23 a mais).
 - **Documentos conferidos (Regra 24):**
   - **Atualizados:**
-    - o README: a regra das duas intenções, a limitação 8, a nota das conversas de exemplo e as contagens de testes;
+    - o README: a regra das duas intenções, a limitação 8, a nota e a data das conversas de exemplo e as contagens de testes;
     - o CHECKLIST: item 5, com a atualização de 10-12-2026;
-    - as specs do F04 (regras da saída e passo 6), do F05 (composição e textos fixos), do F09 (gatilho de dado pessoal) e do F14 (a mensagem do 03);
+    - as specs do F04 (regras da saída e passo 6, com o caso `human`), do F05 (composição e textos fixos), do F09 (gatilho de dado pessoal) e do F14 (a mensagem do 03);
     - este DEVLOG, com as decisões também na tabela.
   - **Sem mudança:**
     - o PRD: as correções cumprem o que ele já descreve, e a regra do roteador é um acréscimo registrado aqui;
@@ -1098,7 +1105,7 @@ Formato de cada entrada:
     - as ADRs, o `prd_progress.json` e o `.env.example`: nenhuma decisão, status ou variável nova;
     - o `.claude/`: nenhuma regra ficou errada. A de `ia-e-prompts` diz que pedido e telefone são extraídos por regra, o que continua valendo;
     - o `CLAUDE.md`: diz que o modelo classifica a mensagem, e a regra completa a classificação sem tirá-la do modelo. O arquivo só muda com a permissão do dono.
-- **Commits:** "fix(F09): recusa os dados da pessoa por trás de um pedido", "fix(F05): diz quantas opções da listagem ficaram de fora", "fix(F04): número de pedido extraído traz a intenção order" e "docs: gera de novo os exemplos 01, 03 e 05 e registra a etapa 1.90".
+- **Commits:** "fix(F09): recusa os dados da pessoa por trás de um pedido", "fix(F05): diz quantas opções da listagem ficaram de fora", "fix(F04): número de pedido extraído traz a intenção order", "docs: gera de novo os exemplos 01, 03 e 05 e registra a etapa 1.90" e "fix(F04): aplica as sugestões da revisão da PR #66".
 
 ---
 

@@ -190,7 +190,7 @@ def _with_the_order_intent(
     widened, _ = _clean_intents((*attended, Intent.ORDER))
     if Intent.ORDER not in widened:
         return attended, deferred
-    return widened, tuple(intent for intent in deferred if intent is not Intent.ORDER)
+    return widened, deferred
 
 
 def _from_output(
