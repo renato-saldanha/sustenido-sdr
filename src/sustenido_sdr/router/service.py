@@ -175,13 +175,33 @@ def _clean_intents(intents: Sequence[Intent]) -> tuple[tuple[Intent, ...], tuple
     return tuple(distinct[:MAX_INTENTS]), tuple(distinct[MAX_INTENTS:])
 
 
+def _with_the_order_intent(
+    attended: tuple[Intent, ...], deferred: tuple[Intent, ...], order_id: int | None
+) -> tuple[tuple[Intent, ...], tuple[Intent, ...]]:
+    """An order number found by the rules brings `order` when there is room for it.
+
+    PRD §6 F04 puts "devolução de um pedido" in `order`, but the model sent "recebi o pedido 7 e
+    me arrependi, posso devolver?" to `policy` alone (example 03). The number alone releases only
+    level 1, as it already does. An `out_of_scope` message keeps the model's call: a rule-change
+    attempt that names an order gets no order data from it (Regra 13).
+    """
+    if order_id is None or Intent.ORDER in attended or Intent.OUT_OF_SCOPE in attended:
+        return attended, deferred
+    widened, _ = _clean_intents((*attended, Intent.ORDER))
+    if Intent.ORDER not in widened:
+        return attended, deferred
+    return widened, deferred
+
+
 def _from_output(
     output: RouterModelOutput,
     extraction: Extraction,
     awaiting: Awaiting | None,
     calls: int,
 ) -> RoutingResult:
-    attended, deferred = _clean_intents(output.intents)
+    attended, deferred = _with_the_order_intent(
+        *_clean_intents(output.intents), extraction.order_id
+    )
     # Order number and phone come only from the rules (Regra 20), never from the model.
     entities = Entities(
         product=output.product,

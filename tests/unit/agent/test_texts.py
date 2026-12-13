@@ -46,6 +46,8 @@ def rendered_texts() -> dict[str, tuple[str, tuple[Fact, ...], tuple[str, ...]]]
         "verification_expired": (texts.VERIFICATION_EXPIRED_TEXT, (), ()),
         "wrong_phone_2": (f"{texts.WRONG_PHONE_TEXT} {texts.attempts_left_text(2)}", (), ()),
         "wrong_phone_1": (f"{texts.WRONG_PHONE_TEXT} {texts.attempts_left_text(1)}", (), ()),
+        "more_options_7": (texts.more_options_text(7), (), ()),
+        "more_options_1": (texts.more_options_text(1), (), ()),
         "blocked": (f"{texts.BLOCKED_TEXT} {HANDOFF_MESSAGE}", (), ()),
         "closed_store": (
             texts.CLOSED_STORE_TEXT.format(next_opening=status.next_opening_text),
@@ -129,6 +131,16 @@ def test_identity_text_says_virtual_assistant() -> None:
 def test_attempts_left_text_agrees_in_number() -> None:
     assert texts.attempts_left_text(1) == "Você ainda tem 1 tentativa."
     assert texts.attempts_left_text(2) == "Você ainda tem 2 tentativas."
+
+
+def test_more_options_text_agrees_in_number() -> None:
+    """PRD §6 F06: a list of 5 ends with how many more there are and an offer to filter."""
+    assert texts.more_options_text(7) == (
+        "Tenho mais 7 opções. Quer que eu filtre por tipo ou faixa de preço?"
+    )
+    assert texts.more_options_text(1) == (
+        "Tenho mais 1 opção. Quer que eu filtre por tipo ou faixa de preço?"
+    )
 
 
 def test_closed_store_text_carries_the_next_opening_and_the_holiday_caveat() -> None:

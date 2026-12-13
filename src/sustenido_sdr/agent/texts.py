@@ -54,6 +54,14 @@ CLOSING_QUESTION = "Posso te ajudar com mais alguma coisa?"
 DEFERRED_INTENTS_TEXT = (
     "Respondi as duas primeiras perguntas; se quiser, me manda o resto que eu continuo."
 )
+# After a listing that did not fit, when the drafted text leaves the count out (PRD §6 F06: "tenho
+# mais 7 opções, quer filtrar...?"). The count is computed by the catalog, never by the model.
+MORE_OPTIONS_SINGULAR_TEXT = (
+    "Tenho mais {count} opção. Quer que eu filtre por tipo ou faixa de preço?"
+)
+MORE_OPTIONS_PLURAL_TEXT = (
+    "Tenho mais {count} opções. Quer que eu filtre por tipo ou faixa de preço?"
+)
 
 # Cues. A stem matches the start of a word ("atras" reads "atrasou"); a phrase matches whole words.
 COMPLAINT_STEMS = (
@@ -90,6 +98,12 @@ IDENTITY_PHRASES = (
 def attempts_left_text(count: int) -> str:
     """`Você ainda tem 1 tentativa.` or `Você ainda tem 2 tentativas.`"""
     template = ATTEMPTS_LEFT_SINGULAR_TEXT if count == 1 else ATTEMPTS_LEFT_PLURAL_TEXT
+    return template.format(count=count)
+
+
+def more_options_text(count: int) -> str:
+    """`Tenho mais 1 opção. ...` or `Tenho mais 7 opções. ...`"""
+    template = MORE_OPTIONS_SINGULAR_TEXT if count == 1 else MORE_OPTIONS_PLURAL_TEXT
     return template.format(count=count)
 
 

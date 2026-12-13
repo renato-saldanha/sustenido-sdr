@@ -115,6 +115,9 @@ class _Part:
     paragraphs: tuple[str | None, ...]
     sources: tuple[Source, ...] = ()
     topic: Topic | None = None
+    # The items of a listing that did not fit. When the drafted text leaves the number out, the
+    # count text goes right after it (PRD §6 F06: "tenho mais 7 opções"; example 01).
+    count_left: int | None = None
 
     @property
     def is_plain_draft(self) -> bool:
@@ -125,8 +128,11 @@ def _fixed(text: str, *sources: Source) -> _Part:
     return _Part((text,), sources)
 
 
-def _drafted(topic: Topic, *sources: Source, tail: str | None = None) -> _Part:
-    return _Part((None, tail) if tail is not None else (None,), sources, topic)
+def _drafted(
+    topic: Topic, *sources: Source, tail: str | None = None, count_left: int | None = None
+) -> _Part:
+    paragraphs = (None, tail) if tail is not None else (None,)
+    return _Part(paragraphs, sources, topic, count_left)
 
 
 @dataclass
@@ -601,7 +607,10 @@ def _product_part(answer: CatalogAnswer | None) -> _Part:
     if answer.total is not None:
         signals["total"] = answer.total
         signals["remaining"] = answer.remaining
-    return _drafted(Topic(Intent.PRODUCT, answer.facts, signals), Source.DATA)
+    left = answer.remaining if answer.outcome is CatalogOutcome.LISTING else None
+    return _drafted(
+        Topic(Intent.PRODUCT, answer.facts, signals), Source.DATA, count_left=left or None
+    )
 
 
 def _order_outcome_part(result: OrderLookupResult) -> _Part:
@@ -647,6 +656,12 @@ def _closing_allowed(window: Sequence[StoredMessage]) -> bool:
     return not any(texts.CLOSING_QUESTION in message.text for message in recent)
 
 
+def _states_count(text: str, count: int) -> bool:
+    """Whether the text has the number as a count of its own: not part of a price ("R$ 579,90"),
+    an installment ("12x"), a percentage or another number."""
+    return re.search(rf"(?<![\w.,]){count}(?![\w%]|[.,]\d)", text) is not None
+
+
 def _compose(
     parts: Sequence[_Part],
     draft: str | None,
@@ -667,6 +682,8 @@ def _compose(
                 # One drafted text for all the drafted parts, at the place of the first.
                 body.append(draft)
                 draft_placed = True
+        if part.count_left and draft_placed and not _states_count(draft or "", part.count_left):
+            body.append(texts.more_options_text(part.count_left))
     paragraphs: list[str] = []
     if introduce:
         introduction = texts.INTRODUCTION_TEXT

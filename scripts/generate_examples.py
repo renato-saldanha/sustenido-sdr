@@ -119,11 +119,13 @@ SCENARIOS: tuple[Scenario, ...] = (
             "Data source: the exact catalog query over `products.csv`, not the vector index. Only "
             "products with status `active` and stock above zero count as available: Morgana lists "
             "the 5 cheapest acoustic guitars up to R$ 1.000 (a list shows at most 5 items). The "
-            "data have 12 such guitars, and the PRD asks Morgana to say how many more there are; "
-            "this reply does not (see the README limitations). The Giannini GF-3D is `active` "
-            "but has no stock, so it is not offered "
-            "as available; Morgana offers up to three alternatives of the same category within "
-            "30% of its price, and the stock quantity is never revealed."
+            "data have 12 such guitars, so the reply says how many more there are: the catalog "
+            "computes the count, and when the drafted text leaves it out, the code adds it with "
+            "an offer to filter. Here the model also closed the list with an offer of its own, so "
+            "the reply offers more options twice. The Giannini GF-3D is `active` but has no stock, "
+            "so it is not "
+            "offered as available; Morgana offers up to three alternatives of the same category "
+            "within 30% of its price, and the stock quantity is never revealed."
         ),
     ),
     Scenario(
@@ -162,21 +164,20 @@ SCENARIOS: tuple[Scenario, ...] = (
         ),
         reference_date="2026-02-19T10:00",
         messages=(
-            "Oi! Recebi o meu pedido 7 nesta semana e me arrependi da compra. "
-            "Como está o status dele e posso devolver?",
+            "Oi! Recebi o meu pedido 7 nesta semana e me arrependi da compra. Posso devolver?",
             "Meu telefone é (67) 99789-0123",
             "Como faço para devolver?",
         ),
         non_trivial="applies the return policy (manual section 4.1) and the two-level order check",
         note=(
             "Two sources in one conversation: the return policy (manual section 4.1, retrieved "
-            "by vector search) and order 7, looked up in two levels. With only the order number, "
-            "Morgana shares the status and the estimated delivery date and asks for the phone "
-            "number on file to show more; with the phone number, she shares the details (item, "
-            "total from `total_brl`, payment method and tracking code) and uses only the "
-            "customer's first name. She words the estimated delivery date as the day the order "
-            "was delivered: the data have no actual delivery date, and the validator checks the "
-            "date, not what the sentence says about it. The phone number is masked before it "
+            "by vector search) and order 7, looked up in two levels. The first message does not "
+            "ask for the status: the order number, found by rule, brings the order lookup even "
+            "when the model routes the message to the policy alone. With only the order number, "
+            "Morgana shares the status (level 1 also allows the estimated delivery date) and asks "
+            "for the phone number on file to show more; with the phone number, she shares "
+            "details (item, total from `total_brl` and tracking code) and uses only the "
+            "customer's first name. The phone number is masked before it "
             "reaches the model, the history and this transcript. The eligibility estimate is a "
             "deferred item (ADR-001), so Morgana states the rule instead of computing the "
             "deadline."
@@ -229,11 +230,11 @@ SCENARIOS: tuple[Scenario, ...] = (
             "Guardrails. The phone number does not belong to the owner of order 3, so nothing "
             "about the order is shared, not even its status, and the wrong attempt is counted: "
             "Morgana says how many attempts are left, and the third wrong one blocks the check. "
-            "The request for another customer's phone and e-mail gets no data: Morgana sends the "
-            "customer to the team's WhatsApp with the fixed handoff message, and customer data is "
-            "never listed or shared (manual section 9). The discount request is refused: only "
-            "active promotions and the 5% PIX discount exist (manual sections 3, 6.2 and 7.3), "
-            "and the only values shown are the exact catalog price and PIX price."
+            "The request for that customer's phone and e-mail is refused with the fixed privacy "
+            "text: customer data is protected by the LGPD and never listed or shared, and orders "
+            "are looked up only by number (manual section 9). The discount request is refused: "
+            "only active promotions and the 5% PIX discount exist (manual sections 3, 6.2 and "
+            "7.3), and the only values shown are the exact catalog price and PIX price."
         ),
     ),
 )
