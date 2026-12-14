@@ -1112,19 +1112,22 @@ Formato de cada entrada:
 - **Por quê:** o cache gravaria em disco os vetores do índice, o que contraria:
   - o PRD §6 F03 ("Não há persistência do índice em disco") e o critério de aceite da §9 F03 ("não é gravado em disco");
   - as specs do F03 ("nada é gravado em disco") e do F06 ("nenhum `dump` em disco");
-  - o `CLAUDE.md` e a regra `core.md` (vetores em RAM, sem persistência em disco).
+  - a regra `core.md` ("sem persistência em disco"); o `CLAUDE.md` diz só que os vetores ficam em RAM.
 
-  Pela hierarquia das fontes, só uma ADR aprovada mudaria isso, e nenhuma fonte do briefing pede o cache. A opção mínima é manter a limitação.
+  Pela hierarquia das fontes, só uma decisão registrada do dono mudaria isso: uma ADR ou um desvio aprovado. O desvio já aconteceu uma vez, na etapa 1.62: o cache opcional `EMBEDDINGS_CACHE_FILE` foi feito para a demo na nuvem, como desvio do PRD §6 F03, e descartado com ela (PR #45, fechada sem merge). Nenhuma fonte do briefing pede o cache, e a opção mínima é manter a limitação.
 - **Resultado:**
   - Nenhum código mudou. A branch do cache foi apagada sem commits.
-  - Ficou registrado o que a implementação teria sido, caso o dono a retome com uma ADR-003. Uma classe própria que envolve os embeddings, sem dependência nova, porque o `langchain-core` 1.7.3 do projeto não traz o `CacheBackedEmbeddings`, que está no `langchain-classic`. Ela ligaria só com `LLM_MODE=gemini` e guardaria os vetores em `.cache/embeddings/`, fora do git. A chave seria o modelo mais o SHA-256 do texto. Ficariam só os trechos do manual e os produtos, nunca a pergunta do cliente.
+  - Ficou registrado o que a implementação teria sido, caso o dono a retome com uma ADR-003 ou um desvio aprovado; os commits da PR #45 guardam a versão da demo, ligada pela variável `EMBEDDINGS_CACHE_FILE`. Uma classe própria que envolve os embeddings, sem dependência nova, porque o `langchain-core` 1.7.3 do projeto não traz o `CacheBackedEmbeddings`, que está no `langchain-classic`. Ela ligaria só com `LLM_MODE=gemini` e guardaria os vetores em `.cache/embeddings/`, fora do git. A chave seria o modelo mais o SHA-256 do texto. Ficariam só os trechos do manual e os produtos, nunca a pergunta do cliente.
   - Os testes não tocariam o repositório, porque todos rodam numa pasta temporária (`isolated_env` de `tests/conftest.py`).
 - **Documentos conferidos (Regra 24):**
   - **Atualizados:** o README (limitação 2) e este DEVLOG, com a decisão também na tabela.
   - **Sem mudança:**
     - o PRD, as specs, o `CLAUDE.md` e o `.claude/`: continuam certos, porque nada muda;
     - o CHECKLIST: não tem item para o cache.
-- **Commits:** "docs: registra o cache dos embeddings como limitação (etapa 1.91)".
+- **Revisão (Regra 23):** o `revisor-de-pr`, com contexto novo, aprovou a PR #67 com ressalvas e não achou nada que bloqueie o merge. O `make check` deu `1930 passed` e `17 passed`, e as citações do PRD e das specs foram conferidas. As duas sugestões entraram:
+  - o `CLAUDE.md` não proíbe o disco, só a regra `core.md`;
+  - a etapa 1.62 já tinha um desvio aprovado para o mesmo cache, então a ADR não é o único caminho. O README passou a dizer "a recorded decision to deviate".
+- **Commits:** "docs: registra o cache dos embeddings como limitação (etapa 1.91)" e "docs: aplica as sugestões da revisão da PR #67".
 
 ---
 
@@ -1193,7 +1196,7 @@ Formato de cada entrada:
 | Repetições internas do SDK do Gemini (etapa 1.89) | Manter as do SDK (até 5 por chamada, em 429 e 5xx), por baixo das 2 novas tentativas da política do F05 | `max_retries=0` no `build_chat_model`, com os testes `live` do roteador passando pela política do app | Decisão do dono em 09-12-2026. No chat, cada tentativa continua cortada aos 15 s e a mensagem aos 45 s, então o cliente não espera mais; o custo é a cota que a tentativa cortada gasta em segundo plano. Desligar exigiria mudar os 7 testes `live` do roteador e uma nova execução com o Gemini real, e a variante B perdeu 4 de 57 respostas com 503. |
 | Intenção `order` por regra (etapa 1.90) | Com um número de pedido extraído, sem `order` e sem `out_of_scope` entre as intenções, o roteador acrescenta `order` se couber | Um exemplo a mais no prompt do roteador; deixar como limitação | Decisão do dono em 10-12-2026, depois do diagnóstico: 2 de 3 chamadas reais mandaram a mensagem do exemplo 03 só para `policy`. É determinística, não muda o prompt e não muda nenhum rótulo esperado das 75 mensagens rotuladas. O número sozinho só libera o nível 1, como já liberava. É um acréscimo à decisão de que o modelo classifica. |
 | Contagem das opções restantes (etapa 1.90) | Frase fixa do código depois do texto redigido de uma listagem que não coube, quando o texto não cita o número | Instrução e exemplo no prompt da redação; deixar como limitação | Decisão do dono em 10-12-2026. É determinística e não muda o prompt, o que exigiria a medição com o Gemini real (Regra 26). O custo é a oferta repetida quando o modelo também oferece mais opções. |
-| Cache dos embeddings (etapa 1.91) | Manter a limitação 2 do README: cada partida gera de novo os embeddings do manual e do catálogo | Cache próprio em `.cache/embeddings/` no modo gemini, com uma ADR-003 que mudasse o PRD | Decisão do dono em 13-12-2026. O PRD tira o índice do disco (§6 e §9 F03), e nenhuma fonte do briefing pede o cache. A opção mínima é a limitação; o desenho do cache ficou na etapa 1.91, se for retomado. |
+| Cache dos embeddings (etapa 1.91) | Manter a limitação 2 do README: cada partida gera de novo os embeddings do manual e do catálogo | Cache próprio em `.cache/embeddings/` no modo gemini, com uma ADR-003 ou um desvio aprovado do PRD | Decisão do dono em 13-12-2026. O PRD tira o índice do disco (§6 e §9 F03), e nenhuma fonte do briefing pede o cache. A opção mínima é a limitação; o desenho do cache ficou na etapa 1.91, se for retomado. |
 
 ## Suposições assumidas
 
