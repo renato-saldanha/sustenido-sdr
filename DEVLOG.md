@@ -1107,6 +1107,25 @@ Formato de cada entrada:
     - o `CLAUDE.md`: diz que o modelo classifica a mensagem, e a regra completa a classificação sem tirá-la do modelo. O arquivo só muda com a permissão do dono.
 - **Commits:** "fix(F09): recusa os dados da pessoa por trás de um pedido", "fix(F05): diz quantas opções da listagem ficaram de fora", "fix(F04): número de pedido extraído traz a intenção order", "docs: gera de novo os exemplos 01, 03 e 05 e registra a etapa 1.90" e "fix(F04): aplica as sugestões da revisão da PR #66".
 
+### 1.91 Cache dos embeddings: mantido como limitação
+- **O que fiz:** avaliei, a pedido do dono, um cache em disco dos embeddings do manual e do catálogo, que cada partida gera de novo no Gemini e que gastam a cota da chave gratuita (limitação 2 do README). Antes de escrever código, conferi as fontes. Com a decisão do dono, em 13-12-2026, o cache ficou de fora, e a limitação 2 do README passou a dizer por quê.
+- **Por quê:** o cache gravaria em disco os vetores do índice, o que contraria:
+  - o PRD §6 F03 ("Não há persistência do índice em disco") e o critério de aceite da §9 F03 ("não é gravado em disco");
+  - as specs do F03 ("nada é gravado em disco") e do F06 ("nenhum `dump` em disco");
+  - o `CLAUDE.md` e a regra `core.md` (vetores em RAM, sem persistência em disco).
+
+  Pela hierarquia das fontes, só uma ADR aprovada mudaria isso, e nenhuma fonte do briefing pede o cache. A opção mínima é manter a limitação.
+- **Resultado:**
+  - Nenhum código mudou. A branch do cache foi apagada sem commits.
+  - Ficou registrado o que a implementação teria sido, caso o dono a retome com uma ADR-003. Uma classe própria que envolve os embeddings, sem dependência nova, porque o `langchain-core` 1.7.3 do projeto não traz o `CacheBackedEmbeddings`, que está no `langchain-classic`. Ela ligaria só com `LLM_MODE=gemini` e guardaria os vetores em `.cache/embeddings/`, fora do git. A chave seria o modelo mais o SHA-256 do texto. Ficariam só os trechos do manual e os produtos, nunca a pergunta do cliente.
+  - Os testes não tocariam o repositório, porque todos rodam numa pasta temporária (`isolated_env` de `tests/conftest.py`).
+- **Documentos conferidos (Regra 24):**
+  - **Atualizados:** o README (limitação 2) e este DEVLOG, com a decisão também na tabela.
+  - **Sem mudança:**
+    - o PRD, as specs, o `CLAUDE.md` e o `.claude/`: continuam certos, porque nada muda;
+    - o CHECKLIST: não tem item para o cache.
+- **Commits:** "docs: registra o cache dos embeddings como limitação (etapa 1.91)".
+
 ---
 
 ## Decisões técnicas
@@ -1174,6 +1193,7 @@ Formato de cada entrada:
 | Repetições internas do SDK do Gemini (etapa 1.89) | Manter as do SDK (até 5 por chamada, em 429 e 5xx), por baixo das 2 novas tentativas da política do F05 | `max_retries=0` no `build_chat_model`, com os testes `live` do roteador passando pela política do app | Decisão do dono em 09-12-2026. No chat, cada tentativa continua cortada aos 15 s e a mensagem aos 45 s, então o cliente não espera mais; o custo é a cota que a tentativa cortada gasta em segundo plano. Desligar exigiria mudar os 7 testes `live` do roteador e uma nova execução com o Gemini real, e a variante B perdeu 4 de 57 respostas com 503. |
 | Intenção `order` por regra (etapa 1.90) | Com um número de pedido extraído, sem `order` e sem `out_of_scope` entre as intenções, o roteador acrescenta `order` se couber | Um exemplo a mais no prompt do roteador; deixar como limitação | Decisão do dono em 10-12-2026, depois do diagnóstico: 2 de 3 chamadas reais mandaram a mensagem do exemplo 03 só para `policy`. É determinística, não muda o prompt e não muda nenhum rótulo esperado das 75 mensagens rotuladas. O número sozinho só libera o nível 1, como já liberava. É um acréscimo à decisão de que o modelo classifica. |
 | Contagem das opções restantes (etapa 1.90) | Frase fixa do código depois do texto redigido de uma listagem que não coube, quando o texto não cita o número | Instrução e exemplo no prompt da redação; deixar como limitação | Decisão do dono em 10-12-2026. É determinística e não muda o prompt, o que exigiria a medição com o Gemini real (Regra 26). O custo é a oferta repetida quando o modelo também oferece mais opções. |
+| Cache dos embeddings (etapa 1.91) | Manter a limitação 2 do README: cada partida gera de novo os embeddings do manual e do catálogo | Cache próprio em `.cache/embeddings/` no modo gemini, com uma ADR-003 que mudasse o PRD | Decisão do dono em 13-12-2026. O PRD tira o índice do disco (§6 e §9 F03), e nenhuma fonte do briefing pede o cache. A opção mínima é a limitação; o desenho do cache ficou na etapa 1.91, se for retomado. |
 
 ## Suposições assumidas
 
